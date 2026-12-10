@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-white">
+        <h2 class="fw-bold"><i class="bi bi-database"></i> Explorador de Base de Datos</h2>
+        <p class="lead">Vista de producción (sagmod.mdb)</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header bg-danger text-white fw-bold">Tablas</div>
+            <div class="list-group list-group-flush" id="tables-list">
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header bg-dark text-white fw-bold" id="table-name">Tabla: -</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered" id="data-table">
+                        <thead><tr id="table-head"></tr></thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/database/metadata')
+        .then(res => res.json())
+        .then(data => {
+            const list = document.getElementById('tables-list');
+            data.tables.forEach(table => {
+                const item = document.createElement('a');
+                item.className = 'list-group-item list-group-item-action';
+                item.textContent = `${table.name} (${table.records})`;
+                item.onclick = () => loadTable(table.name);
+                list.appendChild(item);
+            });
+        });
+});
+
+function loadTable(name) {
+    document.getElementById('table-name').textContent = 'Tabla: ' + name;
+    fetch('/api/database/table/' + name)
+        .then(res => res.json())
+        .then(res => {
+            const records = res.records;
+            const thead = document.getElementById('table-head');
+            const tbody = document.getElementById('table-body');
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+            
+            if (records.length > 0) {
+                const keys = Object.keys(records[0]);
+                keys.forEach(k => thead.innerHTML += `<th>${k}</th>`);
+                
+                records.forEach(row => {
+                    const tr = document.createElement('tr');
+                    keys.forEach(k => tr.innerHTML += `<td>${row[k] || ''}</td>`);
+                    tbody.appendChild(tr);
+                });
+            }
+        });
+}
+</script>
+{% endblock %}

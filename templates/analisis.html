@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-white">
+        <h2 class="fw-bold"><i class="bi bi-bar-chart-line"></i> Análisis de Datos</h2>
+        <p class="lead">Dashboard analítico del Programa Origen</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card p-4">
+            <canvas id="mainChart" style="max-height: 400px;"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Despachos', 'Reportes', 'Solicitudes'],
+            datasets: [{
+                label: 'Cantidad de Archivos',
+                data: [10, 5, 8],
+                backgroundColor: ['#3498db', '#27ae60', '#f1c40f']
+            }]
+        }
+    });
+});
+</script>
+{% endblock %}

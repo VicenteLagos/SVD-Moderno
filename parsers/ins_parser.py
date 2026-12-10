@@ -1,0 +1,180 @@
+"""
+Parser para archivos planos .INS (Solicitud de Inspeccion) del Programa Origen SAG
+Documento: Manual para Externos del Programa Origen - SAG Chile
+Anexo N°5 seccion 2.1 - Creacion de Archivo Plano para Inspecciones
+"""
+import re
+from dataclasses import dataclass, field
+from typing import List
+
+# Importar funciones de enriquecimiento de la base de datos
+try:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from mdb_parser import get_especie_name, get_pais_name, get_planta_name, get_mercado_name
+except:
+    get_especie_name = lambda x: x
+    get_pais_name = lambda x: x
+    get_planta_name = lambda x: x
+    get_mercado_name = lambda x: x
+
+
+@dataclass
+class INSPallet:
+    """Representa un pallet en una solicitud de inspeccion"""
+    folio_pallet: str    # pppppppppp (10) = Folio Pallet sin DV
+    cajas: int           # cccc (4) = Numero de Cajas del Pallet
+    
+    def to_dict(self):
+        result = {
+            'folio_pallet': self.folio_pallet,
+            'cajas': self.cajas
+        }
+        return result
+
+
+@dataclass
+class INSFile:
+    """
+    Representa un archivo .INS (Solicitud de Inspeccion)
+    Nombre: PPPSSSSS.INS
+    Header: SSSSS (5) + PPPP (4) + EEEEEEEE (8) + DDD (3) + DDD (3) + aaaammdd (8) + nnnn (4) = 35 chars
+    """
+    solicitud: str          # SSSSS (5)
+    codigo_planta: str     # PPPP (4)
+    especie: str = ''      # EEEEEEEE (8)
+    mercado_pais_1: str = ''  # DDD (3)
+    mercado_pais_2: str = ''  # DDD (3)
+    fecha_tentativa: str = ''  # aaaammdd (8)
+    total_pallets: int = 0
+    pallets: List[INSPallet] = field(default_factory=list)
+    
+    @property
+    def planta(self) -> str:
+        """Codigo de planta de 3 digitos (extrae los 3 primeros del codigo de 4 digitos)"""
+        # El codigo_planta es de 4 digitos, pero el valor real es de 3 digitos
+        # Ej: 0069 -> 69 (pero para display necesitamos 069)
+        return self.codigo_planta[1:] if len(self.codigo_planta) >= 3 else self.codigo_planta
+    
+    def to_dict(self):
+        planta_display = get_planta_name(self.planta)
+        especie_display = get_especie_name(self.especie) if self.especie else ''
+        mercado1_display = get_mercado_name(self.mercado_pais_1) if self.mercado_pais_1 else ''
+        
+        result = {
+            'solicitud': self.solicitud,
+            'planta': f"{planta_display} ({self.planta})" if planta_display != self.planta and self.planta else self.planta,
+            'planta_codigo': self.planta,
+            'especie': f"{especie_display} ({self.especie})" if especie_display != self.especie and self.especie else self.especie,
+            'mercado_pais_1': f"{mercado1_display} ({self.mercado_pais_1})" if mercado1_display != self.mercado_pais_1 and self.mercado_pais_1 else self.mercado_pais_1,
+            'mercado_pais_2': f"{get_mercado_name(self.mercado_pais_2) if self.mercado_pais_2 else ''}",
+            'fecha_tentativa': self.fecha_tentativa,
+            'total_pallets': self.total_pallets,
+            'pallets': [p.to_dict() for p in self.pallets]
+        }
+        return result
+
+
+def parse_ins_file(filepath: str) -> INSFile:
+    """
+    Parsea un archivo .INS del Programa Origen SAG
+    Formato flexible adaptado a archivos reales
+    """
+    with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+        content = f.read()
+    
+    lines = [l.strip().rstrip('\r') for l in content.strip().split('\n') if l.strip() and l.strip() != '&&']
+    
+    if not lines:
+        raise ValueError("Archivo .INS vacio")
+    
+    header = lines[0]
+    
+    # Analizar nombre del archivo para extraer planta y solicitud
+    filename = filepath.split('/')[-1]
+    match = re.match(r'(\d{3})(\d{5})\.INS', filename, re.IGNORECASE)
+    if match:
+        planta = match.group(1)
+        solicitud = match.group(2)
+    else:
+        solicitud = header[:5] if len(header) >= 5 else '00000'
+        planta = header[5:8] if len(header) >= 8 else '000'
+    
+    # Detectar total de pallets
+    total_pallets = len(lines) - 1
+    
+    # Detectar fecha: buscar patron de 8 digitos (aaaammdd)
+    fecha_tentativa = '00000000'
+    for i in range(len(header) - 7):
+        substr = header[i:i+8]
+        if substr.isdigit() and 2000 <= int(substr[:4]) <= 2099:
+            mes = int(substr[4:6])
+            dia = int(substr[6:8])
+            if 1 <= mes <= 12 and 1 <= dia <= 31:
+                fecha_tentativa = substr
+                break
+    
+    # Extraer especie (posiciones aproximadas)
+    especie = ''
+    if len(header) >= 17:
+        especie = header[9:17]
+    
+    ins = INSFile(
+        solicitud=solicitud,
+        codigo_planta=planta,
+        especie=especie,
+        mercado_pais_1=header[17:20] if len(header) >= 20 else '',
+        mercado_pais_2=header[20:23] if len(header) >= 23 else '000',
+        fecha_tentativa=fecha_tentativa,
+        total_pallets=total_pallets
+    )
+    
+    # Parsear pallets (lineas posteriores)
+    for line in lines[1:]:
+        line = line.strip().rstrip('\r')
+        if len(line) >= 14:
+            folio = line[0:10]
+            cajas = int(line[10:14]) if line[10:14].isdigit() else 0
+            ins.pallets.append(INSPallet(folio_pallet=folio, cajas=cajas))
+        elif len(line) >= 10:
+            ins.pallets.append(INSPallet(folio_pallet=line[0:10], cajas=0))
+    
+    return ins
+
+
+def ins_to_dataframe(ins: INSFile):
+    """Convierte a DataFrame de pandas"""
+    import pandas as pd
+    
+    if not ins.pallets:
+        return pd.DataFrame({'Solicitud': [], 'Planta': [], 'Folio Pallet': [], 'Cajas': [], 'Especie': [], 'Destino': [], 'Fecha Tentativa': []})
+    
+    data = [
+        {
+            'Solicitud': ins.solicitud,
+            'Planta': ins.planta,
+            'Folio Pallet': p.folio_pallet,
+            'Cajas': p.cajas,
+            'Especie': ins.especie,
+            'Destino': ins.mercado_pais_1,
+            'Fecha Tentativa': ins.fecha_tentativa
+        }
+        for p in ins.pallets
+    ]
+    return pd.DataFrame(data)
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1:
+        ins = parse_ins_file(sys.argv[1])
+        print(f"Solicitud: {ins.solicitud}")
+        print(f"Planta: {ins.planta}")
+        print(f"Especie: {ins.especie}")
+        print(f"Destino: {ins.mercado_pais_1}")
+        print(f"Fecha Tentativa: {ins.fecha_tentativa}")
+        print(f"Total Pallets: {ins.total_pallets}")
+        print(f"Pallets parseados: {len(ins.pallets)}")
+        for p in ins.pallets[:5]:
+            print(f"  {p.folio_pallet} | {p.cajas} cajas")

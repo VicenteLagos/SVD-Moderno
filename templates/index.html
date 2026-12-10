@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-center text-white">
+        <h1 class="display-4 fw-bold">Software de Gestión Sanitaria Vegetal (SVD)</h1>
+        <p class="lead">Solución moderna para el Programa Origen - SAG Chile</p>
+    </div>
+</div>
+
+<!-- Panel de Importación y Carga de Archivos -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card p-4 border-0 shadow-lg">
+            <h4 class="fw-bold mb-3"><i class="bi bi-cloud-upload text-primary"></i> Centro de Importación y Clasificación Automática</h4>
+            
+            <!-- Subir archivos individuales -->
+            <div class="row g-3 align-items-center mb-3">
+                <div class="col-md-6">
+                    <form id="upload-form" class="d-flex gap-2">
+                        <input type="file" class="form-control" id="file-input" accept=".des,.rep,.ins,.int" required>
+                        <button type="submit" class="btn btn-primary text-nowrap"><i class="bi bi-upload"></i> Subir Archivo</button>
+                    </form>
+                </div>
+                <div class="col-md-6 text-end">
+                    <label class="btn btn-outline-success mb-0" style="cursor: pointer;">
+                        <i class="bi bi-folder"></i> Subir Carpeta Completa
+                        <input type="file" id="folder-input" webkitdirectory multiple onchange="uploadFolder(event)" style="display: none;">
+                    </label>
+                </div>
+            </div>
+            
+            <div id="upload-status" class="mt-2"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Tarjetas de Resumen -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card p-3 animate-fade" style="animation-delay: 0.1s;">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 bg-primary text-white p-3 rounded-3">
+                    <i class="bi bi-box-seam fs-3"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h6 class="text-muted mb-0">Archivos .DES</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold mb-0" id="count-des">-</h3>
+                        <span id="new-des" class="badge bg-warning text-dark fw-bold" style="display: none;">🆕</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card p-3 animate-fade" style="animation-delay: 0.2s;">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 bg-success text-white p-3 rounded-3">
+                    <i class="bi bi-bar-chart fs-3"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h6 class="text-muted mb-0">Archivos .REP</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold mb-0" id="count-rep">-</h3>
+                        <span id="new-rep" class="badge bg-warning text-dark fw-bold" style="display: none;">🆕</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card p-3 animate-fade" style="animation-delay: 0.3s;">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 bg-warning text-white p-3 rounded-3">
+                    <i class="bi bi-building fs-3"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h6 class="text-muted mb-0">Archivos .INS</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold mb-0" id="count-ins">-</h3>
+                        <span id="new-ins" class="badge bg-warning text-dark fw-bold" style="display: none;">🆕</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card danger p-3 animate-fade" style="animation-delay: 0.4s;">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 bg-danger text-white p-3 rounded-3">
+                    <i class="bi bi-database fs-3"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h6 class="text-muted mb-0">Archivos .INT</h6>
+                    <h3 class="fw-bold mb-0" id="count-int">-</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Opciones Principales -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/despachos'">
+            <div class="my-3 text-primary">
+                <i class="bi bi-box-seam display-1"></i>
+            </div>
+            <h4 class="fw-bold">Gestión de Despachos (.DES)</h4>
+            <p class="text-muted">Interpreta y visualiza archivos de anulación de pallets y despachos oficiales del SAG.</p>
+            <button class="btn btn-outline-primary mt-auto">Abrir Módulo</button>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/reportes'">
+            <div class="my-3 text-success">
+                <i class="bi bi-bar-chart display-1"></i>
+            </div>
+            <h4 class="fw-bold">Gestión de Reportes (.REP)</h4>
+            <p class="text-muted">Analiza operaciones de repaletización, adiciones, modificaciones y eliminaciones.</p>
+            <button class="btn btn-outline-success mt-auto">Abrir Módulo</button>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/instalaciones'">
+            <div class="my-3 text-warning">
+                <i class="bi bi-building display-1"></i>
+            </div>
+            <h4 class="fw-bold">Solicitudes Inspección (.INS)</h4>
+            <p class="text-muted">Procesa solicitudes de inspección por planta, lotes de pallets y mercados.</p>
+            <button class="btn btn-outline-warning mt-auto">Abrir Módulo</button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/interplanta'">
+            <div class="my-3 text-info">
+                <i class="bi bi-arrow-up-right-circle display-1"></i>
+            </div>
+            <h4 class="fw-bold">Despachos Interplanta (.INT)</h4>
+            <p class="text-muted">Reenvíos entre plantas con seguimiento de pallets y cajas.</p>
+            <button class="btn btn-outline-info mt-auto">Abrir Módulo</button>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/database'">
+            <div class="my-3 text-danger">
+                <i class="bi bi-database display-1"></i>
+            </div>
+            <h4 class="fw-bold">Base de Datos (.MDB)</h4>
+            <p class="text-muted">Explora y consulta las tablas de la base de datos Microsoft Access (sagmod.mdb).</p>
+            <button class="btn btn-outline-danger mt-auto">Explorar Base de Datos</button>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/videos'">
+            <div class="my-3 text-secondary">
+                <i class="bi bi-play-circle display-1"></i>
+            </div>
+            <h4 class="fw-bold">Videos Tutoriales</h4>
+            <p class="text-muted">Reproduce los videos instructivos del sistema (avi01.avi, FILECOPY.AVI).</p>
+            <button class="btn btn-outline-secondary mt-auto">Ver Videos</button>
+        </div>
+    </div>
+</div>
+
+<!-- Base de datos y Videos -->
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/database'">
+            <div class="my-3 text-danger">
+                <i class="bi bi-database display-1"></i>
+            </div>
+            <h4 class="fw-bold">Base de Datos Production (.MDB)</h4>
+            <p class="text-muted">Explora y consulta las tablas de la base de datos Microsoft Access (sagmod.mdb).</p>
+            <button class="btn btn-outline-danger mt-auto">Explorar Base de Datos</button>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-hover h-100 p-4 text-center" onclick="location.href='/videos'">
+            <div class="my-3 text-info">
+                <i class="bi bi-play-circle display-1"></i>
+            </div>
+            <h4 class="fw-bold">Videos Tutoriales (.AVI)</h4>
+            <p class="text-muted">Reproduce los videos instructivos del sistema (avi01.avi, FILECOPY.AVI).</p>
+            <button class="btn btn-outline-info mt-auto">Ver Videos</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    refreshStats();
+
+    // Formulario de Upload individual
+    document.getElementById('upload-form').onsubmit = function(e) {
+        e.preventDefault();
+        const fileInput = document.getElementById('file-input');
+        if (!fileInput.files[0]) return;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        fetch('/api/upload', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                const statusDiv = document.getElementById('upload-status');
+                statusDiv.innerHTML = `<div class="alert alert-success py-2 d-flex align-items-center">
+                    <i class="bi bi-check-circle me-2"></i> ${data.message}
+                </div>`;
+                fileInput.value = '';
+                refreshStats();
+            })
+            .catch(err => {
+                document.getElementById('upload-status').innerHTML = `<div class="alert alert-danger py-2">Error al subir archivo</div>`;
+            });
+    };
+});
+
+function uploadFolder(event) {
+    const files = event.target.files;
+    if (!files.length) return;
+
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+        formData.append('folder', files[i]);
+    }
+
+    fetch('/api/upload/folder', { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+            let message = `Subidos ${data.total} archivos nuevos.`;
+            if (data.errors.length > 0) {
+                message += ` ${data.errors.length} con errores.`;
+            }
+            document.getElementById('upload-status').innerHTML = `<div class="alert alert-success py-2 d-flex align-items-center">
+                <i class="bi bi-check-circle me-2"></i> ${message}
+            </div>`;
+            event.target.value = '';
+            refreshStats();
+        })
+        .catch(err => {
+            document.getElementById('upload-status').innerHTML = `<div class="alert alert-danger py-2">Error al subir carpeta</div>`;
+        });
+}
+
+function refreshStats() {
+    fetch('/api/files')
+        .then(res => res.json())
+        .then(data => {
+            // Count files
+            document.getElementById('count-des').textContent = data.des.length;
+            document.getElementById('count-rep').textContent = data.rep.length;
+            document.getElementById('count-ins').textContent = data.ins.length;
+            document.getElementById('count-int').textContent = data.int.length;
+            
+            // Check for new files
+            const newDes = data.des.filter(f => f.status === 'nuevo').length;
+            const newRep = data.rep.filter(f => f.status === 'nuevo').length;
+            const newIns = data.ins.filter(f => f.status === 'nuevo').length;
+            
+            document.getElementById('new-des').style.display = newDes > 0 ? 'inline-block' : 'none';
+            document.getElementById('new-rep').style.display = newRep > 0 ? 'inline-block' : 'none';
+            document.getElementById('new-ins').style.display = newIns > 0 ? 'inline-block' : 'none';
+        });
+}
+
+function organizeFiles() {
+    fetch('/api/organize', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+            refreshStats();
+        });
+}
+</script>
+{% endblock %}

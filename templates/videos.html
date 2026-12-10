@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-white">
+        <h2 class="fw-bold"><i class="bi bi-play-circle"></i> Videos Tutoriales</h2>
+        <p class="lead">Recursos audiovisuales de capacitación</p>
+    </div>
+</div>
+
+<div class="row g-4" id="videos-container">
+    <!-- Videos -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/videos')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('videos-container');
+            data.videos.forEach(v => {
+                const col = document.createElement('div');
+                col.className = 'col-md-6';
+                col.innerHTML = `
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">${v.filename}</div>
+                        <div class="card-body">
+                            <video controls style="width:100%">
+                                <source src="/api/video/${v.filename}" type="video/x-msvideo">
+                            </video>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        });
+});
+</script>
+{% endblock %}

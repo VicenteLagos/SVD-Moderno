@@ -1,0 +1,169 @@
+"""
+Parser para archivos planos .DES (Despachos) del Programa Origen SAG
+Documento: Manual para Externos del Programa Origen - SAG Chile
+Anexo N°5 sección 5.1 - Creación de Archivo Plano – Despachos
+"""
+import re
+from dataclasses import dataclass, field
+from typing import List
+
+# Importar funciones de enriquecimiento de la base de datos
+try:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from mdb_parser import get_especie_name, get_pais_name, get_planta_name
+except:
+    get_especie_name = lambda x: x
+    get_pais_name = lambda x: x
+    get_planta_name = lambda x: x
+@dataclass
+class DESPallet:
+    """Representa un pallet en un archivo .DES"""
+    folio_pallet: str    # pppppppppp (10) = Folio Pallet sin DV
+    cajas: int           # cccc (4) = Número de cajas del pallet
+    especie: str = ''    # eeeeeeee (8) = Código de Especie (opcional)
+    pais: str = ''       # nnnn (4) = Código de País
+    
+    def to_dict(self):
+        result = {
+            'folio_pallet': self.folio_pallet,
+            'cajas': self.cajas
+        }
+        if self.especie:
+            especie_name = get_especie_name(self.especie)
+            result['especie'] = f"{especie_name} ({self.especie})" if especie_name != self.especie else self.especie
+        if self.pais:
+            pais_name = get_pais_name(self.pais)
+            result['pais'] = f"{pais_name} ({self.pais})" if pais_name != self.pais else self.pais
+        return result
+
+
+@dataclass
+class DESFile:
+    """
+    Representa un archivo .DES (Despacho)
+    Nombre: PPPSSSSS.DES (Planta de 3 dígitos + Correlativo de 5 dígitos)
+    """
+    planta: str          # PPP (3)
+    correlativo: str     # SSSSS (5)  
+    fecha_despacho: str  # aaaammdd (8) - detectada desde header
+    total_pallets: int   # nnnn (4)
+    pallets: List[DESPallet] = field(default_factory=list)
+    
+    def to_dict(self):
+        planta_display = get_planta_name(self.planta)
+        result = {
+            'planta': f"{planta_display} ({self.planta})" if planta_display != self.planta else self.planta,
+            'planta_codigo': self.planta,
+            'correlativo': self.correlativo,
+            'fecha_despacho': self.fecha_despacho,
+            'total_pallets': self.total_pallets,
+            'pallets': [p.to_dict() for p in self.pallets]
+        }
+        return result
+
+
+def parse_des_file(filepath: str) -> DESFile:
+    """
+    Parsea un archivo .DES del Programa Origen SAG
+    Formato flexible adaptado a archivos reales
+    """
+    with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+        content = f.read()
+    
+    lines = [l.strip().rstrip('\r') for l in content.strip().split('\n') if l.strip() and l.strip() != '&&']
+    
+    if not lines:
+        raise ValueError("Archivo .DES vacío o inválido")
+    
+    header = lines[0]
+    
+    # Analizar nombre del archivo para extraer planta y correlativo
+    filename = filepath.split('/')[-1]
+    match = re.match(r'(\d{3})(\d{5})\.DES', filename, re.IGNORECASE)
+    if match:
+        planta = match.group(1)
+        correlativo = match.group(2)
+    else:
+        # Fallback: extraer del header
+        planta = header[:3] if len(header) >= 3 else '000'
+        correlativo = header[3:8] if len(header) >= 8 else '00000'
+    
+    # Detectar total de pallets (últimos 4 dígitos del header o contar líneas)
+    total_pallets = len(lines) - 1  # Contar líneas de datos
+    
+    # Detectar fecha: buscar patrón de 8 dígitos válido (aaaammdd)
+    fecha_despacho = '00000000'
+    date_pattern = r'(20\d{6})'
+    for i in range(len(header) - 7):
+        substr = header[i:i+8]
+        if substr.isdigit() and 2000 <= int(substr[:4]) <= 2099:
+            mes = int(substr[4:6])
+            dia = int(substr[6:8])
+            if 1 <= mes <= 12 and 1 <= dia <= 31:
+                fecha_despacho = substr
+                break
+    
+    # Intentar extraer del header si existe
+    if len(header) >= 19:
+        # Formato: pppp dddd aaaammdd nnnn
+        # 0069336202612070020
+        total_pallets = int(header[-4:]) if header[-4:].isdigit() else total_pallets
+    
+    des = DESFile(
+        planta=planta,
+        correlativo=correlativo,
+        fecha_despacho=fecha_despacho,
+        total_pallets=total_pallets
+    )
+    
+    # Parsear líneas de pallets
+    for line in lines[1:]:
+        line = line.strip().rstrip('\r')
+        if len(line) >= 22:
+            folio = line[0:10]
+            cajas = int(line[10:14]) if line[10:14].isdigit() else 0
+            especie = line[14:22] if len(line) >= 22 else ''
+            pais = line[18:22] if len(line) >= 22 else ''
+            pallets = DESPallet(folio_pallet=folio, cajas=cajas, especie=especie, pais=pais)
+            des.pallets.append(pallets)
+        elif len(line) >= 14:
+            folio = line[0:10]
+            cajas = int(line[10:14]) if line[10:14].isdigit() else 0
+            pallets = DESPallet(folio_pallet=folio, cajas=cajas)
+            des.pallets.append(pallets)
+    
+    return des
+
+
+def des_to_dataframe(des: DESFile):
+    """Convierte a DataFrame de pandas"""
+    import pandas as pd
+    
+    if not des.pallets:
+        return pd.DataFrame({'Folio Pallet': [], 'Cajas': [], 'Especie': [], 'País': []})
+    
+    data = [
+        {
+            'Folio Pallet': p.folio_pallet,
+            'Cajas': p.cajas,
+            'Especie': p.especie or '',
+            'País': p.pais or ''
+        }
+        for p in des.pallets
+    ]
+    return pd.DataFrame(data)
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1:
+        des = parse_des_file(sys.argv[1])
+        print(f"Planta: {des.planta}")
+        print(f"Correlativo: {des.correlativo}")
+        print(f"Fecha Despacho: {des.fecha_despacho}")
+        print(f"Total Pallets: {des.total_pallets}")
+        print(f"Pallets parseados: {len(des.pallets)}")
+        for p in des.pallets[:5]:
+            print(f"  {p.folio_pallet} | {p.cajas} cajas | esp: {p.especie} | pais: {p.pais}")
