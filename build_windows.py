@@ -54,6 +54,9 @@ def run_build():
         "--onefile",   # Todo en un solo ejecutable
         "--clean",
         "--noconfirm",
+        # reportlab genera el informe PDF; --collect-all incluye sus fuentes,
+        # CMaps y submódulos para que el .exe pueda exportar el PDF.
+        "--collect-all", "reportlab",
     ]
     if (base_dir / "svd-modern-app.ico").exists():
         cmd += ["--icon", "svd-modern-app.ico"]

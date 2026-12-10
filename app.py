@@ -21,6 +21,11 @@ from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.mdb_parser import MDBParser, get_database_summary
+import verify_pairs
+try:
+    import report_pdf
+except Exception:  # si reportlab no está en el build, la app sigue funcionando
+    report_pdf = None
 
 app = Flask(__name__, 
             static_folder='static',
@@ -434,88 +439,39 @@ def delete_file():
         return jsonify({'error': f'Error al eliminar archivo: {str(e)}'}), 500
 
 
-def _fmt_verify_fecha(fecha):
-    """Formatea aaaaMMdd para mostrar. '00000000' = sin fecha (campo FFFFFFFF)."""
-    if not fecha or len(fecha) != 8 or not fecha.isdigit() or fecha == '00000000':
-        return 'Sin fecha'
-    return f'{fecha[6:8]}/{fecha[4:6]}/{fecha[0:4]}'
+@app.route('/api/verify/pairs')
+def verify_pairs_endpoint():
+    """Verificación por folio de pallet: empareja .INS y .DES y marca errores
+    C (cajas), M (mercado) y F (fechas). Sirve al modal Verificar."""
+    res = verify_pairs.build_verify_pairs(
+        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
+    )
+    return jsonify(res)
 
 
-@app.route('/api/verify')
-def verify_des_vs_ins():
-    """Compara despachos (.DES) contra inspecciones (.INS) por su campo de
-    fecha (aaaaaaaa del header, 'FFFFFFFF' cuando no está fijado).
-    Señala las fechas donde hay más despachos que inspecciones."""
-    des_groups, des_errors = {}, []
-    ins_groups, ins_errors = {}, []
-
-    des_folder = DATA_DIR / 'des'
-    if des_folder.is_dir():
-        for f in sorted(des_folder.glob('*')):
-            if f.suffix.lower() != '.des':
-                continue
-            try:
-                doc = parse_des_file(str(f))
-                key = doc.fecha_despacho or '00000000'
-                des_groups.setdefault(key, []).append({
-                    'name': f.name,
-                    'planta': doc.planta,
-                    'correlativo': doc.correlativo,
-                    'pallets': doc.total_pallets,
-                })
-            except Exception as e:
-                des_errors.append({'name': f.name, 'error': str(e)})
-
-    ins_folder = DATA_DIR / 'ins'
-    if ins_folder.is_dir():
-        for f in sorted(ins_folder.glob('*')):
-            if f.suffix.lower() != '.ins':
-                continue
-            try:
-                doc = parse_ins_file(str(f))
-                key = doc.fecha_tentativa or '00000000'
-                ins_groups.setdefault(key, []).append({
-                    'name': f.name,
-                    'planta': doc.codigo_planta,
-                    'solicitud': doc.solicitud,
-                    'pallets': doc.total_pallets,
-                })
-            except Exception as e:
-                ins_errors.append({'name': f.name, 'error': str(e)})
-
-    dates = sorted(set(des_groups) | set(ins_groups))
-    dates.sort(key=lambda d: (0 if d != '00000000' else 1, d))
-    rows = []
-    flagged = 0
-    for d in dates:
-        des_files = des_groups.get(d, [])
-        ins_files = ins_groups.get(d, [])
-        flag = len(des_files) > len(ins_files)
-        if flag:
-            flagged += 1
-        rows.append({
-            'fecha': d,
-            'fecha_display': _fmt_verify_fecha(d),
-            'des_count': len(des_files),
-            'ins_count': len(ins_files),
-            'flag': flag,
-            'des_files': des_files,
-            'ins_files': ins_files,
-        })
-
-    total_des = sum(len(v) for v in des_groups.values())
-    total_ins = sum(len(v) for v in ins_groups.values())
-
-    return jsonify({
-        'dates': rows,
-        'totals': {
-            'des': total_des,
-            'ins': total_ins,
-            'dates': len(rows),
-            'dates_flagged': flagged,
-        },
-        'errors': des_errors + ins_errors,
-    })
+@app.route('/api/verify/report.pdf')
+def verify_report_pdf():
+    """Genera y devuelve el informe PDF de verificación despacho × inspección."""
+    if report_pdf is None:
+        return jsonify({
+            'error': 'reportlab no está disponible en este build; '
+                     'no se puede generar el PDF.'
+        }), 500
+    res = verify_pairs.build_verify_pairs(
+        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
+    )
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    out = META_DIR / f'informe_verificacion_{stamp}.pdf'
+    try:
+        report_pdf.build_report_pdf(res['rows'], str(out), res['totals'])
+        return send_file(
+            str(out),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'informe_verificacion_{stamp}.pdf',
+        )
+    except Exception as e:
+        return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
 
 
 # Páginas principales
