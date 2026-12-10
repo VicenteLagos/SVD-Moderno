@@ -76,7 +76,11 @@ def list_files_with_meta():
                 meta = get_file_meta(f)
                 files[ext].append({
                     'name': f.name,
-                    'path': str(f.relative_to(BASE_DIR)),
+                    # Separadores forward-slash en todas las plataformas:
+                    # en Windows str(Path) usa \, que corrompe los
+                    # handlers inline JS del frontend (escapes octales)
+                    # y las URLs de los endpoints de detalle.
+                    'path': str(f.relative_to(BASE_DIR)).replace(os.sep, '/'),
                     'size': f.stat().st_size,
                     'uploaded_at': meta.get('uploaded_at', ''),
                     'status': meta.get('status', 'nuevo'),
@@ -142,6 +146,7 @@ def api_status():
 @app.route('/api/des/<path:filename>')
 def read_des_file(filename):
     """Lee un archivo DES"""
+    filename = filename.replace('\\', '/')
     filepath = BASE_DIR / filename
     
     if not filepath.exists():
@@ -164,6 +169,7 @@ def read_des_file(filename):
 @app.route('/api/rep/<path:filename>')
 def read_rep_file(filename):
     """Lee un archivo REP"""
+    filename = filename.replace('\\', '/')
     filepath = BASE_DIR / filename
     
     if not filepath.exists():
@@ -186,6 +192,7 @@ def read_rep_file(filename):
 @app.route('/api/ins/<path:filename>')
 def read_ins_file(filename):
     """Lee un archivo INS"""
+    filename = filename.replace('\\', '/')
     filepath = BASE_DIR / filename
     
     if not filepath.exists():
@@ -208,6 +215,7 @@ def read_ins_file(filename):
 @app.route('/api/int/<path:filename>')
 def read_int_file(filename):
     """Lee un archivo INT (Despacho Interplanta)"""
+    filename = filename.replace('\\', '/')
     filepath = BASE_DIR / filename
     
     if not filepath.exists():
@@ -248,13 +256,6 @@ def database_metadata():
 def database_table(table_name):
     """Obtiene los registros de una tabla"""
     mdb_path = DATA_DIR / 'sagmod.mdb'
-    
-    # Buscar en otros lugares
-    if not mdb_path.exists():
-        for search_path in ['/home/vichop/Descargas/InstaladorSVD/Instalador SVD/sagmod.mdb']:
-            if os.path.exists(search_path):
-                mdb_path = search_path
-                break
     
     if not mdb_path.exists():
         return jsonify({'error': 'Base de datos no encontrada'}), 404

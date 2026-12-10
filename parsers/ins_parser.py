@@ -92,7 +92,9 @@ def parse_ins_file(filepath: str) -> INSFile:
     header = lines[0]
     
     # Analizar nombre del archivo para extraer planta y solicitud
-    filename = filepath.split('/')[-1]
+    # Usar Path.name para ser compatible con Windows (\) y Linux (/)
+    from pathlib import Path
+    filename = Path(filepath).name
     match = re.match(r'(\d{3})(\d{5})\.INS', filename, re.IGNORECASE)
     if match:
         planta = match.group(1)

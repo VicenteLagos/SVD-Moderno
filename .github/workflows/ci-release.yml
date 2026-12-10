@@ -200,6 +200,7 @@ jobs:
             --add-data "templates;templates" `
             --add-data "static;static" `
             --add-data "parsers;parsers" `
+            --add-data "db;db" `
             --add-data "version.txt;."
 
       - name: Compress executable

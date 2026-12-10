@@ -80,7 +80,9 @@ def parse_des_file(filepath: str) -> DESFile:
     header = lines[0]
     
     # Analizar nombre del archivo para extraer planta y correlativo
-    filename = filepath.split('/')[-1]
+    # Usar Path.name para ser compatible con Windows (\) y Linux (/)
+    from pathlib import Path
+    filename = Path(filepath).name
     match = re.match(r'(\d{3})(\d{5})\.DES', filename, re.IGNORECASE)
     if match:
         planta = match.group(1)

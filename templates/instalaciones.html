@@ -29,6 +29,9 @@
                 <span id="selected-filename" class="badge bg-warning text-dark">Seleccione un archivo</span>
             </div>
             <div class="card-body">
+                <div id="file-error" class="alert alert-danger d-none" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i><span id="file-error-msg"></span>
+                </div>
                 <div id="file-content-wrapper" style="display: none;">
                     <div class="alert alert-warning">
                         <div class="row">
@@ -101,12 +104,12 @@ function loadFiles() {
                 
                 const statusBadge = getStatusBadge(file.status);
                 const deleteBtn = file.status === 'visto' ? 
-                    `<button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick="deleteFile('${file.path}')" title="Eliminar archivo visto">
+                    `<button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick='deleteFile(${JSON.stringify(file.path)})' title="Eliminar archivo visto">
                         <i class="bi bi-trash"></i>
                     </button>` : '';
                 
                 item.innerHTML = `
-                    <div class="d-flex align-items-center overflow-hidden flex-grow-1" onclick="loadFileDetail('${file.path}', '${file.name}')" style="cursor: pointer; min-width: 0;" title="${file.name}">
+                    <div class="d-flex align-items-center overflow-hidden flex-grow-1" onclick='loadFileDetail(${JSON.stringify(file.path)}, ${JSON.stringify(file.name)})' style="cursor: pointer; min-width: 0;" title="${file.name}">
                         <i class="bi bi-file-earmark-check me-2 text-warning flex-shrink-0"></i>
                         <strong class="text-truncate me-2">${file.name}</strong>
                         <span class="flex-shrink-0">${statusBadge}</span>
@@ -122,11 +125,16 @@ function loadFileDetail(path, filename) {
     document.getElementById('selected-filename').textContent = filename;
     document.getElementById('no-file-selected').style.display = 'none';
     document.getElementById('file-content-wrapper').style.display = 'block';
+    document.getElementById('file-error').classList.add('d-none');
     
     fetch('/api/ins/' + encodeURIComponent(path))
-        .then(res => res.json())
-        .then(res => {
-            const data = res.data;
+        .then(res => res.json().then(body => ({ ok: res.ok, status: res.status, body })))
+        .then(({ ok, status, body }) => {
+            if (!ok || body.error) {
+                showFileError((body && body.error) || ('Error HTTP ' + status + ' al cargar el archivo'));
+                return;
+            }
+            const data = body.data;
             document.getElementById('info-solicitud').textContent = data.solicitud || '-';
             document.getElementById('info-planta').textContent = data.planta || data.codigo_planta || '-';
             document.getElementById('info-destino').textContent = data.mercado_pais || data.mercado_pais_1 || '-';
@@ -162,7 +170,16 @@ function loadFileDetail(path, filename) {
             } else {
                 tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">Sin pallets registrados</td></tr>';
             }
+        })
+        .catch(err => {
+            showFileError('Error de red al cargar el archivo: ' + err.message);
         });
+}
+
+function showFileError(msg) {
+    document.getElementById('file-content-wrapper').style.display = 'none';
+    document.getElementById('file-error-msg').textContent = msg;
+    document.getElementById('file-error').classList.remove('d-none');
 }
 
 function deleteFile(path) {
