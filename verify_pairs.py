@@ -7,8 +7,10 @@ Un .INS puede repartirse en varios .DES (muchos-a-muchos), por lo que la
 unidad de reporte es el PAR (sif, folio de despacho) que comparte al menos un
 folio de pallet. Los archivos sin contraparte se listan como "sin par".
 """
+import json
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parsers.des_parser import parse_des_file
@@ -63,13 +65,18 @@ def _folios(doc):
     return {p.folio_pallet: p.cajas for p in doc.pallets if p.folio_pallet}
 
 
-def build_verify_pairs(des_folder, ins_folder):
-    """Empareja .INS y .DES por folios de pallet compartidos.
-
+def build_verify_pairs(des_folder, ins_folder, pending_file_path=None):
+    """Empareja .INS y .DES por folios de pallet compartidos. 
+    
     Devuelve un dict con:
       rows:   lista de filas (pares + sin par), ordenada para el informe.
       totals: resumen agregado.
       errors: archivos que no se pudieron leer.
+      
+    Args:
+        des_folder: carpeta con archivos .DES
+        ins_folder: carpeta con archivos .INS  
+        pending_file_path: ruta opcional al archivo verificacion_pending.json
     """
     des_docs, des_err = _load_folder(des_folder, '.DES', parse_des_file)
     ins_docs, ins_err = _load_folder(ins_folder, '.INS', parse_ins_file)
@@ -230,6 +237,24 @@ def build_verify_pairs(des_folder, ins_folder):
         return (kind_order.get(r['kind'], 9), r['sif'], r['des_corr'])
 
     rows.sort(key=_sort_key)
+
+    # Cargar pendientes y marcar filas
+    pending_keys = set()
+    
+    if pending_file_path:
+        from pathlib import Path
+        pending_file = Path(pending_file_path)
+        if pending_file.exists():
+            try:
+                with open(pending_file, 'r') as f:
+                    pending_data = json.load(f)
+                    pending_keys = set(pending_data.keys())
+            except:
+                pass
+    
+    for r in rows:
+        key = f"{r['sif']}|{r['des_corr']}|{r['kind']}"
+        r['pending'] = key in pending_keys
 
     flagged = sum(1 for r in rows if r['n_flags'] > 0)
     unpaired = sum(1 for r in rows if r['kind'] != 'pair')

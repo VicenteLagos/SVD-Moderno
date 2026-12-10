@@ -443,10 +443,94 @@ def delete_file():
 def verify_pairs_endpoint():
     """Verificación por folio de pallet: empareja .INS y .DES y marca errores
     C (cajas), M (mercado) y F (fechas). Sirve al modal Verificar."""
+    pending_file = str(META_DIR / 'verificacion_pending.json')
     res = verify_pairs.build_verify_pairs(
-        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
+        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins'), pending_file
     )
     return jsonify(res)
+
+
+@app.route('/api/verify/pending', methods=['POST'])
+def mark_pending():
+    """Marca una fila del informe como 'pendiente de revisión'.
+    
+    Body JSON: {sif: "N°Sif", des_corr: "corr".json, kind: "pair"|"unpaired_ins"|"unpaired_des"}
+    """
+    data = request.get_json()
+    sif = data.get('sif')
+    des_corr = data.get('des_corr')
+    kind = data.get('kind', 'pair')
+    
+    if not sif:
+        return jsonify({'error': 'Falta N°Sif'}), 400
+    
+    # Guardar estado temporal en archivo
+    pending_file = META_DIR / 'verificacion_pending.json'
+    pending = {}
+    if pending_file.exists():
+        try:
+            with open(pending_file, 'r') as f:
+                pending = json.load(f)
+        except:
+            pending = {}
+    
+    key = f"{sif}|{des_corr}|{kind}"
+    pending[key] = {'sif': sif, 'des_corr': des_corr, 'kind': kind, 'marked_at': datetime.now().isoformat()}
+    
+    with open(pending_file, 'w') as f:
+        json.dump(pending, f, indent=2)
+    
+    return jsonify({'message': 'Fila marcada como pendiente', 'key': key})
+
+
+@app.route('/api/verify/pending/<kind>/<sif>/<des_corr>', methods=['DELETE'])
+def unmark_pending(kind, sif, des_corr):
+    """Elimina una marca específica de 'pendiente de revisión'.
+    
+    URL params: kind=pair|unpaired_ins|unpaired_des, sif, des_corr
+    """
+    pending_file = META_DIR / 'verificacion_pending.json'
+    if not pending_file.exists():
+        return jsonify({'message': 'No hay pendientes', 'count': 0})
+    
+    try:
+        with open(pending_file, 'r') as f:
+            pending = json.load(f)
+    except:
+        pending = {}
+    
+    key = f"{sif}|{des_corr}|{kind}"
+    if key in pending:
+        del pending[key]
+        with open(pending_file, 'w') as f:
+            json.dump(pending, f, indent=2)
+        return jsonify({'message': 'Pendiente eliminado', 'count': len(pending)})
+    
+    return jsonify({'message': 'Pendiente no encontrada', 'count': len(pending)})
+
+
+@app.route('/api/verify/pending', methods=['GET'])
+def list_pending():
+    """Lista las filas marcadas como pendientes de revisión."""
+    pending_file = META_DIR / 'verificacion_pending.json'
+    if not pending_file.exists():
+        return jsonify({'pending': [], 'count': 0})
+    
+    try:
+        with open(pending_file, 'r') as f:
+            pending = json.load(f)
+        return jsonify({'pending': list(pending.values()), 'count': len(pending)})
+    except:
+        return jsonify({'pending': [], 'count': 0})
+
+
+@app.route('/api/verify/pending', methods=['DELETE'])
+def clear_pending():
+    """Elimina todas las marcas de pendiente de revisión."""
+    pending_file = META_DIR / 'verificacion_pending.json'
+    if pending_file.exists():
+        pending_file.unlink()
+    return jsonify({'message': 'Marcas de pendiente eliminadas', 'count': 0})
 
 
 @app.route('/api/verify/report.pdf')
@@ -457,8 +541,9 @@ def verify_report_pdf():
             'error': 'reportlab no está disponible en este build; '
                      'no se puede generar el PDF.'
         }), 500
+    pending_file = str(META_DIR / 'verificacion_pending.json')
     res = verify_pairs.build_verify_pairs(
-        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
+        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins'), pending_file
     )
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     out = META_DIR / f'informe_verificacion_{stamp}.pdf'
@@ -551,6 +636,24 @@ def upload_multiple_files():
         'errors': errors,
         'total': len(uploaded)
     })
+
+
+@app.route('/<file_type>/<path:filename>')
+def view_file(file_type, filename):
+    """Muestra el contenido raw de un archivo plano (DES/INS/REP/INT)"""
+    if file_type not in ['des', 'ins', 'rep', 'int']:
+        return jsonify({'error': 'Tipo de archivo no soportado'}), 400
+    
+    filename = filename.replace('\\', '/')
+    filepath = DATA_DIR / file_type / filename
+    
+    if not filepath.exists():
+        return jsonify({'error': 'Archivo no encontrado'}), 404
+    
+    try:
+        return send_file(filepath, as_attachment=False)
+    except Exception as e:
+        return jsonify({'error': f'Error al leer archivo: {str(e)}'}), 500
 
 
 @app.route('/api/download/<file_type>/<filename>')
