@@ -129,6 +129,9 @@ jobs:
     needs: checks
     # No se buildea/publica en PRs; sí en push (master o tag) y manual.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    env:
+      # Autentifica el CLI `gh` (gh api / gh release) en el runner de Windows.
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -164,17 +167,15 @@ jobs:
           } else {
             # Rolling: auto-parche sobre la última release ESTABLE.
             $base = "0.0.0"
-            try {
-              $resp = Invoke-RestMethod `
-                -Uri "https://api.github.com/repos/${{ github.repository }}/releases/latest" `
-                -Headers @{ "User-Agent" = "SVD-CI"; "Authorization" = "token $env:GITHUB_TOKEN" } `
-                -ErrorAction Stop
-              if ($resp.tag_name) {
-                $base = $resp.tag_name
-                if ($base.StartsWith("v")) { $base = $base.Substring(1) }
-              }
-            } catch {
-              Write-Host "Sin release estable aún; base=0.0.0"
+            # `gh api` auto-autentica con GH_TOKEN (definido en el env del job).
+            # 404 (aún sin release estable) -> stdout vacío -> se mantiene 0.0.0.
+            $latest = gh api "repos/${{ github.repository }}/releases/latest" --jq '.tag_name'
+            if (-not [string]::IsNullOrWhiteSpace($latest)) {
+              $base = $latest.Trim()
+              if ($base.StartsWith("v")) { $base = $base.Substring(1) }
+              Write-Host "Última release estable: $latest -> base=$base"
+            } else {
+              Write-Host "Sin release estable aún (gh api exit=$LASTEXITCODE); base=0.0.0"
             }
             $p = $base.Split(".")
             while ($p.Count -lt 3) { $p = @($p + "0") }
@@ -224,6 +225,10 @@ jobs:
           $flagArgs = if ($pre -eq "true") { @("--prerelease") } else { @() }
           & gh release create $tag "svd-modern-app-win64.zip" `
             "--title" "SVD Modern App $ver" $flagArgs "--generate-notes"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "gh release create falló para $tag (exit=$LASTEXITCODE)"
+            exit 1
+          }
           Write-Host "Release creado: $tag (prerelease=$pre)"
 
       # Siempre queda descargable como artifact, aunque no haya release.
