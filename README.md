@@ -106,6 +106,27 @@ svd-modern-app/
 
 ## Instalación
 
+### Con Docker Compose (recomendado)
+
+Requiere [Docker](https://docs.docker.com/get-docker/) con la extensión Compose.
+
+```bash
+# Construir y levantar el servidor (queda en segundo plano)
+docker compose up -d --build
+
+# Parar el servidor (los datos subidos se conservan en ./data)
+docker compose down
+
+# Ver logs en vivo
+docker compose logs -f svd-app
+```
+
+El servidor queda disponible para toda la red local en `http://localhost:5000`.
+Los directorios `data/`, `imports/` y `static/videos/` se montan como volúmenes,
+así que los archivos subidos desde la web persisten en el host.
+
+### Sin Docker
+
 ```bash
 # Instalar dependencias
 pip install -r requirements.txt

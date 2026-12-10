@@ -1,0 +1,7 @@
+.git
+.gitignore
+__pycache__/
+parsers/__pycache__/
+*.pyc
+docker-compose.yml
+.dockerignore

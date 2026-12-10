@@ -1,0 +1,12 @@
+services:
+  svd-app:
+    build: .
+    container_name: svd-modern-app
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persistencia: lo que se suba desde la web queda en el host
+      - ./data:/app/data
+      - ./imports:/app/imports
+      - ./static/videos:/app/static/videos
+    restart: unless-stopped
