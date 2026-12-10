@@ -229,8 +229,8 @@
                 : '<code class="text-muted">[ ]</code>';
         }
         function openFile(filename, type) {
-            // Abrir archivo en nueva pestaña
-            window.open('/' + type + '/' + filename, '_blank');
+            // Abrir archivo en la misma pestaña
+            window.location.href = '/' + type + '/' + filename;
         }
         function markRowPending(sif, desCorr, kind, rowEl) {
             // Agregar botón pendiente si no existe
