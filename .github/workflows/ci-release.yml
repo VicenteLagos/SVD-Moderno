@@ -1,0 +1,234 @@
+name: "CI: Comprobación + Build .exe + Release"
+
+# Pipeline automático:
+#   1) "checks" (Ubuntu): sintaxis, archivos requeridos y smoke test del
+#      servidor (arranca y prueba los endpoints de archivos/servicios).
+#   2) "build-release" (Windows): solo tras pasar checks. Compila el .exe
+#      con PyInstaller y publica la release.
+#
+# Disparadores:
+#   - push a master            -> checks + build + release (rolling, prerelease)
+#   - push a tag v*            -> checks + build + release (estable, exacta)
+#   - pull_request a master    -> solo checks (no se publica nada)
+#   - workflow_dispatch        -> manual: checks + build (artifact)
+#
+# Versionado (decisión: auto-parche + prerelease):
+#   - Tag v*          -> version.txt = tag, release ESTABLE con ese tag.
+#   - Merge a master  -> version.txt = última release estable +1 parche,
+#                        release PRERELEASE "vX.Y.Z-dev.<sha>".
+
+on:
+  push:
+    branches: [ master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: '3.12'
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. COMPROBACIÓN de archivos y servicios (gates el build)
+  # ------------------------------------------------------------------
+  checks:
+    name: Comprobación (archivos + servicios)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Comprobar sintaxis (archivos que forman el .exe)
+        run: |
+          python -m py_compile \
+            app.py \
+            updater.py \
+            parsers/des_parser.py \
+            parsers/rep_parser.py \
+            parsers/ins_parser.py \
+            parsers/int_parser.py \
+            parsers/mdb_parser.py
+          echo "Sintaxis OK"
+
+      - name: Verificar archivos requeridos
+        run: |
+          for f in app.py updater.py requirements.txt svd-modern-app.ico; do
+            if [ ! -f "$f" ]; then echo "FALTA archivo: $f"; exit 1; fi
+          done
+          for d in templates static parsers; do
+            if [ ! -d "$d" ]; then echo "FALTA directorio: $d"; exit 1; fi
+          done
+          echo "Archivos y directorios presentes"
+
+      - name: Smoke test (arrancar servidor + probar endpoints)
+        run: |
+          # Arranca el servidor en el MISMO modo que lo corre el .exe
+          # (sin reloader, sin debug): un solo proceso, sin forks.
+          python -c "from app import app; app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)" > server.log 2>&1 &
+          SERVER_PID=$!
+
+          # Espera a que /api/status devuelva "online" (máx 30 s)
+          ok=""
+          for i in $(seq 1 30); do
+            body=$(curl -s http://127.0.0.1:5000/api/status 2>/dev/null || true)
+            if echo "$body" | grep -q '"online"'; then ok=1; break; fi
+            sleep 1
+          done
+          if [ -z "$ok" ]; then
+            echo "El servidor no arrancó. Log:"
+            cat server.log
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+          echo "Servidor online."
+
+          # Comprueba los endpoints de archivos y servicios (deben dar 200)
+          for ep in "/" "/api/status" "/api/files" "/favicon.ico"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:5000${ep}")
+            echo "GET ${ep} -> ${code}"
+            if [ "$code" != "200" ]; then
+              echo "Endpoint ${ep} devolvió ${code}. Log:"
+              cat server.log
+              kill "$SERVER_PID" 2>/dev/null || true
+              exit 1
+            fi
+          done
+
+          # La config SAG debe estar servida (marcador ASCII: jsonify escapa
+          # los acentos a \uXXXX, así que no buscamos la palabra con tilde).
+          if curl -s http://127.0.0.1:5000/api/status | grep -q "Programa Origen"; then
+            echo "Config SAG OK"
+          else
+            echo "Falta la config SAG en /api/status"
+            exit 1
+          fi
+
+          kill "$SERVER_PID" 2>/dev/null || true
+          echo "Smoke test OK"
+
+  # ------------------------------------------------------------------
+  # 2. BUILD del .exe + PUBLICACIÓN (solo si checks pasó)
+  # ------------------------------------------------------------------
+  build-release:
+    name: Build .exe + Release
+    runs-on: windows-latest
+    needs: checks
+    # No se buildea/publica en PRs; sí en push (master o tag) y manual.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r requirements.txt
+
+      - name: Compute version
+        id: ver
+        run: |
+          $ref       = "${{ github.ref }}"
+          $eventName = "${{ github.event_name }}"
+          $sha       = "${{ github.sha }}".Substring(0,7)
+          $isTag     = $ref.StartsWith("refs/tags/")
+          $isMaster  = $ref -eq "refs/heads/master"
+          Write-Host "ref=$ref event=$eventName isTag=$isTag isMaster=$isMaster"
+
+          if ($isTag) {
+            # Release oficial: la versión es exactamente el tag.
+            $tagname = $ref.Replace("refs/tags/","")
+            $version = if ($tagname.StartsWith("v")) { $tagname.Substring(1) } else { $tagname }
+            $releaseTag = $tagname
+            $prerelease = "false"
+            $createRelease = "true"
+          } else {
+            # Rolling: auto-parche sobre la última release ESTABLE.
+            $base = "0.0.0"
+            try {
+              $resp = Invoke-RestMethod `
+                -Uri "https://api.github.com/repos/${{ github.repository }}/releases/latest" `
+                -Headers @{ "User-Agent" = "SVD-CI"; "Authorization" = "token $env:GITHUB_TOKEN" } `
+                -ErrorAction Stop
+              if ($resp.tag_name) {
+                $base = $resp.tag_name
+                if ($base.StartsWith("v")) { $base = $base.Substring(1) }
+              }
+            } catch {
+              Write-Host "Sin release estable aún; base=0.0.0"
+            }
+            $p = $base.Split(".")
+            while ($p.Count -lt 3) { $p = @($p + "0") }
+            $version = "{0}.{1}.{2}" -f $p[0], $p[1], ([int]$p[2] + 1)
+            $releaseTag = "v${version}-dev.${sha}"
+            $prerelease = "true"
+            # Publicar release solo en merges a master (no en dispatch).
+            $createRelease = if ($eventName -eq "push" -and $isMaster) { "true" } else { "false" }
+          }
+
+          Set-Content -Path version.txt -Value $version -Encoding ascii
+          "version=$version"            >> $env:GITHUB_OUTPUT
+          "releaseTag=$releaseTag"      >> $env:GITHUB_OUTPUT
+          "prerelease=$prerelease"      >> $env:GITHUB_OUTPUT
+          "createRelease=$createRelease" >> $env:GITHUB_OUTPUT
+          Write-Host "version=$version releaseTag=$releaseTag prerelease=$prerelease createRelease=$createRelease"
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm `
+            --icon svd-modern-app.ico `
+            --add-data "templates;templates" `
+            --add-data "static;static" `
+            --add-data "parsers;parsers" `
+            --add-data "version.txt;."
+
+      - name: Compress executable
+        run: Compress-Archive -Path dist/svd-modern-app.exe -DestinationPath svd-modern-app-win64.zip
+
+      - name: Show size
+        run: Get-Item dist/svd-modern-app.exe | Select-Object Name, @{N='SizeMB';E={[math]::Round($_.Length/1MB,1)}}
+
+      # Publica la release si corresponde (tag oficial o merge a master).
+      - name: Create GitHub Release
+        if: steps.ver.outputs.createRelease == 'true'
+        run: |
+          $tag = "${{ steps.ver.outputs.releasetag }}"
+          $ver = "${{ steps.ver.outputs.version }}"
+          $pre = "${{ steps.ver.outputs.prerelease }}"
+
+          # Re-run idempotente: si ya existe un release con ese tag, lo reemplaza.
+          if (gh release view $tag --json id -q .id 2>$null) {
+            Write-Host "El release $tag ya existe; se reemplaza."
+            gh release delete $tag --yes
+          }
+
+          $flagArgs = if ($pre -eq "true") { @("--prerelease") } else { @() }
+          & gh release create $tag "svd-modern-app-win64.zip" `
+            "--title" "SVD Modern App $ver" $flagArgs "--generate-notes"
+          Write-Host "Release creado: $tag (prerelease=$pre)"
+
+      # Siempre queda descargable como artifact, aunque no haya release.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: svd-modern-app-win64
+          path: svd-modern-app-win64.zip
