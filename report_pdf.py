@@ -5,6 +5,8 @@ tres casillas C (cajas), M (mercado) y F (fechas) que se rellenan (X) cuando
 hay error en ese par.
 """
 import datetime
+import re
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -16,6 +18,20 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 # Carácter de casilla: [X] rellena (hay error) / [ ] vacía.
 _FILL, _EMPTY, _NA = '[X]', '[ ]', '—'
 _MAX_FOLIOS = 8
+
+# 'NOMBRE (CÓDIGO)' -> ('NOMBRE', 'CÓDIGO'). Celda que solo tiene código no tiene nombre.
+_NAME_CODE_RE = re.compile(r'^(?P<name>.+?)\s*\((?P<code>[^)]+)\)\s*$')
+
+
+def _split_display(display):
+    """Separa 'NOMBRE (CÓDIGO)' en (nombre, código). '—' o vacío -> ('', '')."""
+    display = (display or '').strip()
+    if not display or display == _NA:
+        return '', ''
+    m = _NAME_CODE_RE.match(display)
+    if m:
+        return m.group('name').strip(), m.group('code').strip()
+    return '', display
 
 
 def _cb(flagged, available=True):
@@ -37,19 +53,33 @@ def _folios_cell(folios):
     return lines
 
 
-def _row_cells(r, folio_style):
+def _name_code_cell(display, cell_style):
+    """Celda que apila 'NOMBRE' y 'CÓDIGO' en dos líneas dentro del ancho de la
+    columna (evita el desborde sobre la columna siguiente)."""
+    name, code = _split_display(display)
+    if not name and not code:
+        return Paragraph(escape(_NA), cell_style)
+    if not name:
+        return Paragraph(escape(code), cell_style)
+    if not code:
+        return Paragraph(escape(name), cell_style)
+    html = f'{escape(name)}<br/><font size="6.5" color="#666666">{escape(code)}</font>'
+    return Paragraph(html, cell_style)
+
+
+def _row_cells(r, folio_style, cell_style):
     """Devuelve la lista de celdas de una fila (para el Table de reportlab)."""
     available = r['kind'] == 'pair'
     folio_text = _folios_cell(r.get('folios', [])) if available else f"{r['n_folios']} folios (sin par)"
     return [
         r['sif'],
         Paragraph(folio_text, folio_style),
-        r.get('planta_display', '—'),
-        r.get('fecha_ins_display', '—'),
-        r.get('fecha_des_display', '—'),
-        r.get('especie_display', '—'),
-        r.get('mercado_display', '—'),
-        r.get('cajas_desp', 0) if available else '—',
+        _name_code_cell(r.get('planta_display', _NA), cell_style),
+        r.get('fecha_ins_display', _NA),
+        r.get('fecha_des_display', _NA),
+        _name_code_cell(r.get('especie_display', _NA), cell_style),
+        _name_code_cell(r.get('mercado_display', _NA), cell_style),
+        r.get('cajas_desp', 0) if available else _NA,
         _cb(r['flag_c'], available),
         _cb(r['flag_m'], available),
         _cb(r['flag_f'], available),
@@ -97,20 +127,23 @@ def build_report_pdf(rows, out_path, totals=None):
     data = [header]
     row_bg = []
     for i, r in enumerate(rows, start=1):
-        data.append(_row_cells(r, folio_style))
+        data.append(_row_cells(r, folio_style, cell_style))
         if r['kind'] == 'pair' and r['n_flags'] > 0:
             row_bg.append((i, colors.HexColor('#FDE2E2')))  # par con error
         elif r['kind'] != 'pair':
             row_bg.append((i, colors.HexColor('#FFF3D6')))  # sin par
 
+    # A4 apaisado usable = 297 - 2*12 = 273 mm. Anchos balanceados: las columnas
+    # de nombre/código (Planta, Especie, Mercado) sobran para que el texto
+    # quepa en 1-2 líneas sin desbordar sobre la siguiente columna.
     col_widths = [
         14 * mm,   # N°Sif
-        52 * mm,   # N°Folio (lista)
-        24 * mm,   # Planta
-        20 * mm,   # F. Inspección
-        20 * mm,   # F. Despacho
-        30 * mm,   # Especie
-        34 * mm,   # Mercado
+        56 * mm,   # N°Folio (lista)
+        22 * mm,   # Planta
+        19 * mm,   # F. Inspección
+        19 * mm,   # F. Despacho
+        42 * mm,   # Especie
+        42 * mm,   # Mercado
         18 * mm,   # Cajas desp.
         9 * mm,    # C
         9 * mm,    # M
