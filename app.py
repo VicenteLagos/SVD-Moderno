@@ -670,4 +670,23 @@ if __name__ == '__main__':
                 shutil.copy2(f, dest)
     
     # Iniciar servidor
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Abrir navegador automáticamente (modo app de escritorio)
+    import webbrowser
+    import time
+    import threading
+    
+    url = "http://127.0.0.1:5000"
+    
+    def open_browser():
+        """Abre el navegador después de que el servidor esté listo."""
+        time.sleep(1)  # Espera a que Flask arranque
+        webbrowser.open(url)
+    
+    # Hilo para abrir navegador (solo en modo desktop/standalone)
+    if __name__ == '__main__':
+        # Detectar si se ejecuta como ejecutable (pyinstaller --onefile)
+        if getattr(sys, 'frozen', False):
+            threading.Thread(target=open_browser, daemon=True).start()
+            app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
+        else:
+            app.run(host='0.0.0.0', port=5000, debug=True)

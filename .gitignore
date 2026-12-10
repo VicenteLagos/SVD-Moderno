@@ -1,0 +1,39 @@
+# Archivos de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+.Python
+parsers/__pycache__/
+
+# Archivos de PyInstaller
+build/
+dist/
+*.spec
+
+# Videos grandes (solo para datos de ejemplo)
+static/videos/*.avi
+
+# Datos que no queremos versionar pero que existen en el sistema
+# (los archivos .mdb son plantillas que el sistema genera/carga)
+# data/sagmod.mdb  # <-- descomentar si se quiere versionar
+
+# Entorno virtual
+venv/
+env/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

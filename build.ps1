@@ -1,0 +1,33 @@
+# build.ps1 - Script de build para Windows
+# Ejecutar en PowerShell: Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned; .\build.ps1
+
+# Crear entorno virtual limpio (si no existe)
+if (-not (Test-Path "venv")) {
+    python -m venv venv
+}
+
+# Activar entorno virtual
+.\venv\Scripts\Activate.ps1
+
+# Instalar dependencias
+Write-Host "Instalando dependencias..." -ForegroundColor Cyan
+pip install --upgrade pip --quiet
+pip install pyinstaller --quiet
+pip install -r requirements.txt
+
+# Build del ejecutable
+Write-Host "`nGenerando ejecutable..." -ForegroundColor Cyan
+pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm
+
+# Resultado
+if (Test-Path "dist\svd-modern-app.exe") {
+    $size = (Get-Item "dist\svd-modern-app.exe").Length / 1MB
+    Write-Host ""
+    Write-Host "✅ Build completado!" -ForegroundColor Green
+    Write-Host "Ejecutable: $(Resolve-Path 'dist\svd-modern-app.exe')" -ForegroundColor Cyan
+    Write-Host "Tamaño: $([math]::Round($size, 1)) MB" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "📁 Para distribuir, copia toda la carpeta 'dist' o solo el .exe" -ForegroundColor Yellow
+} else {
+    Write-Host "`n❌ Error: Ejecutable no generado" -ForegroundColor Red
+}

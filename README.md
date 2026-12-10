@@ -137,6 +137,32 @@ python3 app.py
 # Acceder desde: http://localhost:5000
 ```
 
+### Windows (App instalable)
+
+Se entrega un ejecutable `svd-modern-app.exe` que puedes descargar e instalar como cualquier aplicación de Windows.
+
+#### Requisitos previos
+
+- Windows 10 o superior
+- [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) (si no está instalado)
+
+#### Instalación rápida
+
+1. Descarga el archivo `svd-modern-app.zip` desde la sección Releases
+2. Descomprime en una carpeta, por ejemplo `C:\Program Files\SVD Modern App`
+3. Ejecuta `svd-modern-app.exe` - se abrirá automáticamente en tu navegador
+4. (Opcional) Crea un acceso directo en el escritorio o el menú Inicio
+
+#### Desde el código fuente
+
+```powershell
+# Ejecutar en PowerShell (ejecución de scripts permitida)
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.\build.ps1
+```
+
+Esto generará `dist\svd-modern-app.exe` el cual puedes distribuir e instalar.
+
 ## Dependencias
 
 - Flask >= 2.3.0
