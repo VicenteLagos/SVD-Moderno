@@ -313,14 +313,14 @@
                 // Celda de archivo con botón
                 var fileLink = '';
                 if (r.ins_name && r.ins_name !== '—') {
-                    fileLink = '<button class="btn btn-sm btn-outline-primary" onclick="openFile(\'' + esc(r.ins_name) + '\', \'ins\')" title="Abrir archivo inspección"><i class="bi bi-file-earmark-text"></i></button>';
+                    fileLink = '<button class="btn btn-sm btn-outline-primary file-btn" data-file="' + esc(r.ins_name) + '" data-type="ins" title="Abrir archivo inspección"><i class="bi bi-file-earmark-text"></i></button>';
                 } else if (r.des_name && r.des_name !== '—') {
-                    fileLink = '<button class="btn btn-sm btn-outline-primary" onclick="openFile(\'' + esc(r.des_name) + '\', \'des\')" title="Abrir archivo despacho"><i class="bi bi-file-earmark-text"></i></button>';
+                    fileLink = '<button class="btn btn-sm btn-outline-primary file-btn" data-file="' + esc(r.des_name) + '" data-type="des" title="Abrir archivo despacho"><i class="bi bi-file-earmark-text"></i></button>';
                 }
                 // Celda de pendiente
                 var pendingBtn = r.pending ? 
                     '<button class="btn btn-sm btn-success pending-btn" title="Quitado de pendiente"><i class="bi bi-check-circle"></i></button>' :
-                    '<button class="btn btn-sm btn-outline-success pending-btn-cell" onclick="markRowPending(\'' + esc(r.sif) + '\', \'' + esc(r.des_corr) + '\', \'' + esc(r.kind) + '\', this.closest(\'tr\'))" title="Marcar como pendiente de revisión"><i class="bi bi-clock"></i></button>';
+                    '<button class="btn btn-sm btn-outline-success pending-btn-cell" data-sif="' + esc(r.sif) + '" data-des_corr="' + esc(r.des_corr) + '" data-kind="' + esc(r.kind) + '" title="Marcar como pendiente de revisión"><i class="bi bi-clock"></i></button>';
                 html += '<td class="text-center">' + fileLink + '</td>';
                 html += '<td class="text-center">' + pendingBtn + '</td>';
                 html += '</tr>';
@@ -402,6 +402,31 @@
         window.exportVerifyPdf = function () {
             window.open('/api/verify/report.pdf', '_blank');
         };
+
+        // Event delegation for dynamically created buttons
+        document.getElementById('v-table-wrap').addEventListener('click', function(e) {
+            var target = e.target;
+            
+            // Handle file button clicks
+            if (target.classList.contains('file-btn') || target.closest('.file-btn')) {
+                var btn = target.closest('.file-btn');
+                var filename = btn.getAttribute('data-file');
+                var fileType = btn.getAttribute('data-type');
+                openFile(filename, fileType);
+                return;
+            }
+            
+            // Handle pending button clicks
+            if (target.classList.contains('pending-btn-cell') || target.closest('.pending-btn-cell')) {
+                var btn = target.closest('.pending-btn-cell');
+                var sif = btn.getAttribute('data-sif');
+                var desCorr = btn.getAttribute('data-des_corr');
+                var kind = btn.getAttribute('data-kind');
+                var rowEl = btn.closest('tr');
+                markRowPending(sif, desCorr, kind, rowEl);
+                return;
+            }
+        });
     })();
     </script>
 
