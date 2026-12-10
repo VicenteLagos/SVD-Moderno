@@ -14,7 +14,9 @@ name: "CI: Comprobación + Build .exe + Release"
 #
 # Versionado (decisión: auto-parche + prerelease):
 #   - Tag v*          -> version.txt = tag, release ESTABLE con ese tag.
-#   - Merge a master  -> version.txt = última release estable +1 parche,
+#   - Merge a master  -> version.txt = última release estable +1 parche
+#                        (si no hay estables, sigue la línea de la más
+#                        reciente; los sufijos -dev.<sha> se ignoran),
 #                        release PRERELEASE "vX.Y.Z-dev.<sha>".
 
 on:
@@ -165,21 +167,36 @@ jobs:
             $prerelease = "false"
             $createRelease = "true"
           } else {
-            # Rolling: auto-parche sobre la última release ESTABLE.
+            # Rolling: auto-parche sobre la versión base.
+            # `releases/latest` también devuelve prereleases, y los tags
+            # rolling llevan sufijo -dev.<sha> (ej. v1.1.2-dev.c0844cf),
+            # así que se consulta la lista completa y se normaliza el tag:
+            #   - se prioriza la última release ESTABLE (prerelease==false)
+            #   - si no hay ninguna estable, se sigue la línea de la más reciente
+            #   - se quita el prefijo v y todo sufijo "-..." para obtener semver limpia
             $base = "0.0.0"
             # `gh api` auto-autentica con GH_TOKEN (definido en el env del job).
-            # 404 (aún sin release estable) -> stdout vacío -> se mantiene 0.0.0.
-            $latest = gh api "repos/${{ github.repository }}/releases/latest" --jq '.tag_name'
+            # Sin releases aún, la lista es vacía -> stdout vacío -> se mantiene 0.0.0.
+            $latest = gh api "repos/${{ github.repository }}/releases?per_page=100" --jq 'if any(.[]; (.prerelease // false) | not) then ([.[] | select((.prerelease // false) | not) | .tag_name][0]) else (.[0].tag_name // empty) end'
             if (-not [string]::IsNullOrWhiteSpace($latest)) {
-              $base = $latest.Trim()
-              if ($base.StartsWith("v")) { $base = $base.Substring(1) }
-              Write-Host "Última release estable: $latest -> base=$base"
+              $norm = $latest.Trim().TrimStart("v").Split("-")[0]
+              if ($norm -match '^\d+(\.\d+){0,2}$') {
+                $base = $norm
+                Write-Host "Última release usada: $latest -> base=$base"
+              } else {
+                Write-Host "No se pudo normalizar '$latest' (exit=$LASTEXITCODE); base=0.0.0"
+              }
             } else {
-              Write-Host "Sin release estable aún (gh api exit=$LASTEXITCODE); base=0.0.0"
+              Write-Host "Sin releases aún (gh api exit=$LASTEXITCODE); base=0.0.0"
             }
             $p = $base.Split(".")
             while ($p.Count -lt 3) { $p = @($p + "0") }
-            $version = "{0}.{1}.{2}" -f $p[0], $p[1], ([int]$p[2] + 1)
+            # Guardar cada parte: si una parte no es numérica, la tratamos como 0.
+            $parts = @()
+            foreach ($part in @($p[0], $p[1], $p[2])) {
+              if ($part -match '^\d+$') { $parts += [int]$part } else { $parts += 0 }
+            }
+            $version = "{0}.{1}.{2}" -f $parts[0], $parts[1], ($parts[2] + 1)
             $releaseTag = "v${version}-dev.${sha}"
             $prerelease = "true"
             # Publicar release solo en merges a master (no en dispatch).
