@@ -50,7 +50,7 @@ def _name_code_cell(display, cell_style):
         return Paragraph(escape(code), cell_style)
     if not code:
         return Paragraph(escape(name), cell_style)
-    html = f'{escape(name)}<br/><font size="6.5" color="#666666">{escape(code)}</font>'
+    html = f'{escape(name)}<br/><font size="8" color="#555555">{escape(code)}</font>'
     return Paragraph(html, cell_style)
 
 
@@ -91,11 +91,11 @@ def build_report_pdf(rows, out_path, totals=None):
     )
 
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle('rp_title', parent=styles['Title'], fontSize=15, leading=18)
-    sub_style = ParagraphStyle('rp_sub', parent=styles['Normal'], fontSize=8.5, leading=11, textColor=colors.HexColor('#555555'))
-    head_style = ParagraphStyle('rp_head', parent=styles['Normal'], fontSize=8, leading=10, fontName='Helvetica-Bold')
-    cell_style = ParagraphStyle('rp_cell', parent=styles['Normal'], fontSize=8, leading=10)
-    folio_style = ParagraphStyle('rp_folio', parent=styles['Normal'], fontSize=6.5, leading=8, fontName='Courier')
+    title_style = ParagraphStyle('rp_title', parent=styles['Title'], fontSize=16, leading=20)
+    sub_style = ParagraphStyle('rp_sub', parent=styles['Normal'], fontSize=9, leading=13, textColor=colors.HexColor('#555555'))
+    head_style = ParagraphStyle('rp_head', parent=styles['Normal'], fontSize=9, leading=12, fontName='Helvetica-Bold')
+    cell_style = ParagraphStyle('rp_cell', parent=styles['Normal'], fontSize=9, leading=12)
+    folio_style = ParagraphStyle('rp_folio', parent=styles['Normal'], fontSize=8, leading=11, fontName='Courier')
 
     now = datetime.datetime.now().strftime('%d/%m/%Y %H:%M')
     story = [
@@ -124,31 +124,32 @@ def build_report_pdf(rows, out_path, totals=None):
     # de nombre/código (Planta, Especie, Mercado) sobran para que el texto
     # quepa en 1-2 líneas sin desbordar sobre la siguiente columna.
     col_widths = [
-        14 * mm,   # N°Sif
-        30 * mm,   # N°Folio (folio único)
-        22 * mm,   # Planta
-        19 * mm,   # F. Inspección
-        19 * mm,   # F. Despacho
-        42 * mm,   # Especie
-        42 * mm,   # Mercado
-        18 * mm,   # Cajas
-        9 * mm,    # C
-        9 * mm,    # M
-        9 * mm,    # F
+        16 * mm,   # N°Sif
+        32 * mm,   # N°Folio (folio único, con borde claro)
+        26 * mm,   # Planta
+        24 * mm,   # F. Inspección
+        24 * mm,   # F. Despacho
+        48 * mm,   # Especie
+        48 * mm,   # Mercado
+        22 * mm,   # Cajas
+        10 * mm,   # C
+        10 * mm,   # M
+        10 * mm,   # F
     ]
 
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     style_cmds = [
-        ('GRID', (0, 0), (-1, -1), 0.4, colors.HexColor('#999999')),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#666666')),
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#DDE3F0')),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('TOPPADDING', (0, 0), (-1, -1), 3),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-        ('LEFTPADDING', (0, 0), (-1, -1), 3),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('LEFTPADDING', (0, 0), (-1, -1), 4),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 4),
         # Centrar las columnas de casillas y cajas
         ('ALIGN', (8, 0), (10, -1), 'CENTER'),
         ('ALIGN', (7, 1), (7, -1), 'RIGHT'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
         ('FONTNAME', (8, 0), (10, 0), 'Helvetica-Bold'),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
     ]
@@ -159,12 +160,12 @@ def build_report_pdf(rows, out_path, totals=None):
 
     # Leyenda
     legend = [
-        Spacer(1, 4 * mm),
+        Spacer(1, 5 * mm),
         Paragraph(
             'Casillas: C = cajas no coinciden · M = mercado no coincide · F = fechas no coinciden. '
             'Una casilla [X] indica que ese folio tiene el error correspondiente. '
-            'Fila ámbar = folio "sin par" (sin contraparte). Fila roja = folio con error.',
-            ParagraphStyle('rp_leg', parent=styles['Normal'], fontSize=7.5, leading=10, textColor=colors.HexColor('#666666')),
+            'Fila ámbar = folio "sin par" (sin contraparte). Fila gris = folio con error.',
+            ParagraphStyle('rp_leg', parent=styles['Normal'], fontSize=8.5, leading=11, textColor=colors.HexColor('#555555')),
         ),
     ]
     story.extend(legend)
