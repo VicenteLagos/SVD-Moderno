@@ -15,9 +15,15 @@ pip install --upgrade pip --quiet
 pip install pyinstaller --quiet
 pip install -r requirements.txt
 
+# Generar version.txt embebido (lo usa el auto-updater). En build manual
+# local usamos 0.0.0; el build de CI lo reemplaza por el tag de la release.
+if (-not (Test-Path "version.txt")) {
+    Set-Content -Path "version.txt" -Value "0.0.0" -Encoding ascii
+}
+
 # Build del ejecutable
 Write-Host "`nGenerando ejecutable..." -ForegroundColor Cyan
-pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm --icon svd-modern-app.ico --add-data "templates;templates" --add-data "static;static" --add-data "parsers;parsers"
+pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm --icon svd-modern-app.ico --add-data "templates;templates" --add-data "static;static" --add-data "parsers;parsers" --add-data "version.txt;."
 
 # Resultado
 if (Test-Path "dist\svd-modern-app.exe") {

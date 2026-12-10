@@ -95,6 +95,23 @@ SAG_CONFIG = {
     'date': datetime.now().strftime('%d/%m/%Y')
 }
 
+# Estado de la comprobación de actualización (lo llena el hilo en background)
+UPDATE_STATUS = {'checked': False, 'result': None}
+
+
+@app.route('/api/update')
+def api_update():
+    """Devuelve el estado de la comprobación de actualización.
+
+    El resultado se llena en background al iniciar el ejecutable. Si aún no
+    está disponible, la interfaz puede reintentar.
+    """
+    result = UPDATE_STATUS.get('result')
+    if not UPDATE_STATUS.get('checked') or result is None:
+        # Aún no se completó la comprobación en background
+        return jsonify({'update_available': False, 'pending': True}), 200
+    return jsonify(result), 200
+
 
 @app.route('/')
 def index():
@@ -680,27 +697,31 @@ if __name__ == '__main__':
     # Detectar si se ejecuta como ejecutable (pyinstaller --onefile)
     if __name__ == '__main__':
         if getattr(sys, 'frozen', False):
-            # Modo ejecutable: verificar actualización y abrir navegador automáticamente
+            # Modo ejecutable: abrir la app en el navegador y comprobar
+            # actualizaciones en silencio (sin redirigir a GitHub).
             import webbrowser
             import threading
-            
+
             url = "http://127.0.0.1:5000"
-            
+
             def open_browser():
                 import time
                 time.sleep(1)
                 webbrowser.open(url)
-            
-            # Verificar actualización en background (sin bloquear)
+
+            # Comprobación de actualización en background y silenciosa.
+            # El resultado se guarda en UPDATE_STATUS y lo expone /api/update;
+            # la interfaz web decide si mostrarlo. NUNCA abre el navegador.
             def check_update_thread():
                 try:
-                    from updater import check_update_simple
-                    if check_update_simple():
-                        # Si hay actualización, mostrar notificación
-                        pass
+                    from updater import check_update_silent
+                    UPDATE_STATUS['result'] = check_update_silent()
+                    UPDATE_STATUS['checked'] = True
                 except Exception:
-                    pass  # Silenciar errores de red
-            
+                    # Sin red / error: no interrumpir, la app sigue funcionando
+                    UPDATE_STATUS['checked'] = True
+
+            threading.Thread(target=open_browser, daemon=True).start()
             threading.Thread(target=check_update_thread, daemon=True).start()
             app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
         else:

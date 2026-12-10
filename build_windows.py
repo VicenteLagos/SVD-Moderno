@@ -38,6 +38,13 @@ def run_build():
         if (base_dir / name).is_dir():
             data_dirs += ["--add-data", f"{name}{sep}{name}"]
 
+    # version.txt embebido (lo usa el auto-updater para saber su versión).
+    # En build local de desarrollo usamos 0.0.0; en CI lo genera el tag.
+    version_file = base_dir / "version.txt"
+    if not version_file.exists():
+        version_file.write_text("0.0.0", encoding="utf-8")
+    data_dirs += ["--add-data", f"version.txt{sep}."]
+
     # Icono incrustado en el .exe
     cmd = [
         "pyinstaller",

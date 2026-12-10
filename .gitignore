@@ -12,6 +12,7 @@ build/
 dist/
 dist-win/
 *.spec
+version.txt
 
 # Videos grandes (solo para datos de ejemplo)
 static/videos/*.avi
