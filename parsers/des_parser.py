@@ -49,6 +49,7 @@ class DESFile:
     correlativo: str     # SSSSS (5)  
     fecha_despacho: str  # aaaammdd (8) - detectada desde header
     total_pallets: int   # nnnn (4)
+    mercado: str = ''    # DDD (3) - código de mercado/país destino (header pos 4)
     pallets: List[DESPallet] = field(default_factory=list)
     
     def to_dict(self):
@@ -61,6 +62,10 @@ class DESFile:
             'total_pallets': self.total_pallets,
             'pallets': [p.to_dict() for p in self.pallets]
         }
+        if self.mercado:
+            mercado_name = get_pais_name(self.mercado)
+            result['mercado'] = f"{mercado_name} ({self.mercado})" if mercado_name != self.mercado else self.mercado
+            result['mercado_codigo'] = self.mercado
         return result
 
 
@@ -113,11 +118,18 @@ def parse_des_file(filepath: str) -> DESFile:
         # 0069336202612070020
         total_pallets = int(header[-4:]) if header[-4:].isdigit() else total_pallets
     
+    # Mercado/país destino: campo DDD (3 dígitos) justo después de pppp (pos 4).
+    # Ej: 0248|330|20261209|0020 -> mercado=330
+    mercado = ''
+    if len(header) >= 7 and header[4:7].isdigit():
+        mercado = header[4:7]
+
     des = DESFile(
         planta=planta,
         correlativo=correlativo,
         fecha_despacho=fecha_despacho,
-        total_pallets=total_pallets
+        total_pallets=total_pallets,
+        mercado=mercado
     )
     
     # Parsear líneas de pallets

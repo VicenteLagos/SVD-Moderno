@@ -59,6 +59,8 @@ jobs:
           python -m py_compile \
             app.py \
             updater.py \
+            verify_pairs.py \
+            report_pdf.py \
             parsers/des_parser.py \
             parsers/rep_parser.py \
             parsers/ins_parser.py \
@@ -218,7 +220,8 @@ jobs:
             --add-data "static;static" `
             --add-data "parsers;parsers" `
             --add-data "db;db" `
-            --add-data "version.txt;."
+            --add-data "version.txt;." `
+            --collect-all reportlab
 
       - name: Compress executable
         run: Compress-Archive -Path dist/svd-modern-app.exe -DestinationPath svd-modern-app-win64.zip
