@@ -670,4 +670,22 @@ if __name__ == '__main__':
                 shutil.copy2(f, dest)
     
     # Iniciar servidor
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Detectar si se ejecuta como ejecutable (pyinstaller --onefile)
+    if __name__ == '__main__':
+        if getattr(sys, 'frozen', False):
+            # Modo ejecutable: abrir navegador automáticamente y sin debug
+            import webbrowser
+            import threading
+            
+            url = "http://127.0.0.1:5000"
+            
+            def open_browser():
+                import time
+                time.sleep(1)
+                webbrowser.open(url)
+            
+            threading.Thread(target=open_browser, daemon=True).start()
+            app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
+        else:
+            # Modo desarrollo
+            app.run(host='0.0.0.0', port=5000, debug=True)
