@@ -7,6 +7,8 @@ Ejecutar en Windows:
 
 Requiere:
     pip install pyinstaller
+
+El ejecutable generado lleva incrustado el icono del sello (svd-modern-app.ico).
 """
 import subprocess
 import sys
@@ -16,18 +18,27 @@ from pathlib import Path
 
 def run_build():
     """Genera el ejecutable con PyInstaller."""
-    
+
     base_dir = Path(__file__).parent
-    
+
     # Limpiar builds anteriores
     for d in ['build', 'dist']:
         p = base_dir / d
         if p.exists():
             shutil.rmtree(p)
-    
-    # Parámetros de PyInstaller - usando comandos directos
-    # Nota: --add-data usa formato "src;dest" en Windows y "src:dest" en Unix
-    
+
+    # PyInstaller usa "src;dest" en Windows y "src:dest" en Unix.
+    # Al compilar cruzado (Wine / mingw-python), la plataforma del
+    # intérprete Python es la que manda:
+    sep = ";" if sys.platform.startswith("win") else ":"
+
+    # Directorios de datos a incluir (solo los que existan)
+    data_dirs = []
+    for name in ['templates', 'static', 'parsers', 'db', 'data']:
+        if (base_dir / name).is_dir():
+            data_dirs += ["--add-data", f"{name}{sep}{name}"]
+
+    # Icono incrustado en el .exe
     cmd = [
         "pyinstaller",
         "app.py",
@@ -36,24 +47,26 @@ def run_build():
         "--onefile",   # Todo en un solo ejecutable
         "--clean",
         "--noconfirm",
-        f"--add-data", f"templates:templates",
-        f"--add-data", f"static:static",
-        f"--add-data", f"parsers:parsers",
-        f"--add-data", f"db:db",
-        f"--add-data", f"data:data",
     ]
-    
+    if (base_dir / "svd-modern-app.ico").exists():
+        cmd += ["--icon", "svd-modern-app.ico"]
+    cmd += data_dirs
+
     print(f"Ejecutando: {' '.join(cmd)}")
     result = subprocess.run(cmd, cwd=base_dir)
-    
+
     if result.returncode == 0:
         print("\n✅ Build completado!")
-        exe_path = base_dir / "dist" / "svd-modern-app"
-        if exe_path.exists():
-            print(f"Ejecutable listo: {exe_path}")
-            print(f"Tamaño: {exe_path.stat().st_size / (1024*1024):.1f} MB")
+        # En Windows el resultado es dist\svd-modern-app.exe,
+        # en Linux dist/svd-modern-app
+        for candidate in [base_dir / "dist" / "svd-modern-app.exe",
+                          base_dir / "dist" / "svd-modern-app"]:
+            if candidate.exists():
+                print(f"Ejecutable listo: {candidate}")
+                print(f"Tamaño: {candidate.stat().st_size / (1024*1024):.1f} MB")
+                break
         else:
-            print("Nota: el ejecutable está en dist/svd-modern-app")
+            print("Nota: el ejecutable está en dist/")
     else:
         print(f"\n❌ Error en el build: {result.returncode}")
         sys.exit(1)

@@ -102,6 +102,13 @@ def index():
     return render_template('index.html', config=SAG_CONFIG)
 
 
+@app.route('/favicon.ico')
+def favicon():
+    """Favicon de la aplicación"""
+    from flask import send_from_directory
+    return send_from_directory(app.static_folder, 'favicon.ico', mimetype='image/x-icon')
+
+
 @app.route('/api/status')
 def api_status():
     """Estado de la API"""
