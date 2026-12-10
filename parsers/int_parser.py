@@ -115,7 +115,9 @@ def parse_int_file(filepath: str) -> INTFile:
     content = content.rstrip('&').strip()
     
     # Extraer planta del nombre del archivo
-    filename = filepath.split('/')[-1]
+    # Usar Path.name para ser compatible con Windows (\) y Linux (/)
+    from pathlib import Path
+    filename = Path(filepath).name
     match = re.match(r'(\d{3})(\d{5})\.INT', filename, re.IGNORECASE)
     _planta = match.group(1) if match else '000'
     

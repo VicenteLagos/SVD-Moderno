@@ -1,0 +1,986 @@
+{
+  "especies": [
+    {
+      "codigo": "10110200",
+      "nombre": "AJOS"
+    },
+    {
+      "codigo": "10111000",
+      "nombre": "CEBOLLAS"
+    },
+    {
+      "codigo": "10111500",
+      "nombre": "MAIZ"
+    },
+    {
+      "codigo": "10111900",
+      "nombre": "LECHUGA"
+    },
+    {
+      "codigo": "10113200",
+      "nombre": "ZAPALLO"
+    },
+    {
+      "codigo": "10113700",
+      "nombre": "PUERROS"
+    },
+    {
+      "codigo": "10115000",
+      "nombre": "MAIZ"
+    },
+    {
+      "codigo": "10150100",
+      "nombre": "AJI"
+    },
+    {
+      "codigo": "10152600",
+      "nombre": "PIMIENTO DESHIDRATADO"
+    },
+    {
+      "codigo": "10153700",
+      "nombre": "PUERRO DESHIDRATADO"
+    },
+    {
+      "codigo": "10310100",
+      "nombre": "ALMENDRAS"
+    },
+    {
+      "codigo": "10310200",
+      "nombre": "CEREZAS"
+    },
+    {
+      "codigo": "10310300",
+      "nombre": "CIRUELAS"
+    },
+    {
+      "codigo": "10310400",
+      "nombre": "DAMASCOS"
+    },
+    {
+      "codigo": "10310500",
+      "nombre": "DURAZNOS"
+    },
+    {
+      "codigo": "10310600",
+      "nombre": "FRUTILLAS"
+    },
+    {
+      "codigo": "10310700",
+      "nombre": "LIMONES"
+    },
+    {
+      "codigo": "10310800",
+      "nombre": "MANZANAS"
+    },
+    {
+      "codigo": "10310900",
+      "nombre": "NECTARINES"
+    },
+    {
+      "codigo": "10311000",
+      "nombre": "NUECES C/C"
+    },
+    {
+      "codigo": "10311100",
+      "nombre": "PERAS EUROPEAS"
+    },
+    {
+      "codigo": "10311200",
+      "nombre": "UVAS"
+    },
+    {
+      "codigo": "10311400",
+      "nombre": "MEMBRILLOS"
+    },
+    {
+      "codigo": "10311500",
+      "nombre": "CAQUIS"
+    },
+    {
+      "codigo": "10311600",
+      "nombre": "CASTAÑAS"
+    },
+    {
+      "codigo": "10312100",
+      "nombre": "PALTAS"
+    },
+    {
+      "codigo": "10312200",
+      "nombre": "MANDARINAS"
+    },
+    {
+      "codigo": "10312300",
+      "nombre": "POMELOS"
+    },
+    {
+      "codigo": "10312400",
+      "nombre": "NARANJAS"
+    },
+    {
+      "codigo": "10312800",
+      "nombre": "FRAMBUESAS"
+    },
+    {
+      "codigo": "10312900",
+      "nombre": "MORAS"
+    },
+    {
+      "codigo": "10313000",
+      "nombre": "KIWIS"
+    },
+    {
+      "codigo": "10313300",
+      "nombre": "ZARZAPARRILLA"
+    },
+    {
+      "codigo": "10313700",
+      "nombre": "NISPEROS"
+    },
+    {
+      "codigo": "10314200",
+      "nombre": "ARANDANOS"
+    },
+    {
+      "codigo": "10314800",
+      "nombre": "TANGELOS"
+    },
+    {
+      "codigo": "10315000",
+      "nombre": "PERAS ASIATICAS"
+    },
+    {
+      "codigo": "10315200",
+      "nombre": "PLUMCOT"
+    },
+    {
+      "codigo": "10315300",
+      "nombre": "CLEMENTINA"
+    },
+    {
+      "codigo": "10350300",
+      "nombre": "CIRUELAS SECAS"
+    },
+    {
+      "codigo": "10351200",
+      "nombre": "PASAS"
+    }
+  ],
+  "paises": [
+    {
+      "codigo": "0120",
+      "nombre": "DESCONOCIDO"
+    },
+    {
+      "codigo": "0122",
+      "nombre": "DESCONOCIDO_2"
+    },
+    {
+      "codigo": "0201",
+      "nombre": "VENEZUELA"
+    },
+    {
+      "codigo": "0202",
+      "nombre": "COLOMBIA"
+    },
+    {
+      "codigo": "0209",
+      "nombre": "CUBA"
+    },
+    {
+      "codigo": "0211",
+      "nombre": "COSTA RICA"
+    },
+    {
+      "codigo": "0213",
+      "nombre": "DESC_6"
+    },
+    {
+      "codigo": "0214",
+      "nombre": "HONDURAS"
+    },
+    {
+      "codigo": "0215",
+      "nombre": "DESC7"
+    },
+    {
+      "codigo": "0216",
+      "nombre": "MEXICO"
+    },
+    {
+      "codigo": "0218",
+      "nombre": "ECUADOR"
+    },
+    {
+      "codigo": "0219",
+      "nombre": "PERU"
+    },
+    {
+      "codigo": "0220",
+      "nombre": "BRASIL"
+    },
+    {
+      "codigo": "0221",
+      "nombre": "BOLIVIA"
+    },
+    {
+      "codigo": "0222",
+      "nombre": "PARAGUAY"
+    },
+    {
+      "codigo": "0223",
+      "nombre": "URUGUAY"
+    },
+    {
+      "codigo": "0224",
+      "nombre": "ARGENTINA"
+    },
+    {
+      "codigo": "0225",
+      "nombre": "USA"
+    },
+    {
+      "codigo": "0226",
+      "nombre": "CANADA"
+    },
+    {
+      "codigo": "0317",
+      "nombre": "INDIA"
+    },
+    {
+      "codigo": "0330",
+      "nombre": "TAIWAN"
+    },
+    {
+      "codigo": "0331",
+      "nombre": "JAPON"
+    },
+    {
+      "codigo": "0333",
+      "nombre": "COREA"
+    },
+    {
+      "codigo": "0335",
+      "nombre": "FILIPINAS"
+    },
+    {
+      "codigo": "0336",
+      "nombre": "CHINA"
+    },
+    {
+      "codigo": "0405",
+      "nombre": "NUEVA ZELANDIA"
+    },
+    {
+      "codigo": "0510",
+      "nombre": "DESCONOCIDO_3"
+    },
+    {
+      "codigo": "0515",
+      "nombre": "DESCON_4"
+    },
+    {
+      "codigo": "0517",
+      "nombre": "ESPAÑA"
+    },
+    {
+      "codigo": "0520",
+      "nombre": "GRECIA"
+    },
+    {
+      "codigo": "0521",
+      "nombre": "RUSIA"
+    },
+    {
+      "codigo": "0600",
+      "nombre": "MERCADO COMUN"
+    },
+    {
+      "codigo": "0700",
+      "nombre": "ESPECIES UVA Y KIWI"
+    },
+    {
+      "codigo": "120",
+      "nombre": "DESCONOCIDO"
+    },
+    {
+      "codigo": "122",
+      "nombre": "DESCONOCIDO_2"
+    },
+    {
+      "codigo": "201",
+      "nombre": "VENEZUELA"
+    },
+    {
+      "codigo": "202",
+      "nombre": "COLOMBIA"
+    },
+    {
+      "codigo": "209",
+      "nombre": "CUBA"
+    },
+    {
+      "codigo": "211",
+      "nombre": "COSTA RICA"
+    },
+    {
+      "codigo": "213",
+      "nombre": "DESC_6"
+    },
+    {
+      "codigo": "214",
+      "nombre": "HONDURAS"
+    },
+    {
+      "codigo": "215",
+      "nombre": "DESC7"
+    },
+    {
+      "codigo": "216",
+      "nombre": "MEXICO"
+    },
+    {
+      "codigo": "218",
+      "nombre": "ECUADOR"
+    },
+    {
+      "codigo": "219",
+      "nombre": "PERU"
+    },
+    {
+      "codigo": "220",
+      "nombre": "BRASIL"
+    },
+    {
+      "codigo": "221",
+      "nombre": "BOLIVIA"
+    },
+    {
+      "codigo": "222",
+      "nombre": "PARAGUAY"
+    },
+    {
+      "codigo": "223",
+      "nombre": "URUGUAY"
+    },
+    {
+      "codigo": "224",
+      "nombre": "ARGENTINA"
+    },
+    {
+      "codigo": "225",
+      "nombre": "USA"
+    },
+    {
+      "codigo": "226",
+      "nombre": "CANADA"
+    },
+    {
+      "codigo": "317",
+      "nombre": "INDIA"
+    },
+    {
+      "codigo": "330",
+      "nombre": "TAIWAN"
+    },
+    {
+      "codigo": "331",
+      "nombre": "JAPON"
+    },
+    {
+      "codigo": "333",
+      "nombre": "COREA"
+    },
+    {
+      "codigo": "335",
+      "nombre": "FILIPINAS"
+    },
+    {
+      "codigo": "336",
+      "nombre": "CHINA"
+    },
+    {
+      "codigo": "405",
+      "nombre": "NUEVA ZELANDIA"
+    },
+    {
+      "codigo": "510",
+      "nombre": "DESCONOCIDO_3"
+    },
+    {
+      "codigo": "515",
+      "nombre": "DESCON_4"
+    },
+    {
+      "codigo": "517",
+      "nombre": "ESPAÑA"
+    },
+    {
+      "codigo": "520",
+      "nombre": "GRECIA"
+    },
+    {
+      "codigo": "521",
+      "nombre": "RUSIA"
+    },
+    {
+      "codigo": "600",
+      "nombre": "MERCADO COMUN"
+    },
+    {
+      "codigo": "700",
+      "nombre": "ESPECIES UVA Y KIWI"
+    },
+    {
+      "codigo": "8001",
+      "nombre": "INTERPLANTA"
+    },
+    {
+      "codigo": "9001",
+      "nombre": "CONTROL DE CALIDAD"
+    },
+    {
+      "codigo": "9002",
+      "nombre": "REPALETIZAJE"
+    },
+    {
+      "codigo": "9003",
+      "nombre": "REEMBALAJE"
+    },
+    {
+      "codigo": "9005",
+      "nombre": "RECEPCION DE CAMION"
+    }
+  ],
+  "plantas": [
+    {
+      "codigo": "1",
+      "nombre": "DAVID DEL CURTO"
+    },
+    {
+      "codigo": "2",
+      "nombre": "SANTA MARGARITA"
+    },
+    {
+      "codigo": "3",
+      "nombre": "CENTRAL FRUTICOLA CHANCON"
+    },
+    {
+      "codigo": "5",
+      "nombre": "AGROELITE LTDA."
+    },
+    {
+      "codigo": "6",
+      "nombre": "CHIQUITA PLANTA RGUA"
+    },
+    {
+      "codigo": "9",
+      "nombre": "DOLE LAS COLORADAS"
+    },
+    {
+      "codigo": "13",
+      "nombre": "SUB SOLE LTDA."
+    },
+    {
+      "codigo": "14",
+      "nombre": "GEOSERVICES RANCAGUA"
+    },
+    {
+      "codigo": "15",
+      "nombre": "RIO BLANCO REQUINOA"
+    },
+    {
+      "codigo": "16",
+      "nombre": "DOLE LAS TORRES"
+    },
+    {
+      "codigo": "17",
+      "nombre": "SERVICE LTDA."
+    },
+    {
+      "codigo": "21",
+      "nombre": "DISTRIB. SOL VERDE S.A."
+    },
+    {
+      "codigo": "27",
+      "nombre": "AGROSERCOM"
+    },
+    {
+      "codigo": "29",
+      "nombre": "UNIFRUTTI REQUINOA"
+    },
+    {
+      "codigo": "30",
+      "nombre": "AGR. Y PACKING CACHAPOAL S.A."
+    },
+    {
+      "codigo": "33",
+      "nombre": "SANTA ROSA (AGRIC. VIAL)"
+    },
+    {
+      "codigo": "35",
+      "nombre": "C. F. LA COMPAÑÍA"
+    },
+    {
+      "codigo": "37",
+      "nombre": "RUCARAY LOS LIRIOS"
+    },
+    {
+      "codigo": "38",
+      "nombre": "PACKING CODEGUA S.A."
+    },
+    {
+      "codigo": "39",
+      "nombre": "FRIO LORETO"
+    },
+    {
+      "codigo": "40",
+      "nombre": "CHIQUITA GRANEROS"
+    },
+    {
+      "codigo": "41",
+      "nombre": "SANTA CLARA S.A."
+    },
+    {
+      "codigo": "43",
+      "nombre": "CHAMONATE PACK."
+    },
+    {
+      "codigo": "47",
+      "nombre": "JOSE ELORRIAGA (AGROMER)"
+    },
+    {
+      "codigo": "48",
+      "nombre": "SANTA MARIA DEL MOLINO"
+    },
+    {
+      "codigo": "49",
+      "nombre": "PERMANZ LTDA."
+    },
+    {
+      "codigo": "50",
+      "nombre": "PARMEX S.A."
+    },
+    {
+      "codigo": "52",
+      "nombre": "CONFREX LTDA."
+    },
+    {
+      "codigo": "53",
+      "nombre": "SANTA LUISA LTDA."
+    },
+    {
+      "codigo": "63",
+      "nombre": "SANTA LUCIA PACK."
+    },
+    {
+      "codigo": "64",
+      "nombre": "PAN DE AZUCAR"
+    },
+    {
+      "codigo": "65",
+      "nombre": "RENTA FRUT LTDA."
+    },
+    {
+      "codigo": "66",
+      "nombre": "SAN ISIDRO AGROBOSQUES"
+    },
+    {
+      "codigo": "67",
+      "nombre": "LAS TRES ERRES"
+    },
+    {
+      "codigo": "68",
+      "nombre": "FUNDACION EDUCACIONAL SANTIAGO"
+    },
+    {
+      "codigo": "69",
+      "nombre": "RIO BLANCO GRANEROS"
+    },
+    {
+      "codigo": "71",
+      "nombre": "FRESH LAND CHILE S.A. TEJAS VERDES"
+    },
+    {
+      "codigo": "72",
+      "nombre": "SANTANA EXP."
+    },
+    {
+      "codigo": "74",
+      "nombre": "WIESNER S.A./SAN DIEGO"
+    },
+    {
+      "codigo": "76",
+      "nombre": "SANTA CRISTINA"
+    },
+    {
+      "codigo": "78",
+      "nombre": "EL PARRONAL"
+    },
+    {
+      "codigo": "79",
+      "nombre": "SAN VICTOR"
+    },
+    {
+      "codigo": "80",
+      "nombre": "LUIS CASANOVA R."
+    },
+    {
+      "codigo": "81",
+      "nombre": "SEMILLAS LIMAGRAIN"
+    },
+    {
+      "codigo": "82",
+      "nombre": "EL BOSQUE AGRIC."
+    },
+    {
+      "codigo": "83",
+      "nombre": "MASSAI SANTA ELENA"
+    },
+    {
+      "codigo": "84",
+      "nombre": "SEMILLAS TUNCHE"
+    },
+    {
+      "codigo": "87",
+      "nombre": "PACK. CAROLINA (DOPON LTDA.)"
+    },
+    {
+      "codigo": "88",
+      "nombre": "FENIX"
+    },
+    {
+      "codigo": "90",
+      "nombre": "GB SERVICES"
+    },
+    {
+      "codigo": "92",
+      "nombre": "EL PIDEN"
+    },
+    {
+      "codigo": "93",
+      "nombre": "FRIO QUALITY LTDA."
+    },
+    {
+      "codigo": "95",
+      "nombre": "EL TREBOL"
+    },
+    {
+      "codigo": "96",
+      "nombre": "AGRIC. LOS MAYOS"
+    },
+    {
+      "codigo": "97",
+      "nombre": "RANCO PACK."
+    },
+    {
+      "codigo": "98",
+      "nombre": "EXP. CAMARICO S.A."
+    },
+    {
+      "codigo": "99",
+      "nombre": "BUTRON LOS LIRIOS PACK."
+    },
+    {
+      "codigo": "100",
+      "nombre": "MAITENES"
+    },
+    {
+      "codigo": "101",
+      "nombre": "AGROTUNICHE LTDA."
+    },
+    {
+      "codigo": "103",
+      "nombre": "YANTEN URBINA"
+    },
+    {
+      "codigo": "109",
+      "nombre": "GREEN SEED LTDA."
+    },
+    {
+      "codigo": "110",
+      "nombre": "PACK SANTA MARIA"
+    },
+    {
+      "codigo": "112",
+      "nombre": "INFRIO & PACK"
+    },
+    {
+      "codigo": "115",
+      "nombre": "SANTIAGO DE CAMARICO"
+    },
+    {
+      "codigo": "116",
+      "nombre": "EL ENANO"
+    },
+    {
+      "codigo": "117",
+      "nombre": "WINTER SEED LTDA."
+    },
+    {
+      "codigo": "119",
+      "nombre": "LA VIÑA"
+    },
+    {
+      "codigo": "120",
+      "nombre": "SAN PEDRO"
+    },
+    {
+      "codigo": "122",
+      "nombre": "EXSER ROSARIO LTDA."
+    },
+    {
+      "codigo": "123",
+      "nombre": "ALCALDE S.A."
+    },
+    {
+      "codigo": "124",
+      "nombre": "SUNAGRO LTDA."
+    },
+    {
+      "codigo": "126",
+      "nombre": "FUND. EL BOSQUE"
+    },
+    {
+      "codigo": "129",
+      "nombre": "MASSAI LA TOPADA"
+    },
+    {
+      "codigo": "130",
+      "nombre": "SEMILLAS KWS CHILE LTDA."
+    },
+    {
+      "codigo": "131",
+      "nombre": "INTERNATIONAL FRUITS SERVICES"
+    },
+    {
+      "codigo": "134",
+      "nombre": "SERVIFRUT"
+    },
+    {
+      "codigo": "135",
+      "nombre": "LOS NOBLES"
+    },
+    {
+      "codigo": "139",
+      "nombre": "H.A.A.C. PLANTA OLIVAR"
+    },
+    {
+      "codigo": "150",
+      "nombre": "EL ESPINO PACK."
+    },
+    {
+      "codigo": "152",
+      "nombre": "EL REMANSO S.A."
+    },
+    {
+      "codigo": "154",
+      "nombre": "LAS DELICIAS"
+    },
+    {
+      "codigo": "156",
+      "nombre": "FRESH LAND LAS TORRES"
+    },
+    {
+      "codigo": "157",
+      "nombre": "COM. RIO VERDE"
+    },
+    {
+      "codigo": "158",
+      "nombre": "FRUTAFE PACK."
+    },
+    {
+      "codigo": "160",
+      "nombre": "SUPER FRUIT"
+    },
+    {
+      "codigo": "161",
+      "nombre": "REQUINUEX LTDA."
+    },
+    {
+      "codigo": "164",
+      "nombre": "SANTA GABRIELA"
+    },
+    {
+      "codigo": "168",
+      "nombre": "CHUMAQUITO PACK."
+    },
+    {
+      "codigo": "171",
+      "nombre": "FRUT. SANTA JULIA"
+    },
+    {
+      "codigo": "173",
+      "nombre": "HECTOR LABRA PACK."
+    },
+    {
+      "codigo": "176",
+      "nombre": "PACIFIC COLD"
+    },
+    {
+      "codigo": "178",
+      "nombre": "ZANELLI PACK."
+    },
+    {
+      "codigo": "179",
+      "nombre": "LAS PETACAS"
+    },
+    {
+      "codigo": "180",
+      "nombre": "JORGE MISLEH MALUJE"
+    }
+  ],
+  "mercados": [
+    {
+      "codigo": "120",
+      "nombre": "DESCONOCIDO"
+    },
+    {
+      "codigo": "122",
+      "nombre": "DESCONOCIDO_2"
+    },
+    {
+      "codigo": "201",
+      "nombre": "VENEZUELA"
+    },
+    {
+      "codigo": "202",
+      "nombre": "COLOMBIA"
+    },
+    {
+      "codigo": "209",
+      "nombre": "CUBA"
+    },
+    {
+      "codigo": "211",
+      "nombre": "COSTA RICA"
+    },
+    {
+      "codigo": "213",
+      "nombre": "EL SALVADOR"
+    },
+    {
+      "codigo": "214",
+      "nombre": "HONDURAS"
+    },
+    {
+      "codigo": "215",
+      "nombre": "DESC7"
+    },
+    {
+      "codigo": "216",
+      "nombre": "MEXICO"
+    },
+    {
+      "codigo": "218",
+      "nombre": "ECUADOR"
+    },
+    {
+      "codigo": "219",
+      "nombre": "PERU"
+    },
+    {
+      "codigo": "220",
+      "nombre": "BRASIL"
+    },
+    {
+      "codigo": "221",
+      "nombre": "BOLIVIA"
+    },
+    {
+      "codigo": "222",
+      "nombre": "PARAGUAY"
+    },
+    {
+      "codigo": "223",
+      "nombre": "URUGUAY"
+    },
+    {
+      "codigo": "224",
+      "nombre": "ARGENTINA"
+    },
+    {
+      "codigo": "225",
+      "nombre": "USA"
+    },
+    {
+      "codigo": "226",
+      "nombre": "CANADA"
+    },
+    {
+      "codigo": "317",
+      "nombre": "INDIA"
+    },
+    {
+      "codigo": "330",
+      "nombre": "TAIWAN"
+    },
+    {
+      "codigo": "331",
+      "nombre": "JAPON"
+    },
+    {
+      "codigo": "333",
+      "nombre": "COREA"
+    },
+    {
+      "codigo": "335",
+      "nombre": "FILIPINAS"
+    },
+    {
+      "codigo": "336",
+      "nombre": "CHINA"
+    },
+    {
+      "codigo": "405",
+      "nombre": "NUEVA ZELANDIA"
+    },
+    {
+      "codigo": "510",
+      "nombre": "DESCONOCIDO_3"
+    },
+    {
+      "codigo": "515",
+      "nombre": "DESCON_4"
+    },
+    {
+      "codigo": "517",
+      "nombre": "ESPAÑA"
+    },
+    {
+      "codigo": "520",
+      "nombre": "GRECIA"
+    },
+    {
+      "codigo": "521",
+      "nombre": "RUSIA"
+    },
+    {
+      "codigo": "600",
+      "nombre": "MERCADO COMUN"
+    },
+    {
+      "codigo": "700",
+      "nombre": "ESPECIES U. K. P. C. B. CI."
+    },
+    {
+      "codigo": "8001",
+      "nombre": "INTERPLANTA"
+    },
+    {
+      "codigo": "9001",
+      "nombre": "CONTROL DE CALIDAD"
+    },
+    {
+      "codigo": "9002",
+      "nombre": "REPALETIZAJE"
+    },
+    {
+      "codigo": "9003",
+      "nombre": "REEMBALAJE"
+    },
+    {
+      "codigo": "9005",
+      "nombre": "RECEPCION DE CAMION"
+    }
+  ]
+}
