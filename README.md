@@ -161,7 +161,28 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 .\build.ps1
 ```
 
-Esto generará `dist\svd-modern-app.exe` el cual puedes distribuir e instalar.
+Este generará `dist\svd-modern-app.exe` el cual puedes distribuir e instalar.
+
+### Auto-actualización automática
+
+La aplicación incluye un sistema de auto-updater que revisa **GitHub Releases** al iniciar:
+
+- **Si hay nueva versión**: abre automáticamente la página de Releases en tu navegador
+- **Para actualizar**: descarga el nuevo `.exe` y reemplaza el anterior
+- **Sin conexión**: la app funciona normalmente si no puede contactar a GitHub
+
+#### Crear una Release en GitHub
+
+1. Genera el ejecutable en Windows:
+   ```powershell
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+   .\build.ps1
+   ```
+
+2. Sube `dist\svd-modern-app.zip` a GitHub Releases como asset
+3. La app detectará automáticamente la nueva versión al iniciar
+
+> **Nota:** El auto-updater usa la URL `https://github.com/VicenteLagos/SVD-Moderno/releases/latest`
 
 ## Dependencias
 
