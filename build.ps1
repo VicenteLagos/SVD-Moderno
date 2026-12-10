@@ -17,7 +17,7 @@ pip install -r requirements.txt
 
 # Build del ejecutable
 Write-Host "`nGenerando ejecutable..." -ForegroundColor Cyan
-pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm
+pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm --icon svd-modern-app.ico --add-data "templates;templates" --add-data "static;static" --add-data "parsers;parsers"
 
 # Resultado
 if (Test-Path "dist\svd-modern-app.exe") {

@@ -161,7 +161,29 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 .\build.ps1
 ```
 
-Esto generará `dist\svd-modern-app.exe` el cual puedes distribuir e instalar.
+Este generará `dist\svd-modern-app.exe` el cual puedes distribuir e instalar.
+
+### Auto-actualización automática
+
+La aplicación incluye un sistema de auto-updater que revisa **GitHub Releases** al iniciar:
+
+- **Si hay nueva versión**: abre automáticamente la página de Releases en tu navegador
+- **Para actualizar**: descarga el nuevo `.exe` y reemplaza el anterior
+- **Sin conexión**: la app funciona normalmente si no puede contactar a GitHub
+
+#### Generar y subir la Release (automático con GitHub Actions)
+
+Este repo incluye un workflow (`.github/workflows/build-windows.yml`) que **compila el .exe en una máquina de Windows** de GitHub y crea la release automáticamente.
+
+1. Crea un tag que empiece por `v` y súbelo:
+   ```bash
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+2. GitHub Actions compila el ejecutable real (Windows) y crea la release `v1.1.0` con el asset `svd-modern-app-win64.zip`.
+3. La app detectará automáticamente la nueva versión al iniciar.
+
+> **Nota:** El auto-updater usa `https://github.com/VicenteLagos/SVD-Moderno/releases/latest`. El build se hace en `windows-latest` por lo que **no** es necesario compilar en Windows localmente; `build.ps1` / `build_windows.py` siguen disponibles si quieres hacerlo a mano.
 
 ## Dependencias
 

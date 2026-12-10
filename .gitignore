@@ -10,6 +10,7 @@ parsers/__pycache__/
 # Archivos de PyInstaller
 build/
 dist/
+dist-win/
 *.spec
 
 # Videos grandes (solo para datos de ejemplo)

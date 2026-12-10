@@ -102,6 +102,13 @@ def index():
     return render_template('index.html', config=SAG_CONFIG)
 
 
+@app.route('/favicon.ico')
+def favicon():
+    """Favicon de la aplicación"""
+    from flask import send_from_directory
+    return send_from_directory(app.static_folder, 'favicon.ico', mimetype='image/x-icon')
+
+
 @app.route('/api/status')
 def api_status():
     """Estado de la API"""
@@ -673,7 +680,7 @@ if __name__ == '__main__':
     # Detectar si se ejecuta como ejecutable (pyinstaller --onefile)
     if __name__ == '__main__':
         if getattr(sys, 'frozen', False):
-            # Modo ejecutable: abrir navegador automáticamente y sin debug
+            # Modo ejecutable: verificar actualización y abrir navegador automáticamente
             import webbrowser
             import threading
             
@@ -684,7 +691,17 @@ if __name__ == '__main__':
                 time.sleep(1)
                 webbrowser.open(url)
             
-            threading.Thread(target=open_browser, daemon=True).start()
+            # Verificar actualización en background (sin bloquear)
+            def check_update_thread():
+                try:
+                    from updater import check_update_simple
+                    if check_update_simple():
+                        # Si hay actualización, mostrar notificación
+                        pass
+                except Exception:
+                    pass  # Silenciar errores de red
+            
+            threading.Thread(target=check_update_thread, daemon=True).start()
             app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
         else:
             # Modo desarrollo
