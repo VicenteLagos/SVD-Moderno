@@ -171,18 +171,19 @@ La aplicación incluye un sistema de auto-updater que revisa **GitHub Releases**
 - **Para actualizar**: descarga el nuevo `.exe` y reemplaza el anterior
 - **Sin conexión**: la app funciona normalmente si no puede contactar a GitHub
 
-#### Crear una Release en GitHub
+#### Generar y subir la Release (automático con GitHub Actions)
 
-1. Genera el ejecutable en Windows:
-   ```powershell
-   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-   .\build.ps1
+Este repo incluye un workflow (`.github/workflows/build-windows.yml`) que **compila el .exe en una máquina de Windows** de GitHub y crea la release automáticamente.
+
+1. Crea un tag que empiece por `v` y súbelo:
+   ```bash
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
+2. GitHub Actions compila el ejecutable real (Windows) y crea la release `v1.1.0` con el asset `svd-modern-app-win64.zip`.
+3. La app detectará automáticamente la nueva versión al iniciar.
 
-2. Sube `dist\svd-modern-app.zip` a GitHub Releases como asset
-3. La app detectará automáticamente la nueva versión al iniciar
-
-> **Nota:** El auto-updater usa la URL `https://github.com/VicenteLagos/SVD-Moderno/releases/latest`
+> **Nota:** El auto-updater usa `https://github.com/VicenteLagos/SVD-Moderno/releases/latest`. El build se hace en `windows-latest` por lo que **no** es necesario compilar en Windows localmente; `build.ps1` / `build_windows.py` siguen disponibles si quieres hacerlo a mano.
 
 ## Dependencias
 
