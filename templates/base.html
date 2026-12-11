@@ -115,7 +115,7 @@
 
     <!-- Modal Verificar despachos vs inspecciones -->
     <div class="modal fade" id="verify-modal" tabindex="-1" aria-labelledby="verify-modal-label" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-dialog modal-xxl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="verify-modal-label">
@@ -130,51 +130,54 @@
                     </div>
                     <div id="verify-content" style="display:none">
                         <div class="row g-2 mb-3 text-center">
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
                                     <div class="fs-4 fw-bold" id="v-des-total">0</div>
-                                    <small class="text-muted">Despachos</small>
+                                    <small class="text-muted">DES</small>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
                                     <div class="fs-4 fw-bold" id="v-ins-total">0</div>
-                                    <small class="text-muted">Inspecciones</small>
+                                    <small class="text-muted">INS</small>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
+                                <div class="card p-2 h-100">
+                                    <div class="fs-4 fw-bold" id="v-det-total">0</div>
+                                    <small class="text-muted">DET</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100 stat-card danger">
                                     <div class="fs-4 fw-bold" id="v-flag-count">0</div>
-                                    <small class="text-muted">Folios con error</small>
+                                    <small class="text-muted">Con error</small>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100 stat-card warning">
                                     <div class="fs-4 fw-bold" id="v-unpaired-count">0</div>
                                     <small class="text-muted">Sin par</small>
                                 </div>
                             </div>
-                        </div>
-                        <div class="row g-2 mb-3 text-center">
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
                                     <div class="fs-4 fw-bold" id="v-plant-count">0</div>
                                     <small class="text-muted">Plantas</small>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
                                     <div class="fs-4 fw-bold" id="v-rep-total">0</div>
-                                    <small class="text-muted">Repaletizaciones</small>
+                                    <small class="text-muted">REP</small>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
                                     <div class="fs-4 fw-bold" id="v-int-total">0</div>
-                                    <small class="text-muted">Interplanta</small>
+                                    <small class="text-muted">INT</small>
                                 </div>
                             </div>
-                            <div class="col-3"></div>
                         </div>
                         <div id="v-summary"></div>
                         <div class="table-responsive" id="v-table-wrap"></div>
@@ -209,6 +212,7 @@
             var t = d.totals || {};
             document.getElementById('v-des-total').textContent = t.des || 0;
             document.getElementById('v-ins-total').textContent = t.ins || 0;
+            document.getElementById('v-det-total').textContent = t.det_files || 0;
             document.getElementById('v-flag-count').textContent = t.flagged || 0;
             document.getElementById('v-unpaired-count').textContent = t.unpaired || 0;
             document.getElementById('v-plant-count').textContent = t.n_plants || 0;
@@ -250,7 +254,7 @@
                         '<thead class="table-light"><tr>' +
                         '<th>N°Sif</th><th>N°Folio</th><th>Planta</th><th>F. Insp.</th><th>F. Desp.</th>' +
                         '<th>Especie</th><th>Mercado</th><th class="text-end">Cajas</th>' +
-                        '<th class="text-center">C</th><th class="text-center">M</th><th class="text-center">F</th></tr></thead><tbody>';
+                        '<th class="text-center">C</th><th class="text-center">M</th><th class="text-center">F</th><th class="text-center">S</th></tr></thead><tbody>';
                 rows.forEach(function (r) {
                     var available = r.kind === 'pair';
                     var cls = r.kind !== 'pair' ? 'table-warning' : (r.n_flags > 0 ? 'table-danger' : '');
@@ -267,6 +271,7 @@
                     h += '<td class="text-center">' + cb(r.flag_c, available) + '</td>';
                     h += '<td class="text-center">' + cb(r.flag_m, available) + '</td>';
                     h += '<td class="text-center">' + cb(r.flag_f, available) + '</td>';
+                    h += '<td class="text-center">' + cb(r.flag_m_sec || false, available) + '</td>';
                     h += '</tr>';
                 });
                 h += '</tbody></table></div>';
@@ -315,6 +320,27 @@
                 return h;
             }
 
+            function detTable(rows) {
+                if (!rows || rows.length === 0) return '';
+                var h = '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>' +
+                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small">' +
+                        '<thead class="table-light"><tr>' +
+                        '<th>Correlativo</th><th>Planta</th><th class="text-end">N° Folios</th><th class="text-start">Folios Anulados</th></tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    var foliosStr = r.folios && r.folios.length > 0 
+                        ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                        : '—';
+                    h += '<tr class="table-warning">';
+                    h += '<td>' + esc(r.correlativo) + '</td>';
+                    h += '<td>' + esc(r.planta_display || r.planta_code || '—') + '</td>';
+                    h += '<td class="text-end">' + esc(r.folio_count || 0) + '</td>';
+                    h += '<td class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                    h += '</tr>';
+                });
+                h += '</tbody></table></div>';
+                return h;
+            }
+
             plantCodes.forEach(function (code) {
                 var p = plants[code];
                 var fc = p.file_count || {};
@@ -327,6 +353,7 @@
                     '<span class="badge text-bg-secondary me-1">' + (fc.ins || 0) + ' INS</span>' +
                     '<span class="badge text-bg-success me-1">' + (fc.rep || 0) + ' REP</span>' +
                     '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>' +
+                    '<span class="badge text-bg-warning ms-1">' + (fc.det || 0) + ' DET</span>' +
                     '</div>';
                 if (!hasContent) {
                     html += '<div class="text-muted small">Sin archivos cargados.</div>';
@@ -334,6 +361,9 @@
                     html += desInsTable(p.rows);
                     html += repTable(p.rep_rows);
                     html += intTable(p.int_rows);
+                    if (p.det_rows && p.det_rows.length > 0) {
+                        html += detTable(p.det_rows);
+                    }
                 }
                 html += '</div>';
             });

@@ -14,7 +14,9 @@ from parsers.des_parser import parse_des_file
 from parsers.ins_parser import parse_ins_file
 from parsers.rep_parser import parse_rep_file
 from parsers.int_parser import parse_int_file
+from parsers.det_parser import parse_det_file, DETFile
 from parsers.planta_helper import extract_planta_code, planta_dirname
+from parsers.flat_io import detect_content_type
 
 try:
     from parsers.mdb_parser import (
@@ -295,10 +297,31 @@ def build_verify_pairs(des_folder, ins_folder):
 # Verificación agrupada por planta
 # ---------------------------------------------------------------------------
 
-def _pair_des_ins(ins_docs, des_docs, planta_code=''):
-    """Empareja docs .INS y .DES por folios. Devuelve lista de filas."""
+def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
+    """Empareja docs .INS y .DES por folios. Devuelve lista de filas.
+
+    Los folios que aparecen en un archivo DET se consideran cancelados
+    y se excluyen del emparejamiento, pero se listan por separado en det_rows.
+    """
     ins_folios = {fn: _folios(doc) for fn, doc in ins_docs.items()}
     des_folios = {fn: _folios(doc) for fn, doc in des_docs.items()}
+
+    # Folios cancelados por DET
+    cancelled_folios = set()
+    det_rows = []
+    if det_docs:
+        for det_fn, det in det_docs.items():
+            if isinstance(det, DETFile):
+                for folio in det.folio_set:
+                    cancelled_folios.add(folio)
+                det_rows.append({
+                    'kind': 'det',
+                    'correlativo': det.correlativo,
+                    'planta_code': det.planta,
+                    'folio_count': len(det.folios),
+                    'folios': list(det.folio_set),
+                    'file_name': det_fn,
+                })
 
     rows = []
     paired_folios = set()
@@ -311,13 +334,22 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
             if not shared:
                 continue
             for folio in shared:
+                # Saltar folios cancelados por DET
+                if folio in cancelled_folios:
+                    continue
                 paired_folios.add(folio)
                 cajas_ins = i_fol[folio]
                 cajas_des = des_folios[des_fn][folio]
                 mercado_ins = ins.mercado_pais_1
                 mercado_des = des.mercado
-                flag_c = cajas_ins != cajas_des
+
+                # M-flag: comparar solo mercados primarios
                 flag_m = (mercado_ins != mercado_des)
+
+                # S-flag: mercado secundario presente en la inspección
+                flag_m_sec = ins.tiene_mercado_secundario if hasattr(ins, 'tiene_mercado_secundario') else False
+
+                flag_c = cajas_ins != cajas_des
                 flag_f, fecha_error_msg = _check_fecha_flag(ins.fecha_tentativa, des.fecha_despacho)
 
                 errors_txt = []
@@ -340,6 +372,8 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
                     flags.append('M')
                 if flag_f:
                     flags.append('F')
+                if flag_m_sec:
+                    flags.append('S')
 
                 rows.append({
                     'kind': 'pair',
@@ -363,6 +397,7 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
                     'flag_c': flag_c,
                     'flag_m': flag_m,
                     'flag_f': flag_f,
+                    'flag_m_sec': flag_m_sec,
                     'flags': flags,
                     'n_flags': len(flags),
                     'error_summary': errors_txt,
@@ -374,6 +409,8 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
     for ins_fn, ins in ins_docs.items():
         i_fol = ins_folios[ins_fn]
         for folio in [f for f in i_fol if f not in paired_folios]:
+            if folio in cancelled_folios:
+                continue
             p = next((p for p in ins.pallets if p.folio_pallet == folio), None)
             if not p:
                 continue
@@ -399,6 +436,7 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
                 'flag_c': False,
                 'flag_m': False,
                 'flag_f': False,
+                'flag_m_sec': False,
                 'flags': [],
                 'n_flags': 0,
                 'error_summary': [f'Folio {folio} inspeccionado sin despacho'],
@@ -410,6 +448,8 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
     for des_fn, des in des_docs.items():
         d_fol = des_folios[des_fn]
         for folio in [f for f in d_fol if f not in paired_folios]:
+            if folio in cancelled_folios:
+                continue
             p = next((p for p in des.pallets if p.folio_pallet == folio), None)
             if not p:
                 continue
@@ -435,6 +475,7 @@ def _pair_des_ins(ins_docs, des_docs, planta_code=''):
                 'flag_c': False,
                 'flag_m': False,
                 'flag_f': False,
+                'flag_m_sec': False,
                 'flags': [],
                 'n_flags': 0,
                 'error_summary': [f'Folio {folio} despachado sin inspección'],
@@ -468,7 +509,7 @@ def build_verify_pairs_by_plant(data_dir):
     plant_files = {}
 
     def _add(plant_code, ext, fn, path):
-        plant_files.setdefault(plant_code, {'des': {}, 'ins': {}, 'rep': {}, 'int': {}})
+        plant_files.setdefault(plant_code, {'des': {}, 'ins': {}, 'rep': {}, 'int': {}, 'det': {}, 'txt': {}})
         plant_files[plant_code][ext][fn] = path
 
     # 1. Estructura por planta (nueva): data/planta_{code}/{ext}/
@@ -479,30 +520,36 @@ def build_verify_pairs_by_plant(data_dir):
         if not os.path.isdir(plant_dir):
             continue
         pc = entry.replace('planta_', '')
-        for ext in ['des', 'ins', 'rep', 'int']:
+        for ext in ['des', 'ins', 'rep', 'int', 'det', 'txt']:
             ext_dir = os.path.join(plant_dir, ext)
             if not os.path.isdir(ext_dir):
                 continue
             for fn in sorted(os.listdir(ext_dir)):
                 if fn.upper().endswith(f'.{ext.upper()}'):
                     _add(pc, ext, fn, os.path.join(ext_dir, fn))
+                elif ext == 'txt':
+                    # .txt files can contain any type - check for .det/.txt detection later
+                    _add(pc, 'txt', fn, os.path.join(ext_dir, fn))
 
     # 2. Estructura plana legacy: data/{ext}/
-    for ext in ['des', 'ins', 'rep', 'int']:
+    for ext in ['des', 'ins', 'rep', 'int', 'det', 'txt']:
         ext_dir = os.path.join(data_dir, ext)
         if not os.path.isdir(ext_dir):
             continue
         for fn in sorted(os.listdir(ext_dir)):
-            if not fn.upper().endswith(f'.{ext.upper()}'):
-                continue
-            pc = extract_planta_code(fn)
-            _add(pc, ext, fn, os.path.join(ext_dir, fn))
+            if fn.upper().endswith(f'.{ext.upper()}'):
+                pc = extract_planta_code(fn)
+                _add(pc, ext, fn, os.path.join(ext_dir, fn))
+            elif ext == 'txt':
+                # .txt files - detect content type on demand
+                pc = extract_planta_code(fn)
+                _add(pc, 'txt', fn, os.path.join(ext_dir, fn))
 
     # Procesar cada planta
     plants = {}
     for pc, ext_files in sorted(plant_files.items()):
         # Cargar archivos
-        des_docs, ins_docs, rep_docs, int_docs = {}, {}, {}, {}
+        des_docs, ins_docs, rep_docs, int_docs, det_docs = {}, {}, {}, {}, {}
         for fn, path in ext_files['des'].items():
             try:
                 des_docs[fn] = parse_des_file(path)
@@ -523,9 +570,67 @@ def build_verify_pairs_by_plant(data_dir):
                 int_docs[fn] = parse_int_file(path)
             except Exception as e:
                 all_errors.append({'name': fn, 'kind': 'int', 'error': str(e)})
+        for fn, path in ext_files['det'].items():
+            try:
+                det_docs[fn] = parse_det_file(path)
+            except Exception as e:
+                all_errors.append({'name': fn, 'kind': 'det', 'error': str(e)})
+        # También cargar .txt como DET si el contenido lo indica
+        for fn, path in ext_files['txt'].items():
+            if fn not in det_docs:  # No ya procesado como .det
+                try:
+                    det = parse_det_file(path)
+                    det_docs[fn] = det
+                except Exception as e:
+                    # Si falla, no es un DET válido, lo ignoramos
+                    pass
 
-        # Pares DES-INS
-        rows = _pair_des_ins(ins_docs, des_docs, pc)
+        # Pares DES-INS (excluyendo folios cancelados por DET)
+        rows = _pair_des_ins(ins_docs, des_docs, det_docs, pc)
+
+        # DET rows (folios anulados)
+        det_rows = []
+        for fn, det in det_docs.items():
+            if isinstance(det, DETFile):
+                for folio in det.folio_set:
+                    det_rows.append({
+                        'kind': 'det',
+                        'sif': '—',
+                        'des_corr': det.correlativo,
+                        'folio': folio,
+                        'cajas_folio': 0,
+                        'planta': det.planta,
+                        'planta_display': _display(det.planta, get_planta_name),
+                        'planta_code': pc,
+                        'fecha_ins': '',
+                        'fecha_ins_display': '—',
+                        'fecha_des': '',
+                        'fecha_des_display': '—',
+                        'especie': '',
+                        'especie_display': '—',
+                        'mercado': '',
+                        'mercado_display': '—',
+                        'ins_mercado': '',
+                        'ins_mercado_display': '—',
+                        'flag_c': False,
+                        'flag_m': False,
+                        'flag_f': False,
+                        'flag_m_sec': False,
+                        'flags': [],
+                        'n_flags': 0,
+                        'error_summary': [f'Folio {folio} ANULADO (DET)'],
+                        'des_name': '—',
+                        'ins_name': '—',
+                    })
+                # Agregar fila de resumen DET
+                det_rows.append({
+                    'kind': 'det',
+                    'correlativo': det.correlativo,
+                    'planta_code': det.planta,
+                    'folio_count': len(det.folios),
+                    'folios': list(det.folio_set),
+                    'file_name': fn,
+                })
 
         # REP rows - using rep.operaciones instead of rep.entries
         rep_rows = []
@@ -561,19 +666,23 @@ def build_verify_pairs_by_plant(data_dir):
             'rows': rows,
             'rep_rows': rep_rows,
             'int_rows': int_rows,
+            'det_rows': det_rows,
             'file_count': {
                 'des': len(des_docs),
                 'ins': len(ins_docs),
                 'rep': len(rep_docs),
                 'int': len(int_docs),
+                'det': len(det_docs),
             },
         }
 
     # Totales globales
     all_rows = [r for p in plants.values() for r in p['rows']]
+    all_det_rows = [r for p in plants.values() for r in p.get('det_rows', [])]
     n_pairs = sum(1 for r in all_rows if r['kind'] == 'pair')
     n_flagged = sum(1 for r in all_rows if r['n_flags'] > 0)
     n_unpaired = sum(1 for r in all_rows if r['kind'] != 'pair')
+    n_det = len(all_det_rows)
 
     return {
         'plants': plants,
@@ -582,6 +691,11 @@ def build_verify_pairs_by_plant(data_dir):
             'ins': sum(p['file_count']['ins'] for p in plants.values()),
             'rep': sum(p['file_count']['rep'] for p in plants.values()),
             'int': sum(p['file_count']['int'] for p in plants.values()),
+            # det/det_files = nº de ARCHIVOS DET (como des/ins/rep/int).
+            # det_folios = nº de FOLIOS anulados (antes se duplicaba bajo 'det').
+            'det_files': sum(p['file_count']['det'] for p in plants.values()),
+            'det': sum(p['file_count']['det'] for p in plants.values()),
+            'det_folios': n_det,
             'pairs': n_pairs,
             'unpaired': n_unpaired,
             'flagged': n_flagged,

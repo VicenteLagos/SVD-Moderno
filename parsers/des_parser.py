@@ -52,6 +52,16 @@ class DESFile:
     mercado: str = ''    # DDD (3) - código de mercado/país destino (header pos 4)
     pallets: List[DESPallet] = field(default_factory=list)
     
+    @property
+    def tiene_mercado_secundario(self) -> bool:
+        """DES files never have secondary market field - always False."""
+        return False
+    
+    @property
+    def mercado_sec(self) -> str:
+        """DES files never have secondary market field - always empty."""
+        return ''
+    
     def to_dict(self):
         planta_display = get_planta_name(self.planta)
         result = {
