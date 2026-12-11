@@ -92,10 +92,10 @@ def build_report_pdf(rows, out_path, totals=None):
 
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle('rp_title', parent=styles['Title'], fontSize=15, leading=18)
-    sub_style = ParagraphStyle('rp_sub', parent=styles['Normal'], fontSize=8.5, leading=11, textColor=colors.HexColor('#555555'))
+    sub_style = ParagraphStyle('rp_sub', parent=styles['Normal'], fontSize=8, leading=10, textColor=colors.HexColor('#555555'))
     head_style = ParagraphStyle('rp_head', parent=styles['Normal'], fontSize=8, leading=10, fontName='Helvetica-Bold')
     cell_style = ParagraphStyle('rp_cell', parent=styles['Normal'], fontSize=8, leading=10)
-    folio_style = ParagraphStyle('rp_folio', parent=styles['Normal'], fontSize=6.5, leading=8, fontName='Courier')
+    folio_style = ParagraphStyle('rp_folio', parent=styles['Normal'], fontSize=6, leading=7, fontName='Courier')
 
     now = datetime.datetime.now().strftime('%d/%m/%Y %H:%M')
     story = [
@@ -171,3 +171,236 @@ def build_report_pdf(rows, out_path, totals=None):
 
     doc.build(story)
     return out_path
+
+
+# ---------------------------------------------------------------------------
+# Informe PDF agrupado por planta
+# ---------------------------------------------------------------------------
+
+def build_report_pdf_by_plant(verify_result, out_path):
+    """Genera el informe PDF con secciones por planta.
+
+    Args:
+        verify_result: dict devuelto por verify_pairs.build_verify_pairs_by_plant.
+        out_path: ruta destino del PDF.
+
+    Devuelve la ruta del PDF generado.
+    """
+    plants = verify_result.get('plants', {})
+    totals = verify_result.get('totals', {})
+    errors = verify_result.get('errors', [])
+
+    landscape_a4 = landscape(A4)
+    doc = SimpleDocTemplate(
+        out_path,
+        pagesize=landscape_a4,
+        leftMargin=6 * mm,
+        rightMargin=6 * mm,
+        topMargin=7 * mm,
+        bottomMargin=7 * mm,
+        title='Informe de Verificación por Planta',
+        author='SVD Modern App',
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle('rp_title', parent=styles['Title'], fontSize=12, leading=15)
+    sub_style = ParagraphStyle('rp_sub', parent=styles['Normal'], fontSize=8, leading=10, textColor=colors.HexColor('#555555'))
+    plant_head_style = ParagraphStyle('rp_plant_head', parent=styles['Normal'],
+                                      fontSize=10, leading=13, fontName='Helvetica-Bold',
+                                      textColor=colors.HexColor('#1a3a5c'))
+    sec_head_style = ParagraphStyle('rp_sec_head', parent=styles['Normal'],
+                                    fontSize=8, leading=11, fontName='Helvetica-Bold',
+                                    textColor=colors.HexColor('#333333'))
+    head_style = ParagraphStyle('rp_head', parent=styles['Normal'], fontSize=7, leading=8, fontName='Helvetica-Bold')
+    cell_style = ParagraphStyle('rp_cell', parent=styles['Normal'], fontSize=7, leading=8.5)
+    folio_style = ParagraphStyle('rp_folio', parent=styles['Normal'], fontSize=6, leading=7, fontName='Courier')
+
+    now = datetime.datetime.now().strftime('%d/%m/%Y %H:%M')
+    story = [
+        Paragraph('Informe de Verificación — Despacho × Inspección × Repaletización × Interplanta', title_style),
+        Spacer(1, 1 * mm),
+        Paragraph(
+            f'Generado el {now} · Programa Origen SAG · {totals.get("n_plants", 0)} planta(s), '
+            f'{totals.get("des", 0)} DES, {totals.get("ins", 0)} INS, '
+            f'{totals.get("rep", 0)} REP, {totals.get("int", 0)} INT',
+            sub_style,
+        ),
+        Spacer(1, 2 * mm),
+    ]
+
+    # --- Sección por planta ---
+    for plant_code in sorted(plants.keys()):
+        plant = plants[plant_code]
+        rows = plant.get('rows', [])
+        rep_rows = plant.get('rep_rows', [])
+        int_rows = plant.get('int_rows', [])
+        fc = plant.get('file_count', {})
+
+        # Encabezado de planta
+        story.append(Paragraph(
+            f'Planta {plant_code}  —  {fc.get("des", 0)} DES, {fc.get("ins", 0)} INS, '
+            f'{fc.get("rep", 0)} REP, {fc.get("int", 0)} INT',
+            plant_head_style,
+        ))
+        story.append(Spacer(1, 1.5 * mm))
+
+        # Subsección: Pares DES-INS
+        if rows:
+            story.append(Paragraph('Pares Despacho × Inspección', sec_head_style))
+            story.append(_des_ins_table(rows, folio_style, cell_style, head_style))
+            story.append(Spacer(1, 2 * mm))
+
+        # Subsección: Repaletizaciones
+        if rep_rows:
+            story.append(Paragraph('Repaletizaciones (.REP)', sec_head_style))
+            story.append(_rep_table(rep_rows, folio_style, cell_style, head_style))
+            story.append(Spacer(1, 2 * mm))
+
+        # Subsección: Despachos interplanta
+        if int_rows:
+            story.append(Paragraph('Despachos Interplanta (.INT)', sec_head_style))
+            story.append(_int_table(int_rows, folio_style, cell_style, head_style))
+            story.append(Spacer(1, 2 * mm))
+
+        # Si no hay archivos de ningún tipo
+        if not rows and not rep_rows and not int_rows:
+            story.append(Paragraph('Sin archivos cargados para esta planta.', cell_style))
+            story.append(Spacer(1, 2 * mm))
+
+        # Separador entre plantas (salvo la última)
+        if plant_code != sorted(plants.keys())[-1]:
+            story.append(Spacer(1, 2 * mm))
+            story.append(Table(
+                [['', '']],
+                colWidths=[190 * mm, 10 * mm],
+                style=TableStyle([
+                    ('LINEABOVE', (0, 0), (-1, 0), 0.5, colors.HexColor('#cccccc')),
+                    ('TOPPADDING', (0, 0), (-1, -1), 1),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 1),
+                ]),
+            ))
+
+    # Errores de lectura
+    if errors:
+        story.append(Spacer(1, 2 * mm))
+        story.append(Paragraph('Errores de lectura', sec_head_style))
+        for e in errors:
+            story.append(Paragraph(
+                f"<code>{escape(e['name'])}</code> ({e['kind']}): {escape(e['error'])}",
+                cell_style,
+            ))
+
+    # Leyenda
+    story.append(Spacer(1, 2 * mm))
+    story.append(Paragraph(
+        'Casillas: C = cajas no coinciden · M = mercado no coincide · F = fechas no coinciden. '
+        'Fila ámbar = folio "sin par". Fila roja = folio con error. '
+        'Marca REP: A=Agregar, M=Modificar, E=Eliminar.',
+        ParagraphStyle('rp_leg', parent=styles['Normal'], fontSize=7, leading=9,
+                       textColor=colors.HexColor('#666666')),
+    ))
+
+    doc.build(story)
+    return out_path
+
+
+def _des_ins_table(rows, folio_style, cell_style, head_style):
+    """Tabla de pares DES-INS para una planta."""
+    header = [
+        Paragraph(t, head_style) for t in
+        ['N°Sif', 'N°Folio', 'Planta', 'F. Insp.', 'F. Desp.',
+         'Especie', 'Mercado', 'Cajas', 'C', 'M', 'F']
+    ]
+    data = [header]
+    row_bg = []
+    for i, r in enumerate(rows, start=1):
+        data.append(_row_cells(r, folio_style, cell_style))
+        if r['kind'] == 'pair' and r['n_flags'] > 0:
+            row_bg.append((i, colors.HexColor('#FDE2E2')))
+        elif r['kind'] != 'pair':
+            row_bg.append((i, colors.HexColor('#FFF3D6')))
+
+    col_widths = [
+        12 * mm, 28 * mm, 14 * mm, 13 * mm, 13 * mm,
+        38 * mm, 38 * mm, 14 * mm, 7 * mm, 7 * mm, 7 * mm,
+    ]
+    tbl = Table(data, colWidths=col_widths, repeatRows=1)
+    style_cmds = [
+        ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#DDE3F0')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ('LEFTPADDING', (0, 0), (-1, -1), 2),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 2),
+        ('ALIGN', (8, 0), (10, -1), 'CENTER'),
+        ('ALIGN', (7, 1), (7, -1), 'RIGHT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+    ]
+    for idx, bg in row_bg:
+        style_cmds.append(('BACKGROUND', (0, idx), (-1, idx), bg))
+    tbl.setStyle(TableStyle(style_cmds))
+    return tbl
+
+
+def _rep_table(rep_rows, folio_style, cell_style, head_style):
+    """Tabla de repaletizaciones .REP para una planta."""
+    header = [
+        Paragraph(t, head_style) for t in
+        ['Archivo', 'Marca', 'N°Sif', 'N°Folio', 'Cajas', 'Especie']
+    ]
+    data = [header]
+    for r in rep_rows:
+        data.append([
+            r.get('file_name', '—'),
+            r.get('marca', '—'),
+            r.get('solicitud', '—'),
+            Paragraph(f"<code>{escape(r.get('folio_pallet', '—'))}</code>", folio_style),
+            r.get('cajas', 0),
+            _name_code_cell(r.get('especie', '—'), cell_style),
+        ])
+
+    col_widths = [25 * mm, 10 * mm, 18 * mm, 28 * mm, 14 * mm, 45 * mm]
+    tbl = Table(data, colWidths=col_widths, repeatRows=1)
+    tbl.setStyle(TableStyle([
+        ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#E8F0E8')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ('LEFTPADDING', (0, 0), (-1, -1), 2),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 2),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+    ]))
+    return tbl
+
+
+def _int_table(int_rows, folio_style, cell_style, head_style):
+    """Tabla de despachos interplanta .INT para una planta."""
+    header = [
+        Paragraph(t, head_style) for t in
+        ['Archivo', 'N°Folio', 'Cajas', 'Especie', 'País']
+    ]
+    data = [header]
+    for r in int_rows:
+        data.append([
+            r.get('file_name', '—'),
+            Paragraph(f"<code>{escape(r.get('folio_pallet', '—'))}</code>", folio_style),
+            r.get('cajas', 0),
+            _name_code_cell(r.get('especie', '—'), cell_style),
+            _name_code_cell(r.get('pais', '—'), cell_style),
+        ])
+
+    col_widths = [25 * mm, 28 * mm, 14 * mm, 38 * mm, 38 * mm]
+    tbl = Table(data, colWidths=col_widths, repeatRows=1)
+    tbl.setStyle(TableStyle([
+        ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#E0E8F0')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ('LEFTPADDING', (0, 0), (-1, -1), 2),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 2),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+    ]))
+    return tbl
