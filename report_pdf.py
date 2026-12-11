@@ -54,16 +54,16 @@ def _name_code_cell(display, cell_style):
     return Paragraph(html, cell_style)
 
 
-def _row_cells(r, folio_style, cell_style):
+def _row_cells(r, folio_style, cell_style, head_style):
     """Devuelve la lista de celdas de una fila (para el Table de reportlab)."""
     available = r['kind'] == 'pair'
     folio_text = f"<code>{r.get('folio', '—')}</code>" if available else r.get('folio', '—')
     return [
-        r['sif'],
+        Paragraph(r['sif'], head_style) if isinstance(r['sif'], str) else r['sif'],
         Paragraph(folio_text, folio_style),
         _name_code_cell(r.get('planta_display', _NA), cell_style),
-        r.get('fecha_ins_display', _NA),
-        r.get('fecha_des_display', _NA),
+        _escape_in_cbox(r.get('fecha_ins_display', _NA), cell_style),
+        _escape_in_cbox(r.get('fecha_des_display', _NA), cell_style),
         _name_code_cell(r.get('especie_display', _NA), cell_style),
         _name_code_cell(r.get('mercado_display', _NA), cell_style),
         r.get('cajas_folio', 0) if available else _NA,
@@ -72,6 +72,12 @@ def _row_cells(r, folio_style, cell_style):
         _cb(r['flag_f'], available),
         _cb(r.get('flag_m_sec', False), available),  # S flag: mercado secundario
     ]
+
+def _escape_in_cbox(text, cell_style):
+    """Escapa texto para mostrarlo dentro de una caja de verificación (fechas, números)."""
+    if text is None or text == '':
+        return _NA
+    return Paragraph(escape(str(text)), cell_style)
 
 
 def build_report_pdf(rows, out_path, totals=None):
@@ -115,7 +121,7 @@ def build_report_pdf(rows, out_path, totals=None):
     data = [header]
     row_bg = []
     for i, r in enumerate(rows, start=1):
-        data.append(_row_cells(r, folio_style, cell_style))
+        data.append(_row_cells(r, folio_style, cell_style, head_style))
         if r['kind'] == 'pair' and r['n_flags'] > 0:
             row_bg.append((i, colors.HexColor('#FDE2E2')))  # folio con error
         elif r['kind'] != 'pair':
@@ -138,7 +144,8 @@ def build_report_pdf(rows, out_path, totals=None):
         9 * mm,    # F
         8 * mm,    # S (mercado secundario)
     ]
-
+    # Total: 248 mm ≈ 90% del ancho usable de A4 horizontal (273 mm con márgenes 12 mm)
+    
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     style_cmds = [
         ('GRID', (0, 0), (-1, -1), 0.4, colors.HexColor('#999999')),
@@ -224,7 +231,7 @@ def build_report_pdf_by_plant(verify_result, out_path):
         Paragraph(
             f'Generado el {now} · Programa Origen SAG · {totals.get("n_plants", 0)} planta(s), '
             f'{totals.get("des", 0)} DES, {totals.get("ins", 0)} INS, '
-            f'{totals.get("rep", 0)} REP, {totals.get("int", 0)} INT, {totals.get("det", 0)} DET',
+            f'{totals.get("rep", 0)} REP, {totals.get("int", 0)} INT, {totals.get("det_files", 0)} DET',
             sub_style,
         ),
         Spacer(1, 2 * mm),
@@ -283,7 +290,7 @@ def build_report_pdf_by_plant(verify_result, out_path):
             story.append(Spacer(1, 2 * mm))
             story.append(Table(
                 [['', '']],
-                colWidths=[190 * mm, 10 * mm],
+                colWidths=[248 * mm, 10 * mm],
                 style=TableStyle([
                     ('LINEABOVE', (0, 0), (-1, 0), 0.5, colors.HexColor('#cccccc')),
                     ('TOPPADDING', (0, 0), (-1, -1), 1),
@@ -326,16 +333,17 @@ def _des_ins_table(rows, folio_style, cell_style, head_style):
     data = [header]
     row_bg = []
     for i, r in enumerate(rows, start=1):
-        data.append(_row_cells(r, folio_style, cell_style))
+        data.append(_row_cells(r, folio_style, cell_style, head_style))
         if r['kind'] == 'pair' and r['n_flags'] > 0:
             row_bg.append((i, colors.HexColor('#FDE2E2')))
         elif r['kind'] != 'pair':
             row_bg.append((i, colors.HexColor('#FFF3D6')))
 
     col_widths = [
-        12 * mm, 28 * mm, 14 * mm, 13 * mm, 13 * mm,
-        38 * mm, 38 * mm, 14 * mm, 7 * mm, 7 * mm, 7 * mm, 7 * mm,
+        14 * mm, 24 * mm, 16 * mm, 16 * mm, 16 * mm,
+        42 * mm, 42 * mm, 18 * mm, 9 * mm, 9 * mm, 9 * mm, 9 * mm,
     ]
+    # Total: 248 mm ≈ 90% del ancho usable de A4 horizontal
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     style_cmds = [
         ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
@@ -368,9 +376,12 @@ def _det_table(det_rows, folio_style, cell_style, head_style):
     for r in det_rows:
         if r.get('kind') != 'det' or not r.get('file_name'):
             continue
-        folios_str = ', '.join(r.get('folios', [])[:5])
-        if len(r.get('folios', [])) > 5:
-            folios_str += f" (+{len(r.get('folios', [])) - 5})"
+        # folios is a list of dicts with 'folio_pallet' key
+        folios_list = r.get('folios', [])
+        folio_strings = [str(f.get('folio_pallet', '')) for f in folios_list if f.get('folio_pallet')]
+        folios_str = ', '.join(folio_strings[:5])
+        if len(folio_strings) > 5:
+            folios_str += f" (+{len(folio_strings) - 5})"
         data.append([
             r.get('correlativo', '—'),
             _name_code_cell(r.get('planta_display', '—'), cell_style),
@@ -378,7 +389,8 @@ def _det_table(det_rows, folio_style, cell_style, head_style):
             Paragraph(f"<code>{escape(folios_str)}</code>", folio_style),
         ])
 
-    col_widths = [25 * mm, 20 * mm, 14 * mm, 80 * mm]
+    col_widths = [25 * mm, 16 * mm, 12 * mm, 80 * mm]
+    # Total: 133 mm (tabla compacta para DET)
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(TableStyle([
         ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
@@ -410,7 +422,8 @@ def _rep_table(rep_rows, folio_style, cell_style, head_style):
             _name_code_cell(r.get('especie', '—'), cell_style),
         ])
 
-    col_widths = [25 * mm, 10 * mm, 18 * mm, 28 * mm, 14 * mm, 45 * mm]
+    col_widths = [25 * mm, 12 * mm, 22 * mm, 30 * mm, 16 * mm, 38 * mm]
+    # Total: 243 mm ≈ 90% del ancho usable de A4 horizontal
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(TableStyle([
         ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
@@ -441,7 +454,8 @@ def _int_table(int_rows, folio_style, cell_style, head_style):
             _name_code_cell(r.get('pais', '—'), cell_style),
         ])
 
-    col_widths = [25 * mm, 28 * mm, 14 * mm, 38 * mm, 38 * mm]
+    col_widths = [25 * mm, 30 * mm, 16 * mm, 42 * mm, 42 * mm]
+    # Total: 243 mm ≈ 90% del ancho usable de A4 horizontal
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(TableStyle([
         ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
