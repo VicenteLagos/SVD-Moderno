@@ -53,9 +53,11 @@ class INSFile:
     @property
     def planta(self) -> str:
         """Codigo de planta de 3 digitos (extrae los 3 primeros del codigo de 4 digitos)"""
-        # El codigo_planta es de 4 digitos, pero el valor real es de 3 digitos
-        # Ej: 0069 -> 69 (pero para display necesitamos 069)
-        return self.codigo_planta[1:] if len(self.codigo_planta) >= 3 else self.codigo_planta
+        # El codigo_planta puede ser de 3 o 4 digitos
+        # Si es 4 digitos, extraer los 3 significativos (ej: '0101' -> '101')
+        if len(self.codigo_planta) == 4:
+            return self.codigo_planta[1:]  # Skip leading zero
+        return self.codigo_planta
     
     @property
     def tiene_mercado_secundario(self) -> bool:
@@ -86,12 +88,46 @@ class INSFile:
         return result
 
 
+def _detect_encoding(filepath: str) -> str:
+    """Detecta el encoding del archivo según BOM o heurística."""
+    with open(filepath, 'rb') as f:
+        raw = f.read(4)
+    
+    # Check BOM
+    if raw.startswith(b'\xff\xfe\x00\x00'):
+        return 'utf-32-le'
+    elif raw.startswith(b'\xff\xfe'):
+        return 'utf-16-le'
+    elif raw.startswith(b'\x00\x00\xfe\xff'):
+        return 'utf-32-be'
+    elif raw.startswith(b'\xfe\xff'):
+        return 'utf-16-be'
+    
+    # Try UTF-16-LE without BOM (common for SAG files)
+    # Check if file is mostly ASCII or UTF-16
+    try:
+        with open(filepath, 'rb') as f:
+            sample = f.read(200)
+        # UTF-16-LE will have null bytes at even positions for ASCII chars
+        if len(sample) >= 2:
+            null_count = sum(1 for i in range(0, len(sample)-1, 2) if sample[i+1] == 0)
+            if null_count > len(sample) // 4:
+                return 'utf-16-le'
+    except:
+        pass
+    
+    return 'utf-8'
+
+
 def parse_ins_file(filepath: str) -> INSFile:
     """
     Parsea un archivo .INS del Programa Origen SAG
-    Formato flexible adaptado a archivos reales
+    Formato flexible adaptado a archivos reales, soporta UTF-8 y UTF-16
     """
-    with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+    # Detect encoding and read content
+    encoding = _detect_encoding(filepath)
+    
+    with open(filepath, 'r', encoding=encoding, errors='replace') as f:
         content = f.read()
     
     lines = [l.strip().rstrip('\r') for l in content.strip().split('\n') if l.strip() and l.strip() != '&&']
@@ -99,7 +135,7 @@ def parse_ins_file(filepath: str) -> INSFile:
     if not lines:
         raise ValueError("Archivo .INS vacio")
     
-    header = lines[0]
+    header = lines[0].lstrip('\ufeff')  # Remove BOM if present
     
     # Analizar nombre del archivo para extraer planta y solicitud
     # Usar Path.name para ser compatible con Windows (\) y Linux (/)
@@ -107,37 +143,47 @@ def parse_ins_file(filepath: str) -> INSFile:
     filename = Path(filepath).name
     match = re.match(r'(\d{3})(\d{5})\.INS', filename, re.IGNORECASE)
     if match:
-        planta = match.group(1)
         solicitud = match.group(2)
+        codigo_planta = match.group(1)  # 3-digit plant code (from filename)
     else:
+        # Extract from header: SSSSS(5) + PPPP(4) + ...
         solicitud = header[:5] if len(header) >= 5 else '00000'
-        planta = header[5:8] if len(header) >= 8 else '000'
+        codigo_planta = header[5:9] if len(header) >= 9 else '0000'  # 4-digit plant, pad with 0
     
-    # Detectar total de pallets
+    # Detectar total de pallets del header final (últimos 4 dígitos del header)
+    # También se puede leer del conteo de pallets
     total_pallets = len(lines) - 1
     
-    # Detectar fecha: buscar patron de 8 digitos (aaaammdd)
+    # Detectar fecha: buscar patron de 8 digitos (aaaammdd) al final del header
     fecha_tentativa = '00000000'
-    for i in range(len(header) - 7):
-        substr = header[i:i+8]
-        if substr.isdigit() and 2000 <= int(substr[:4]) <= 2099:
-            mes = int(substr[4:6])
-            dia = int(substr[6:8])
-            if 1 <= mes <= 12 and 1 <= dia <= 31:
-                fecha_tentativa = substr
-                break
+    # La fecha está en posiciones 23-30
+    if len(header) >= 31:
+        fecha_candidate = header[23:31]
+        if fecha_candidate.isdigit():
+            mes = int(fecha_candidate[4:6])
+            dia = int(fecha_candidate[6:8])
+            if 2000 <= int(fecha_candidate[:4]) <= 2099 and 1 <= mes <= 12 and 1 <= dia <= 31:
+                fecha_tentativa = fecha_candidate
     
-    # Extraer especie (posiciones aproximadas)
+    # Extraer especie (posiciones 9-16, 8 dígitos)
     especie = ''
     if len(header) >= 17:
         especie = header[9:17]
     
+    # Extraer mercados (posiciones 17-22, 3 dígitos cada uno)
+    mercado_pais_1 = ''
+    mercado_pais_2 = '000'
+    if len(header) >= 23:
+        mercado_pais_1 = header[17:20]
+        mercado_pais_2 = header[20:23]
+    
+    # Create INSFile object
     ins = INSFile(
         solicitud=solicitud,
-        codigo_planta=planta,
+        codigo_planta=codigo_planta,
         especie=especie,
-        mercado_pais_1=header[17:20] if len(header) >= 20 else '',
-        mercado_pais_2=header[20:23] if len(header) >= 23 else '000',
+        mercado_pais_1=mercado_pais_1,
+        mercado_pais_2=mercado_pais_2,
         fecha_tentativa=fecha_tentativa,
         total_pallets=total_pallets
     )

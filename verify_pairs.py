@@ -57,7 +57,7 @@ def _check_fecha_flag(fecha_ins, fecha_des, max_days=60):
     
     Devuelve: (flag_f, message) where flag_f is bool and message is error text or None
     """
-    from datetime import date
+    from datetime import date, datetime
     d_ins = _parse_fecha(fecha_ins)
     d_des = _parse_fecha(fecha_des)
     
@@ -76,6 +76,28 @@ def _check_fecha_flag(fecha_ins, fecha_des, max_days=60):
     if diff_days > max_days:
         return True, f"Fechas: inspección {_fmt_fecha(fecha_ins)} vs despacho {_fmt_fecha(fecha_des)} ({diff_days} días de diferencia)"
     return False, None
+
+
+def _get_current_date():
+    """Obtiene la fecha actual del sistema"""
+    from datetime import datetime
+    return datetime.now().date()
+
+
+def _check_ins_without_des(fecha_ins, max_days=60):
+    """
+    Verifica si una inspección sin despacho aún puede ser válida.
+    
+    Devuelve: True si la inspección es RECIENTE (< max_days) y puede mostrarse como OK,
+              False si la inspección es ANTIGUA y debe mostrarse como error.
+    """
+    from datetime import date
+    d_ins = _parse_fecha(fecha_ins)
+    if not d_ins:
+        return False
+    today = _get_current_date()
+    days_since_ins = (today - d_ins).days
+    return days_since_ins <= max_days
 
 
 def _display(code, resolver, default='—'):
@@ -297,11 +319,13 @@ def build_verify_pairs(des_folder, ins_folder):
 # Verificación agrupada por planta
 # ---------------------------------------------------------------------------
 
-def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
+def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_pairs=True):
     """Empareja docs .INS y .DES por folios. Devuelve lista de filas.
 
     Los folios que aparecen en un archivo DET se consideran cancelados
     y se excluyen del emparejamiento, pero se listan por separado en det_rows.
+    
+    Si include_ok_pairs=False, solo se devuelven filas con errores (n_flags > 0).
     """
     ins_folios = {fn: _folios(doc) for fn, doc in ins_docs.items()}
     des_folios = {fn: _folios(doc) for fn, doc in des_docs.items()}
@@ -317,14 +341,18 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
                 det_rows.append({
                     'kind': 'det',
                     'correlativo': det.correlativo,
-                    'planta_code': det.planta,
+                    'planta_code': det.planta[-3:].zfill(3) if len(det.planta) >= 3 else det.planta,
                     'folio_count': len(det.folios),
-                    'folios': list(det.folio_set),
+                    'folios': [{'folio_pallet': f.folio_pallet} for f in det.folios],
                     'file_name': det_fn,
                 })
 
     rows = []
     paired_folios = set()
+    
+    # Contadores para estadísticas por planta
+    n_pairs_total = 0
+    n_ok_pairs = 0
 
     # --- Pares con solapamiento -------------------------------------------
     for ins_fn, ins in ins_docs.items():
@@ -374,36 +402,46 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
                     flags.append('F')
                 if flag_m_sec:
                     flags.append('S')
+                
+                # n_flags_critical solo cuenta C, M, F (no S) - S es warning amarillo
+                n_flags_critical = len([f for f in flags if f != 'S'])
+                
+                n_pairs_total += 1
+                if n_flags_critical == 0:
+                    n_ok_pairs += 1
 
-                rows.append({
-                    'kind': 'pair',
-                    'sif': ins.solicitud,
-                    'des_corr': des.correlativo,
-                    'folio': folio,
-                    'cajas_folio': cajas_des,
-                    'planta': des.planta,
-                    'planta_display': _display(des.planta, get_planta_name),
-                    'planta_code': planta_code,
-                    'fecha_ins': ins.fecha_tentativa,
-                    'fecha_ins_display': _fmt_fecha(ins.fecha_tentativa),
-                    'fecha_des': des.fecha_despacho,
-                    'fecha_des_display': _fmt_fecha(des.fecha_despacho),
-                    'especie': ins.especie,
-                    'especie_display': _display(ins.especie, get_especie_name, '—'),
-                    'mercado': mercado_des,
-                    'mercado_display': _display(mercado_des, get_mercado_name, '—'),
-                    'ins_mercado': mercado_ins,
-                    'ins_mercado_display': _display(mercado_ins, get_mercado_name, '—'),
-                    'flag_c': flag_c,
-                    'flag_m': flag_m,
-                    'flag_f': flag_f,
-                    'flag_m_sec': flag_m_sec,
-                    'flags': flags,
-                    'n_flags': len(flags),
-                    'error_summary': errors_txt,
-                    'des_name': des_fn,
-                    'ins_name': ins_fn,
-                })
+                # Solo agregar a rows si include_ok_pairs o tiene errores críticos (C, M, F)
+                # El flag S (mercado secundario) es solo warning, se muestra con n_flags=0
+                if include_ok_pairs or n_flags_critical > 0 or flag_m_sec:
+                    rows.append({
+                        'kind': 'pair',
+                        'sif': ins.solicitud,
+                        'des_corr': des.correlativo,
+                        'folio': folio,
+                        'cajas_folio': cajas_des,
+                        'planta': des.planta,
+                        'planta_display': _display(des.planta, get_planta_name),
+                        'planta_code': planta_code,
+                        'fecha_ins': ins.fecha_tentativa,
+                        'fecha_ins_display': _fmt_fecha(ins.fecha_tentativa),
+                        'fecha_des': des.fecha_despacho,
+                        'fecha_des_display': _fmt_fecha(des.fecha_despacho),
+                        'especie': ins.especie,
+                        'especie_display': _display(ins.especie, get_especie_name, '—'),
+                        'mercado': mercado_des,
+                        'mercado_display': _display(mercado_des, get_mercado_name, '—'),
+                        'ins_mercado': mercado_ins,
+                        'ins_mercado_display': _display(mercado_ins, get_mercado_name, '—'),
+                        'flag_c': flag_c,
+                        'flag_m': flag_m,
+                        'flag_f': flag_f,
+                        'flag_m_sec': flag_m_sec,
+                        'flags': flags,
+                        'n_flags': n_flags_critical,  # Solo cuenta flags críticos
+                        'error_summary': errors_txt,
+                        'des_name': des_fn,
+                        'ins_name': ins_fn,
+                    })
 
     # --- INS sin par -------------------------------------------------------
     for ins_fn, ins in ins_docs.items():
@@ -414,6 +452,16 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
             p = next((p for p in ins.pallets if p.folio_pallet == folio), None)
             if not p:
                 continue
+            
+            # Verificar si la inspección es reciente (< 60 días) - si es reciente, no es error
+            is_recent = _check_ins_without_des(ins.fecha_tentativa)
+            
+            # Si es reciente y no tiene mercado secundario, no es error
+            if is_recent:
+                continue
+            
+            flag_m_sec = ins.tiene_mercado_secundario if hasattr(ins, 'tiene_mercado_secundario') else False
+            
             rows.append({
                 'kind': 'unpaired_ins',
                 'sif': ins.solicitud,
@@ -436,10 +484,10 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
                 'flag_c': False,
                 'flag_m': False,
                 'flag_f': False,
-                'flag_m_sec': False,
-                'flags': [],
-                'n_flags': 0,
-                'error_summary': [f'Folio {folio} inspeccionado sin despacho'],
+                'flag_m_sec': flag_m_sec,
+                'flags': ['S'] if flag_m_sec else [],
+                'n_flags': 0,  # Flag S es warning, no error crítico
+                'error_summary': [f'Folio {folio} inspeccionado sin despacho - {ins.solicitud}'],
                 'des_name': '—',
                 'ins_name': ins_fn,
             })
@@ -475,7 +523,6 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
                 'flag_c': False,
                 'flag_m': False,
                 'flag_f': False,
-                'flag_m_sec': False,
                 'flags': [],
                 'n_flags': 0,
                 'error_summary': [f'Folio {folio} despachado sin inspección'],
@@ -483,13 +530,51 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code=''):
                 'ins_name': '—',
             })
 
-    # Orden
+    # Orden: pares por (sif, des_corr, folio), luego sin par (INS primero, DES después)
     def _sort_key(r):
         kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2}
         return (kind_order.get(r['kind'], 9), r['sif'], r['des_corr'], r['folio'])
 
     rows.sort(key=_sort_key)
-    return rows
+    
+    return {
+        'rows': rows,
+        'det_rows': det_rows,
+        'n_pairs': n_pairs_total,
+        'n_ok_pairs': n_ok_pairs,
+    }
+
+
+def _calc_rep_summary(rep_rows):
+    """Calcula resumen de cajas por operación y marca.
+    
+    Devuelve un dict con:
+      - added: cajas agregadas (marca 'A', verde)
+      - modified: cajas modificadas (marca 'M', amarillo)
+      - deleted: cajas borradas/eliminadas (marca 'E', rojo)
+    """
+    summary = {
+        'added': {'cajas': 0, 'operaciones': []},
+        'modified': {'cajas': 0, 'operaciones': []},
+        'deleted': {'cajas': 0, 'operaciones': []},
+    }
+    
+    for entry in rep_rows:
+        marca = entry.get('marca', '')
+        cajas = entry.get('cajas', 0)
+        solicitud = entry.get('solicitud', '')
+        
+        if marca == 'A':  # Agregado - verde
+            summary['added']['cajas'] += cajas
+            summary['added']['operaciones'].append(solicitud)
+        elif marca == 'M':  # Modificado - amarillo
+            summary['modified']['cajas'] += cajas
+            summary['modified']['operaciones'].append(solicitud)
+        elif marca == 'E':  # Eliminado/Borrado - rojo
+            summary['deleted']['cajas'] += cajas
+            summary['deleted']['operaciones'].append(solicitud)
+    
+    return summary
 
 
 def build_verify_pairs_by_plant(data_dir):
@@ -586,51 +671,11 @@ def build_verify_pairs_by_plant(data_dir):
                     pass
 
         # Pares DES-INS (excluyendo folios cancelados por DET)
-        rows = _pair_des_ins(ins_docs, des_docs, det_docs, pc)
-
-        # DET rows (folios anulados)
-        det_rows = []
-        for fn, det in det_docs.items():
-            if isinstance(det, DETFile):
-                for folio in det.folio_set:
-                    det_rows.append({
-                        'kind': 'det',
-                        'sif': '—',
-                        'des_corr': det.correlativo,
-                        'folio': folio,
-                        'cajas_folio': 0,
-                        'planta': det.planta,
-                        'planta_display': _display(det.planta, get_planta_name),
-                        'planta_code': pc,
-                        'fecha_ins': '',
-                        'fecha_ins_display': '—',
-                        'fecha_des': '',
-                        'fecha_des_display': '—',
-                        'especie': '',
-                        'especie_display': '—',
-                        'mercado': '',
-                        'mercado_display': '—',
-                        'ins_mercado': '',
-                        'ins_mercado_display': '—',
-                        'flag_c': False,
-                        'flag_m': False,
-                        'flag_f': False,
-                        'flag_m_sec': False,
-                        'flags': [],
-                        'n_flags': 0,
-                        'error_summary': [f'Folio {folio} ANULADO (DET)'],
-                        'des_name': '—',
-                        'ins_name': '—',
-                    })
-                # Agregar fila de resumen DET
-                det_rows.append({
-                    'kind': 'det',
-                    'correlativo': det.correlativo,
-                    'planta_code': det.planta,
-                    'folio_count': len(det.folios),
-                    'folios': list(det.folio_set),
-                    'file_name': fn,
-                })
+        pair_result = _pair_des_ins(ins_docs, des_docs, det_docs, pc, include_ok_pairs=False)
+        rows = pair_result['rows']
+        det_rows = pair_result['det_rows']
+        n_pairs = pair_result['n_pairs']
+        n_ok_pairs = pair_result['n_ok_pairs']
 
         # REP rows - using rep.operaciones instead of rep.entries
         rep_rows = []
@@ -660,6 +705,22 @@ def build_verify_pairs_by_plant(data_dir):
                     'pais': getattr(p, 'pais', ''),
                     'planta_code': pc,
                 })
+        
+        # Calcular resumen de repaletizaciones
+        rep_summary = _calc_rep_summary(rep_rows)
+        
+        # Determinar si la planta tiene errores o está OK
+        # Una planta está OK si:
+        # 1. No tiene filas con errores críticos (C, M, F) - flag S es solo warning
+        # 2. No hay DES/INS sin par (unpaired)
+        # Nota: flag S (mercado secundario) es amarillo, no rojo - no afecta ok_status
+        has_critical_errors = any(
+            r['kind'] in ('pair', 'unpaired_ins', 'unpaired_des') and r.get('n_flags', 0) > 0
+            for r in rows
+        )
+        has_unpaired = any(r['kind'] in ('unpaired_ins', 'unpaired_des') for r in rows)
+        # OK si no hay errores críticos ni unpaired (warnings S son solo amarillos)
+        ok_status = not has_critical_errors and not has_unpaired
 
         plants[pc] = {
             'code': pc,
@@ -674,6 +735,9 @@ def build_verify_pairs_by_plant(data_dir):
                 'int': len(int_docs),
                 'det': len(det_docs),
             },
+            'ok_status': ok_status,
+            'rep_summary': rep_summary,
+            'n_ok_pairs': n_ok_pairs,
         }
 
     # Totales globales

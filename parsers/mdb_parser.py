@@ -8,35 +8,84 @@ import json
 from access_parser import AccessParser
 
 
-# Cargar datos de referencia desde JSON
-def _load_reference_data():
-    """Carga datos de referencia desde archivo JSON"""
-    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'reference_data.json')
+# Cargar datos de referencia desde archivos JSON individuales
+def _load_especies():
+    """Carga datos de especies desde archivo JSON"""
+    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'especies.json')
     if os.path.exists(ref_path):
         with open(ref_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    return {
-        'especies': [],
-        'paises': [],
-        'plantas': [],
-        'mercados': []
-    }
+            data = json.load(f)
+            # Convertir al formato esperado (codigo, nombre)
+            return [{'codigo': e.get('codigo_especie', ''), 'nombre': e.get('nombre_especie', '')} for e in data]
+    return []
 
 
-_REFERENCE_DATA = None
+def _load_paises():
+    """Carga datos de países desde archivo JSON"""
+    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'paises.json')
+    if os.path.exists(ref_path):
+        with open(ref_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            # Convertir al formato esperado (cod_pais, nombre_pais)
+            return [{'codigo': p.get('cod_pais', ''), 'nombre': p.get('nombre_pais', '')} for p in data]
+    return []
 
 
-def _get_reference_data():
-    global _REFERENCE_DATA
-    if _REFERENCE_DATA is None:
-        _REFERENCE_DATA = _load_reference_data()
-    return _REFERENCE_DATA
+def _load_plantas():
+    """Carga datos de plantas desde archivo JSON"""
+    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'plantas.json')
+    if os.path.exists(ref_path):
+        with open(ref_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            # Convertir al formato esperado (codigo_planta, nombre_planta)
+            return [{'codigo': p.get('codigo_planta', ''), 'nombre': p.get('nombre_planta', '')} for p in data]
+    return []
+
+
+def _load_mercados():
+    """Carga datos de mercados desde archivo JSON (países como mercados)"""
+    # Mercados se cargan desde paises.json ya que tienen el mismo formato de códigos
+    return _load_paises()
+
+
+_ESPECIES = None
+_PAISES = None
+_PLANTAS = None
+_MERCADOS = None
+
+
+def _get_especies():
+    global _ESPECIES
+    if _ESPECIES is None:
+        _ESPECIES = _load_especies()
+    return _ESPECIES
+
+
+def _get_paises():
+    global _PAISES
+    if _PAISES is None:
+        _PAISES = _load_paises()
+    return _PAISES
+
+
+def _get_plantas():
+    global _PLANTAS
+    if _PLANTAS is None:
+        _PLANTAS = _load_plantas()
+    return _PLANTAS
+
+
+def _get_mercados():
+    global _MERCADOS
+    if _MERCADOS is None:
+        _MERCADOS = _load_mercados()
+    return _MERCADOS
 
 
 def get_especie_name(codigo):
     """Obtiene el nombre de especie por código"""
-    ref = _get_reference_data()
-    for esp in ref.get('especies', []):
+    especies = _get_especies()
+    for esp in especies:
         if esp.get('codigo') == codigo:
             return esp.get('nombre', codigo)
     return codigo
@@ -44,13 +93,14 @@ def get_especie_name(codigo):
 
 def get_pais_name(codigo):
     """Obtiene el nombre del país por código"""
-    ref = _get_reference_data()
     # Buscar en especies primero (usado como país)
-    for esp in ref.get('especies', []):
+    especies = _get_especies()
+    for esp in especies:
         if esp.get('codigo') == codigo:
             return esp.get('nombre', codigo)
     # Buscar en paises
-    for pais in ref.get('paises', []):
+    paises = _get_paises()
+    for pais in paises:
         if pais.get('codigo') == codigo:
             return pais.get('nombre', codigo)
     return codigo
@@ -58,8 +108,8 @@ def get_pais_name(codigo):
 
 def get_mercado_name(codigo):
     """Obtiene el nombre del mercado/país por código"""
-    ref = _get_reference_data()
-    for m in ref.get('mercados', []):
+    mercados = _get_mercados()
+    for m in mercados:
         if m.get('codigo') == codigo:
             return m.get('nombre', codigo)
     return codigo
@@ -67,8 +117,8 @@ def get_mercado_name(codigo):
 
 def get_planta_name(codigo):
     """Obtiene el nombre de la planta por código"""
-    ref = _get_reference_data()
-    for p in ref.get('plantas', []):
+    plantas = _get_plantas()
+    for p in plantas:
         if p.get('codigo') == codigo:
             return p.get('nombre', codigo)
     return codigo
@@ -133,8 +183,7 @@ class MDBParser:
         
         if not records:
             # Usar datos de referencia cuando la tabla está vacía
-            ref = _get_reference_data()
-            return ref.get('especies', [])
+            return _get_especies()
         
         # Transformar registros a formato legible
         result = []
@@ -154,8 +203,7 @@ class MDBParser:
         
         if not records:
             # Usar datos de referencia cuando la tabla está vacía
-            ref = _get_reference_data()
-            return ref.get('plantas', [])
+            return _get_plantas()
         
         # Transformar registros a formato legible
         result = []
@@ -173,8 +221,7 @@ class MDBParser:
         
         if not records:
             # Usar datos de referencia cuando la tabla está vacía
-            ref = _get_reference_data()
-            return ref.get('mercados', [])
+            return _get_mercados()
         
         # Transformar registros a formato legible
         result = []
