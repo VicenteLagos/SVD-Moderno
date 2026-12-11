@@ -1,0 +1,1052 @@
+[
+  {
+    "codigo_especie": "10311300",
+    "nombre_especie": "ACEITUNAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351300",
+    "nombre_especie": "ACEITUNAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110300",
+    "nombre_especie": "ACELGA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150300",
+    "nombre_especie": "ACELGA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114600",
+    "nombre_especie": "ACHICORIAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154600",
+    "nombre_especie": "ACHICORIAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110100",
+    "nombre_especie": "AJI",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150100",
+    "nombre_especie": "AJI",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110200",
+    "nombre_especie": "AJOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150200",
+    "nombre_especie": "AJOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113800",
+    "nombre_especie": "ALBAHACA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153800",
+    "nombre_especie": "ALBAHACA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110600",
+    "nombre_especie": "ALCACHOFAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150600",
+    "nombre_especie": "ALCACHOFAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310100",
+    "nombre_especie": "ALMENDRAS C/C",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350100",
+    "nombre_especie": "ALMENDRAS S/C",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110400",
+    "nombre_especie": "APIO",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150400",
+    "nombre_especie": "APIO",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315400",
+    "nombre_especie": "APRIUM",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355400",
+    "nombre_especie": "APRIUM",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314200",
+    "nombre_especie": "ARANDANOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354200",
+    "nombre_especie": "ARANDANOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110700",
+    "nombre_especie": "ARVEJA VERDE",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150700",
+    "nombre_especie": "ARVEJA VERDE",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311700",
+    "nombre_especie": "AVELLANAS C/C",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351700",
+    "nombre_especie": "AVELLANAS S/C",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315600",
+    "nombre_especie": "BABY KIWI",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355600",
+    "nombre_especie": "BABY KIWI",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113900",
+    "nombre_especie": "BERENJENAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153900",
+    "nombre_especie": "BERENJENAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110900",
+    "nombre_especie": "BERROS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150900",
+    "nombre_especie": "BERROS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10110800",
+    "nombre_especie": "BETARRAGA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10150800",
+    "nombre_especie": "BETARRAGA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314100",
+    "nombre_especie": "BREVAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354100",
+    "nombre_especie": "BREVAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114400",
+    "nombre_especie": "BROCOLI",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154400",
+    "nombre_especie": "BROCOLI",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111400",
+    "nombre_especie": "CAMOTE",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151400",
+    "nombre_especie": "CAMOTE",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311500",
+    "nombre_especie": "CAQUIS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351500",
+    "nombre_especie": "CAQUIS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311600",
+    "nombre_especie": "CASTAÑAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351600",
+    "nombre_especie": "CASTAÑAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114700",
+    "nombre_especie": "CEBADA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154700",
+    "nombre_especie": "CEBADA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111000",
+    "nombre_especie": "CEBOLLAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151000",
+    "nombre_especie": "CEBOLLAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310200",
+    "nombre_especie": "CEREZAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350200",
+    "nombre_especie": "CEREZAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114000",
+    "nombre_especie": "CHALOTAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154000",
+    "nombre_especie": "CHALOTAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314900",
+    "nombre_especie": "CHAURA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354900",
+    "nombre_especie": "CHAURA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312500",
+    "nombre_especie": "CHIRIMOYAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352500",
+    "nombre_especie": "CHIRIMOYAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111200",
+    "nombre_especie": "CILANTRO",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151200",
+    "nombre_especie": "CILANTRO",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310300",
+    "nombre_especie": "CIRUELAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350300",
+    "nombre_especie": "CIRUELAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315300",
+    "nombre_especie": "CLEMENTINAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355300",
+    "nombre_especie": "CLEMENTINAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312700",
+    "nombre_especie": "COCOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352700",
+    "nombre_especie": "COCOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111300",
+    "nombre_especie": "COLIFLOR",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151300",
+    "nombre_especie": "COLIFLOR",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310400",
+    "nombre_especie": "DAMASCOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350400",
+    "nombre_especie": "DAMASCOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310500",
+    "nombre_especie": "DURAZNOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350500",
+    "nombre_especie": "DURAZNOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114300",
+    "nombre_especie": "ENDIVIA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154300",
+    "nombre_especie": "ENDIVIA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111600",
+    "nombre_especie": "ESPARRAGOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151600",
+    "nombre_especie": "ESPARRAGOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111700",
+    "nombre_especie": "ESPINACAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151700",
+    "nombre_especie": "ESPINACAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314300",
+    "nombre_especie": "FEIJOAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354300",
+    "nombre_especie": "FEIJOAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312800",
+    "nombre_especie": "FRAMBUESAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352800",
+    "nombre_especie": "FRAMBUESAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112700",
+    "nombre_especie": "FREJOL",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152700",
+    "nombre_especie": "FREJOL",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310600",
+    "nombre_especie": "FRUTILLAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350600",
+    "nombre_especie": "FRUTILLAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315100",
+    "nombre_especie": "GRANADAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355100",
+    "nombre_especie": "GRANADAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314000",
+    "nombre_especie": "GROSELLAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354000",
+    "nombre_especie": "GROSELLAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313900",
+    "nombre_especie": "GUAYABA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353900",
+    "nombre_especie": "GUAYABA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111800",
+    "nombre_especie": "HABAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151800",
+    "nombre_especie": "HABAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10355900",
+    "nombre_especie": "HIERBA DE SAN JUAN",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313500",
+    "nombre_especie": "HIGOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353500",
+    "nombre_especie": "HIGOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10356200",
+    "nombre_especie": "HONEY BERRY O HASKAP",
+    "condicion_especie": "FRESCO"
+  },
+  {
+    "codigo_especie": "10355800",
+    "nombre_especie": "JOJOBA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313000",
+    "nombre_especie": "KIWIS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353000",
+    "nombre_especie": "KIWIS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10111900",
+    "nombre_especie": "LECHUGAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151900",
+    "nombre_especie": "LECHUGAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114800",
+    "nombre_especie": "LENTEJA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154800",
+    "nombre_especie": "LENTEJA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10356000",
+    "nombre_especie": "LIMA",
+    "condicion_especie": "PRIMERIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10356100",
+    "nombre_especie": "LIMA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310700",
+    "nombre_especie": "LIMONES",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350700",
+    "nombre_especie": "LIMONES",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314500",
+    "nombre_especie": "LONGBERRIES",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354500",
+    "nombre_especie": "LONGBERRIES",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313800",
+    "nombre_especie": "LUCUMAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353800",
+    "nombre_especie": "LUCUMAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10316000",
+    "nombre_especie": "LUPINO",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10111500",
+    "nombre_especie": "MAIZ",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10151500",
+    "nombre_especie": "MAIZ",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312200",
+    "nombre_especie": "MANDARINAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352200",
+    "nombre_especie": "MANDARINAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313100",
+    "nombre_especie": "MANGOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353100",
+    "nombre_especie": "MANGOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310800",
+    "nombre_especie": "MANZANAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350800",
+    "nombre_especie": "MANZANAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314700",
+    "nombre_especie": "MARACUYA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354700",
+    "nombre_especie": "MARACUYA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112000",
+    "nombre_especie": "MELONES",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152000",
+    "nombre_especie": "MELONES",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311400",
+    "nombre_especie": "MENBRILLOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351400",
+    "nombre_especie": "MENBRILLOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312900",
+    "nombre_especie": "MORAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352900",
+    "nombre_especie": "MORAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313600",
+    "nombre_especie": "MORAS HIBRIDAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353600",
+    "nombre_especie": "MORAS HIBRIDAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314600",
+    "nombre_especie": "MURTILLA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354600",
+    "nombre_especie": "MURTILLA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112100",
+    "nombre_especie": "NABOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152100",
+    "nombre_especie": "NABOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312400",
+    "nombre_especie": "NARANJAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352400",
+    "nombre_especie": "NARANJAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10310900",
+    "nombre_especie": "NECTARINES",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10350900",
+    "nombre_especie": "NECTARINES",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313700",
+    "nombre_especie": "NISPEROS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353700",
+    "nombre_especie": "NISPEROS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311000",
+    "nombre_especie": "NUECES C/C",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351000",
+    "nombre_especie": "NUECES S/C",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112200",
+    "nombre_especie": "OREGANO",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152200",
+    "nombre_especie": "OREGANO",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312100",
+    "nombre_especie": "PALTAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352100",
+    "nombre_especie": "PALTAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112300",
+    "nombre_especie": "PAPAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152300",
+    "nombre_especie": "PAPAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313400",
+    "nombre_especie": "PAPAYAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353400",
+    "nombre_especie": "PAPAYAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113400",
+    "nombre_especie": "PEPINILLOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153400",
+    "nombre_especie": "PEPINILLOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113300",
+    "nombre_especie": "PEPINOS ENSALADA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153300",
+    "nombre_especie": "PEPINOS ENSALADA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311800",
+    "nombre_especie": "PEPINOS FRUTA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351800",
+    "nombre_especie": "PEPINOS FRUTA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315000",
+    "nombre_especie": "PERAS ASIATICAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355000",
+    "nombre_especie": "PERAS ASIATICAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311100",
+    "nombre_especie": "PERAS EUROPEAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351100",
+    "nombre_especie": "PERAS EUROPEAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112400",
+    "nombre_especie": "PEREJIL",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152400",
+    "nombre_especie": "PEREJIL",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114500",
+    "nombre_especie": "PHYSALIS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154500",
+    "nombre_especie": "PHYSALIS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112600",
+    "nombre_especie": "PIMENTON",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152600",
+    "nombre_especie": "PIMENTON",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112500",
+    "nombre_especie": "PIMIENTOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152500",
+    "nombre_especie": "PIMIENTOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313200",
+    "nombre_especie": "PIÑAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353200",
+    "nombre_especie": "PIÑAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312000",
+    "nombre_especie": "PISTACHOS C/C",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352000",
+    "nombre_especie": "PISTACHOS S/C",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312600",
+    "nombre_especie": "PLATANOS/BANANOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352600",
+    "nombre_especie": "PLATANOS/BANANOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315200",
+    "nombre_especie": "PLUMCOT",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355200",
+    "nombre_especie": "PLUMCOT",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315500",
+    "nombre_especie": "PLUOT",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355500",
+    "nombre_especie": "PLUOT",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10312300",
+    "nombre_especie": "POMELOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10352300",
+    "nombre_especie": "POMELOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113700",
+    "nombre_especie": "PUERROS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153700",
+    "nombre_especie": "PUERROS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114100",
+    "nombre_especie": "QUIHUANOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154100",
+    "nombre_especie": "QUIHUANOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10315700",
+    "nombre_especie": "QUINOA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10355700",
+    "nombre_especie": "QUINOA",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112900",
+    "nombre_especie": "RABANITOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152900",
+    "nombre_especie": "RABANITOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10114200",
+    "nombre_especie": "RADICCHIOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10154200",
+    "nombre_especie": "RADICCHIOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10112800",
+    "nombre_especie": "REPOLLOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10152800",
+    "nombre_especie": "REPOLLOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113600",
+    "nombre_especie": "SANDIAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153600",
+    "nombre_especie": "SANDIAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314400",
+    "nombre_especie": "TAMARILOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354400",
+    "nombre_especie": "TAMARILOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10314800",
+    "nombre_especie": "TANGELOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10354800",
+    "nombre_especie": "TANGELOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113000",
+    "nombre_especie": "TOMATES",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153000",
+    "nombre_especie": "TOMATES",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311900",
+    "nombre_especie": "TUNAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351900",
+    "nombre_especie": "TUNAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10311200",
+    "nombre_especie": "UVAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10351200",
+    "nombre_especie": "UVAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113100",
+    "nombre_especie": "ZANAHORIAS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153100",
+    "nombre_especie": "ZANAHORIAS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10113200",
+    "nombre_especie": "ZAPALLOS",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10153200",
+    "nombre_especie": "ZAPALLOS",
+    "condicion_especie": "PROCESADO"
+  },
+  {
+    "codigo_especie": "10313300",
+    "nombre_especie": "ZARZAPARRILLA",
+    "condicion_especie": "PRIMARIO O FRESCO"
+  },
+  {
+    "codigo_especie": "10353300",
+    "nombre_especie": "ZARZAPARRILLA",
+    "condicion_especie": "PROCESADO"
+  }
+]

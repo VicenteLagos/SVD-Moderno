@@ -1,0 +1,898 @@
+[
+  {
+    "cod_pais": "339",
+    "nombre_pais": "ABU DHABI"
+  },
+  {
+    "cod_pais": "308",
+    "nombre_pais": "AFGANISTAN"
+  },
+  {
+    "cod_pais": "517",
+    "nombre_pais": "ALBANIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ALEMANIA"
+  },
+  {
+    "cod_pais": "132",
+    "nombre_pais": "ALTO VOLTA"
+  },
+  {
+    "cod_pais": "524",
+    "nombre_pais": "ANDORRA"
+  },
+  {
+    "cod_pais": "140",
+    "nombre_pais": "ANGOLA"
+  },
+  {
+    "cod_pais": "244",
+    "nombre_pais": "ANTILLAS FRANCESAS"
+  },
+  {
+    "cod_pais": "241",
+    "nombre_pais": "ANTILLAS HOLANDESAS"
+  },
+  {
+    "cod_pais": "302",
+    "nombre_pais": "ARABIA SAUDITA"
+  },
+  {
+    "cod_pais": "127",
+    "nombre_pais": "ARGELIA"
+  },
+  {
+    "cod_pais": "224",
+    "nombre_pais": "ARGENTINA"
+  },
+  {
+    "cod_pais": "353",
+    "nombre_pais": "ARMENIA"
+  },
+  {
+    "cod_pais": "242",
+    "nombre_pais": "ARUBA"
+  },
+  {
+    "cod_pais": "406",
+    "nombre_pais": "AUSTRALIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "AUSTRIA"
+  },
+  {
+    "cod_pais": "349",
+    "nombre_pais": "AZERBAIJAN"
+  },
+  {
+    "cod_pais": "207",
+    "nombre_pais": "BAHAMAS"
+  },
+  {
+    "cod_pais": "313",
+    "nombre_pais": "BAHREIN"
+  },
+  {
+    "cod_pais": "321",
+    "nombre_pais": "BANGLADESH"
+  },
+  {
+    "cod_pais": "204",
+    "nombre_pais": "BARBADOS"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "BELGICA"
+  },
+  {
+    "cod_pais": "232",
+    "nombre_pais": "BELICE"
+  },
+  {
+    "cod_pais": "150",
+    "nombre_pais": "BENIN"
+  },
+  {
+    "cod_pais": "234",
+    "nombre_pais": "BERMUDAS"
+  },
+  {
+    "cod_pais": "534",
+    "nombre_pais": "BIELORRUSIA"
+  },
+  {
+    "cod_pais": "326",
+    "nombre_pais": "BIRMANIA"
+  },
+  {
+    "cod_pais": "221",
+    "nombre_pais": "BOLIVIA"
+  },
+  {
+    "cod_pais": "535",
+    "nombre_pais": "BOSNIA HERZEGOVINA"
+  },
+  {
+    "cod_pais": "113",
+    "nombre_pais": "BOTSWANA"
+  },
+  {
+    "cod_pais": "220",
+    "nombre_pais": "BRASIL"
+  },
+  {
+    "cod_pais": "344",
+    "nombre_pais": "BRUNEI"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "BULGARIA"
+  },
+  {
+    "cod_pais": "152",
+    "nombre_pais": "BURKINA FASO"
+  },
+  {
+    "cod_pais": "141",
+    "nombre_pais": "BURUNDI"
+  },
+  {
+    "cod_pais": "318",
+    "nombre_pais": "BUTAN"
+  },
+  {
+    "cod_pais": "129",
+    "nombre_pais": "CABO VERDE"
+  },
+  {
+    "cod_pais": "315",
+    "nombre_pais": "CAMBOYA"
+  },
+  {
+    "cod_pais": "149",
+    "nombre_pais": "CAMERUN"
+  },
+  {
+    "cod_pais": "226",
+    "nombre_pais": "CANADA"
+  },
+  {
+    "cod_pais": "314",
+    "nombre_pais": "CEYLANISRILANKA"
+  },
+  {
+    "cod_pais": "130",
+    "nombre_pais": "CHAD"
+  },
+  {
+    "cod_pais": "235",
+    "nombre_pais": "CHILE"
+  },
+  {
+    "cod_pais": "336",
+    "nombre_pais": "CHINA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "CHIPRE"
+  },
+  {
+    "cod_pais": "202",
+    "nombre_pais": "COLOMBIA"
+  },
+  {
+    "cod_pais": "144",
+    "nombre_pais": "CONGO"
+  },
+  {
+    "cod_pais": "334",
+    "nombre_pais": "COREA DEL NORTE"
+  },
+  {
+    "cod_pais": "333",
+    "nombre_pais": "COREA DEL SUR"
+  },
+  {
+    "cod_pais": "107",
+    "nombre_pais": "COSTA MARFIL"
+  },
+  {
+    "cod_pais": "211",
+    "nombre_pais": "COSTA RICA"
+  },
+  {
+    "cod_pais": "533",
+    "nombre_pais": "CROACIA"
+  },
+  {
+    "cod_pais": "209",
+    "nombre_pais": "CUBA"
+  },
+  {
+    "cod_pais": "233",
+    "nombre_pais": "CURAZAO"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "DINAMARCA"
+  },
+  {
+    "cod_pais": "218",
+    "nombre_pais": "ECUADOR"
+  },
+  {
+    "cod_pais": "124",
+    "nombre_pais": "EGIPTO"
+  },
+  {
+    "cod_pais": "347",
+    "nombre_pais": "EMIRATOS ARABES"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ESCOCIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ESLOVAQUIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ESLOVENIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ESPAÑA"
+  },
+  {
+    "cod_pais": "551",
+    "nombre_pais": "ESTADOS UNIDOS"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ESTONIA"
+  },
+  {
+    "cod_pais": "139",
+    "nombre_pais": "ETIOPIA"
+  },
+  {
+    "cod_pais": "401",
+    "nombre_pais": "FIJI"
+  },
+  {
+    "cod_pais": "335",
+    "nombre_pais": "FILIPINAS"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "FINLANDIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "FRANCIA"
+  },
+  {
+    "cod_pais": "145",
+    "nombre_pais": "GABON"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "GALES"
+  },
+  {
+    "cod_pais": "102",
+    "nombre_pais": "GAMBIA"
+  },
+  {
+    "cod_pais": "350",
+    "nombre_pais": "GEORGIA"
+  },
+  {
+    "cod_pais": "108",
+    "nombre_pais": "GHANA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "GRECIA"
+  },
+  {
+    "cod_pais": "243",
+    "nombre_pais": "GUADALUPE"
+  },
+  {
+    "cod_pais": "215",
+    "nombre_pais": "GUATEMALA"
+  },
+  {
+    "cod_pais": "549",
+    "nombre_pais": "GUAYANA FRANCESA"
+  },
+  {
+    "cod_pais": "104",
+    "nombre_pais": "GUINEA"
+  },
+  {
+    "cod_pais": "147",
+    "nombre_pais": "GUINEA ECUATORIAL"
+  },
+  {
+    "cod_pais": "103",
+    "nombre_pais": "GUINEA-BISSAU"
+  },
+  {
+    "cod_pais": "217",
+    "nombre_pais": "GUYANA"
+  },
+  {
+    "cod_pais": "208",
+    "nombre_pais": "HAITI"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "HOLANDA"
+  },
+  {
+    "cod_pais": "214",
+    "nombre_pais": "HONDURAS"
+  },
+  {
+    "cod_pais": "345",
+    "nombre_pais": "HONG KONG"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "HUNGRIA"
+  },
+  {
+    "cod_pais": "317",
+    "nombre_pais": "INDIA"
+  },
+  {
+    "cod_pais": "328",
+    "nombre_pais": "INDONESIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "INGLATERRA"
+  },
+  {
+    "cod_pais": "307",
+    "nombre_pais": "IRAK"
+  },
+  {
+    "cod_pais": "309",
+    "nombre_pais": "IRAN"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "IRLANDA"
+  },
+  {
+    "cod_pais": "515",
+    "nombre_pais": "ISLANDIA"
+  },
+  {
+    "cod_pais": "548",
+    "nombre_pais": "ISLAS BALEARES"
+  },
+  {
+    "cod_pais": "227",
+    "nombre_pais": "ISLAS CAIMAN"
+  },
+  {
+    "cod_pais": "118",
+    "nombre_pais": "ISLAS COMORAS"
+  },
+  {
+    "cod_pais": "411",
+    "nombre_pais": "ISLAS COOK"
+  },
+  {
+    "cod_pais": "240",
+    "nombre_pais": "ISLAS FALKLAND"
+  },
+  {
+    "cod_pais": "530",
+    "nombre_pais": "ISLAS FAROE"
+  },
+  {
+    "cod_pais": "407",
+    "nombre_pais": "ISLAS MARSHALL"
+  },
+  {
+    "cod_pais": "408",
+    "nombre_pais": "ISLAS SALOMON"
+  },
+  {
+    "cod_pais": "228",
+    "nombre_pais": "ISLAS VIRGENES AMERICANAS"
+  },
+  {
+    "cod_pais": "229",
+    "nombre_pais": "ISLAS VIRGENES BRITANICAS"
+  },
+  {
+    "cod_pais": "306",
+    "nombre_pais": "ISRAEL"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "ITALIA"
+  },
+  {
+    "cod_pais": "205",
+    "nombre_pais": "JAMAICA"
+  },
+  {
+    "cod_pais": "331",
+    "nombre_pais": "JAPON"
+  },
+  {
+    "cod_pais": "301",
+    "nombre_pais": "JORDANIA"
+  },
+  {
+    "cod_pais": "354",
+    "nombre_pais": "KAZAJSTAN"
+  },
+  {
+    "cod_pais": "137",
+    "nombre_pais": "KENYA"
+  },
+  {
+    "cod_pais": "342",
+    "nombre_pais": "KIRGUIZISTAN"
+  },
+  {
+    "cod_pais": "409",
+    "nombre_pais": "KIRIBATI"
+  },
+  {
+    "cod_pais": "303",
+    "nombre_pais": "KUWAIT"
+  },
+  {
+    "cod_pais": "316",
+    "nombre_pais": "LAOS"
+  },
+  {
+    "cod_pais": "348",
+    "nombre_pais": "LEJANO ORIENTE"
+  },
+  {
+    "cod_pais": "114",
+    "nombre_pais": "LESOTHO"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "LETONIA"
+  },
+  {
+    "cod_pais": "311",
+    "nombre_pais": "LIBANO"
+  },
+  {
+    "cod_pais": "106",
+    "nombre_pais": "LIBERIA"
+  },
+  {
+    "cod_pais": "125",
+    "nombre_pais": "LIBIA"
+  },
+  {
+    "cod_pais": "531",
+    "nombre_pais": "LIECHTENSTEIN"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "LITUANIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "LUXEMBURGO"
+  },
+  {
+    "cod_pais": "346",
+    "nombre_pais": "MACAO"
+  },
+  {
+    "cod_pais": "543",
+    "nombre_pais": "MACEDONIA"
+  },
+  {
+    "cod_pais": "120",
+    "nombre_pais": "MADAGASCAR"
+  },
+  {
+    "cod_pais": "329",
+    "nombre_pais": "MALASIA"
+  },
+  {
+    "cod_pais": "115",
+    "nombre_pais": "MALAWI"
+  },
+  {
+    "cod_pais": "323",
+    "nombre_pais": "MALDIVAS"
+  },
+  {
+    "cod_pais": "133",
+    "nombre_pais": "MALI"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "MALTA"
+  },
+  {
+    "cod_pais": "128",
+    "nombre_pais": "MARRUECOS"
+  },
+  {
+    "cod_pais": "230",
+    "nombre_pais": "MARTINICA"
+  },
+  {
+    "cod_pais": "119",
+    "nombre_pais": "MAURICIO"
+  },
+  {
+    "cod_pais": "134",
+    "nombre_pais": "MAURITANIA"
+  },
+  {
+    "cod_pais": "110",
+    "nombre_pais": "MAYOTTE"
+  },
+  {
+    "cod_pais": "300",
+    "nombre_pais": "MEDIO ORIENTE"
+  },
+  {
+    "cod_pais": "216",
+    "nombre_pais": "MEXICO"
+  },
+  {
+    "cod_pais": "541",
+    "nombre_pais": "MOLDOVA"
+  },
+  {
+    "cod_pais": "546",
+    "nombre_pais": "MONACO"
+  },
+  {
+    "cod_pais": "337",
+    "nombre_pais": "MONGOLIA"
+  },
+  {
+    "cod_pais": "121",
+    "nombre_pais": "MOZAMBIQUE"
+  },
+  {
+    "cod_pais": "701",
+    "nombre_pais": "MYANMAR"
+  },
+  {
+    "cod_pais": "153",
+    "nombre_pais": "NAMIBIA"
+  },
+  {
+    "cod_pais": "402",
+    "nombre_pais": "NAURU"
+  },
+  {
+    "cod_pais": "320",
+    "nombre_pais": "NEPAL"
+  },
+  {
+    "cod_pais": "212",
+    "nombre_pais": "NICARAGUA"
+  },
+  {
+    "cod_pais": "131",
+    "nombre_pais": "NIGER"
+  },
+  {
+    "cod_pais": "111",
+    "nombre_pais": "NIGERIA"
+  },
+  {
+    "cod_pais": "414",
+    "nombre_pais": "NIQUE Y TOKELAU"
+  },
+  {
+    "cod_pais": "512",
+    "nombre_pais": "NORUEGA"
+  },
+  {
+    "cod_pais": "413",
+    "nombre_pais": "NUEVA CALEDONIA"
+  },
+  {
+    "cod_pais": "405",
+    "nombre_pais": "NUEVA ZELANDIA"
+  },
+  {
+    "cod_pais": "304",
+    "nombre_pais": "OMAN"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "PAISES BAJOS"
+  },
+  {
+    "cod_pais": "324",
+    "nombre_pais": "PAKISTAN"
+  },
+  {
+    "cod_pais": "410",
+    "nombre_pais": "PALAU"
+  },
+  {
+    "cod_pais": "210",
+    "nombre_pais": "PANAMA"
+  },
+  {
+    "cod_pais": "412",
+    "nombre_pais": "PAPUA/NUEVA GUINEA"
+  },
+  {
+    "cod_pais": "222",
+    "nombre_pais": "PARAGUAY"
+  },
+  {
+    "cod_pais": "219",
+    "nombre_pais": "PERU"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "POLONIA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "PORTUGAL"
+  },
+  {
+    "cod_pais": "231",
+    "nombre_pais": "PUERTO RICO"
+  },
+  {
+    "cod_pais": "312",
+    "nombre_pais": "QATAR"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "REINO UNIDO"
+  },
+  {
+    "cod_pais": "148",
+    "nombre_pais": "REP. CENTROAFRICANA"
+  },
+  {
+    "cod_pais": "151",
+    "nombre_pais": "REP. DE DJIBOUTI"
+  },
+  {
+    "cod_pais": "206",
+    "nombre_pais": "REP. DOMINICANA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "REPUBLICA CHECA"
+  },
+  {
+    "cod_pais": "154",
+    "nombre_pais": "REUNION"
+  },
+  {
+    "cod_pais": "142",
+    "nombre_pais": "RUANDA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "RUMANIA"
+  },
+  {
+    "cod_pais": "520",
+    "nombre_pais": "RUSIA"
+  },
+  {
+    "cod_pais": "213",
+    "nombre_pais": "SALVADOR"
+  },
+  {
+    "cod_pais": "404",
+    "nombre_pais": "SAMOA"
+  },
+  {
+    "cod_pais": "238",
+    "nombre_pais": "SAN CRISTOBAL Y NIEVES"
+  },
+  {
+    "cod_pais": "236",
+    "nombre_pais": "SAN VICENTE Y GRANADINAS"
+  },
+  {
+    "cod_pais": "237",
+    "nombre_pais": "SANTA LUCIA"
+  },
+  {
+    "cod_pais": "547",
+    "nombre_pais": "SANTA SEDE"
+  },
+  {
+    "cod_pais": "146",
+    "nombre_pais": "SAO TOME Y PRINCIPE"
+  },
+  {
+    "cod_pais": "101",
+    "nombre_pais": "SENEGAL"
+  },
+  {
+    "cod_pais": "525",
+    "nombre_pais": "SERBIA"
+  },
+  {
+    "cod_pais": "143",
+    "nombre_pais": "SEYCHELLES"
+  },
+  {
+    "cod_pais": "341",
+    "nombre_pais": "SHARJAH"
+  },
+  {
+    "cod_pais": "105",
+    "nombre_pais": "SIERRA LEONA"
+  },
+  {
+    "cod_pais": "338",
+    "nombre_pais": "SIKKIM"
+  },
+  {
+    "cod_pais": "332",
+    "nombre_pais": "SINGAPUR"
+  },
+  {
+    "cod_pais": "310",
+    "nombre_pais": "SIRIA"
+  },
+  {
+    "cod_pais": "138",
+    "nombre_pais": "SOMALIA"
+  },
+  {
+    "cod_pais": "550",
+    "nombre_pais": "SRI LANKA"
+  },
+  {
+    "cod_pais": "112",
+    "nombre_pais": "SUDAFRICA"
+  },
+  {
+    "cod_pais": "123",
+    "nombre_pais": "SUDAN"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "SUECIA"
+  },
+  {
+    "cod_pais": "507",
+    "nombre_pais": "SUIZA"
+  },
+  {
+    "cod_pais": "239",
+    "nombre_pais": "SURINAM"
+  },
+  {
+    "cod_pais": "122",
+    "nombre_pais": "SWAZILANDIA"
+  },
+  {
+    "cod_pais": "416",
+    "nombre_pais": "TAHITI"
+  },
+  {
+    "cod_pais": "351",
+    "nombre_pais": "TAILANDIA"
+  },
+  {
+    "cod_pais": "330",
+    "nombre_pais": "TAIWAN/FORMOSA"
+  },
+  {
+    "cod_pais": "135",
+    "nombre_pais": "TANZANIA"
+  },
+  {
+    "cod_pais": "343",
+    "nombre_pais": "TAYIKISTAN"
+  },
+  {
+    "cod_pais": "319",
+    "nombre_pais": "THAILANDIA"
+  },
+  {
+    "cod_pais": "109",
+    "nombre_pais": "TOGO"
+  },
+  {
+    "cod_pais": "403",
+    "nombre_pais": "TONGA"
+  },
+  {
+    "cod_pais": "203",
+    "nombre_pais": "TRINIDAD Y TOBAGO"
+  },
+  {
+    "cod_pais": "126",
+    "nombre_pais": "TUNEZ"
+  },
+  {
+    "cod_pais": "352",
+    "nombre_pais": "TURKMENISTAN"
+  },
+  {
+    "cod_pais": "521",
+    "nombre_pais": "TURQUIA"
+  },
+  {
+    "cod_pais": "415",
+    "nombre_pais": "TUVALU"
+  },
+  {
+    "cod_pais": "542",
+    "nombre_pais": "UCRANIA"
+  },
+  {
+    "cod_pais": "136",
+    "nombre_pais": "UGANDA"
+  },
+  {
+    "cod_pais": "700",
+    "nombre_pais": "UNION EUROPEA"
+  },
+  {
+    "cod_pais": "223",
+    "nombre_pais": "URUGUAY"
+  },
+  {
+    "cod_pais": "225",
+    "nombre_pais": "USA"
+  },
+  {
+    "cod_pais": "327",
+    "nombre_pais": "UZBEKISTAN"
+  },
+  {
+    "cod_pais": "417",
+    "nombre_pais": "VANUATU"
+  },
+  {
+    "cod_pais": "523",
+    "nombre_pais": "VATICANO"
+  },
+  {
+    "cod_pais": "201",
+    "nombre_pais": "VENEZUELA"
+  },
+  {
+    "cod_pais": "325",
+    "nombre_pais": "VIETNAM"
+  },
+  {
+    "cod_pais": "322",
+    "nombre_pais": "YEMEN"
+  },
+  {
+    "cod_pais": "117",
+    "nombre_pais": "ZAMBIA"
+  },
+  {
+    "cod_pais": "116",
+    "nombre_pais": "ZIMBABWE"
+  }
+]

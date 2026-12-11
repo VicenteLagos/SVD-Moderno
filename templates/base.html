@@ -279,7 +279,16 @@
                         '<th style="width: 35px;" class="text-center">C</th><th style="width: 35px;" class="text-center">M</th><th style="width: 35px;" class="text-center">F</th><th style="width: 35px;" class="text-center">S</th></tr></thead><tbody>';
                 rows.forEach(function (r) {
                     var available = r.kind === 'pair';
-                    var cls = r.kind !== 'pair' ? 'table-warning' : (r.n_flags > 0 ? 'table-danger' : '');
+                    // Calcular clase: error rojo (table-danger) solo para flags C, M, F
+                    // Warning amarillo (table-warning) para flag S o para sin par
+                    var criticalFlags = r.n_flags > 0;
+                    var isWarning = r.kind !== 'pair' || r.flag_m_sec;
+                    var cls = '';
+                    if (criticalFlags) {
+                        cls = 'table-danger';
+                    } else if (isWarning) {
+                        cls = 'table-warning';
+                    }
                     var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
                     h += '<tr class="' + cls + '">';
                     h += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
@@ -366,7 +375,12 @@
             plantCodes.forEach(function (code) {
                 var p = plants[code];
                 var fc = p.file_count || {};
-                var hasContent = (p.rows || []).length || (p.rep_rows || []).length || (p.int_rows || []).length;
+                var hasRows = (p.rows || []).length > 0;
+                var hasRepRows = (p.rep_rows || []).length > 0;
+                var hasIntRows = (p.int_rows || []).length > 0;
+                var hasDetRows = (p.det_rows || []).length > 0;
+                var hasContent = hasRows || hasRepRows || hasIntRows;
+                var okStatus = p.ok_status !== undefined ? p.ok_status : true;
 
                 html += '<div class="border rounded p-3 mb-3">';
                 html += '<div class="d-flex align-items-center mb-1 flex-wrap">' +
@@ -377,16 +391,46 @@
                     '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>' +
                     '<span class="badge text-bg-warning ms-1">' + (fc.det || 0) + ' DET</span>' +
                     '</div>';
+                
+                // Mensaje de éxito para planta con ok_status (sin errores críticos ni unpaired)
+                // Incluye warnings (flag S) como OK
+                // Solo mostrar si tiene DES/INS o REP/INT (no para "Sin archivos cargados")
+                if (okStatus && hasContent) {
+                    var hasDesIns = hasRows;
+                    var message = hasDesIns 
+                        ? 'Planta contiene todas sus inspecciones y despachos correctos'
+                        : 'Planta sin errores críticos';
+                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>' + message + '</div>';
+                }
+                
                 if (!hasContent) {
                     html += '<div class="text-muted small">Sin archivos cargados.</div>';
                 } else {
                     html += desInsTable(p.rows);
                     html += repTable(p.rep_rows);
                     html += intTable(p.int_rows);
-                    if (p.det_rows && p.det_rows.length > 0) {
+                    if (hasDetRows) {
                         html += detTable(p.det_rows);
                     }
                 }
+                
+                // Resumen de repaletizaciones por planta
+                var repSummary = p.rep_summary;
+                if (repSummary && (repSummary.added.cajas > 0 || repSummary.modified.cajas > 0 || repSummary.deleted.cajas > 0)) {
+                    html += '<div class="mt-2 p-2 bg-light rounded small">';
+                    html += '<strong>Resumen repaletizaciones:</strong><br>';
+                    if (repSummary.added.cajas > 0) {
+                        html += '<span class="text-success"><i class="bi bi-plus-circle me-1"></i>Agregadas: ' + repSummary.added.cajas + ' cajas</span><br>';
+                    }
+                    if (repSummary.modified.cajas > 0) {
+                        html += '<span class="text-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>Modificadas: ' + repSummary.modified.cajas + ' cajas</span><br>';
+                    }
+                    if (repSummary.deleted.cajas > 0) {
+                        html += '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Borradas: ' + repSummary.deleted.cajas + ' cajas</span><br>';
+                    }
+                    html += '</div>';
+                }
+                
                 html += '</div>';
             });
 

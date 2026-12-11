@@ -266,6 +266,14 @@ def build_report_pdf_by_plant(verify_result, out_path):
         if rep_rows:
             story.append(Paragraph('Repaletizaciones (.REP)', sec_head_style))
             story.append(_rep_table(rep_rows, folio_style, cell_style, head_style))
+            story.append(Spacer(1, 1 * mm))
+            # Agregar resumen de repaletizaciones
+            rep_summary = plant.get('rep_summary')
+            if rep_summary:
+                summary_tbl = _rep_summary_section(rep_summary, cell_style)
+                if summary_tbl:
+                    story.append(Paragraph('Resumen de Cajas por Operación:', sec_head_style))
+                    story.append(summary_tbl)
             story.append(Spacer(1, 2 * mm))
 
         # Subsección: Despachos interplanta
@@ -467,4 +475,43 @@ def _int_table(int_rows, folio_style, cell_style, head_style):
         ('RIGHTPADDING', (0, 0), (-1, -1), 2),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
     ]))
+    return tbl
+
+
+def _rep_summary_section(rep_summary, cell_style):
+    """Sección de resumen de repaletizaciones con conteo de cajas por operación."""
+    if not rep_summary:
+        return None
+    
+    added = rep_summary.get('added', {}).get('cajas', 0)
+    modified = rep_summary.get('modified', {}).get('cajas', 0)
+    deleted = rep_summary.get('deleted', {}).get('cajas', 0)
+    
+    if added == 0 and modified == 0 and deleted == 0:
+        return None
+    
+    from reportlab.platypus import Table, TableStyle
+    from reportlab.lib.units import mm
+    
+    summary_data = [
+        ['Operación', 'Cajas', 'Color'],
+    ]
+    
+    if added > 0:
+        summary_data.append(['Agregadas', str(added), 'Verde (A)'])
+    if modified > 0:
+        summary_data.append(['Modificadas', str(modified), 'Amarillo (M)'])
+    if deleted > 0:
+        summary_data.append(['Borradas (E)', str(deleted), 'Rojo (E)'])
+    
+    tbl = Table(summary_data, colWidths=[40 * mm, 20 * mm, 40 * mm])
+    tbl.setStyle(TableStyle([
+        ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#DDE3F0')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+    ]))
+    
     return tbl
