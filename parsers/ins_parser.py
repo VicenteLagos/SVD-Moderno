@@ -57,6 +57,16 @@ class INSFile:
         # Ej: 0069 -> 69 (pero para display necesitamos 069)
         return self.codigo_planta[1:] if len(self.codigo_planta) >= 3 else self.codigo_planta
     
+    @property
+    def tiene_mercado_secundario(self) -> bool:
+        """Returns True if mercado_pais_2 is not '000' (secondary market present)."""
+        return self.mercado_pais_2 != '000'
+    
+    @property
+    def mercado_sec(self) -> str:
+        """Returns the secondary market code, or empty string if not present."""
+        return self.mercado_pais_2 if self.tiene_mercado_secundario else ''
+    
     def to_dict(self):
         planta_display = get_planta_name(self.planta)
         especie_display = get_especie_name(self.especie) if self.especie else ''

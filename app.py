@@ -20,8 +20,10 @@ from parsers.des_parser import parse_des_file, des_to_dataframe
 from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
+from parsers.det_parser import parse_det_file, det_to_dataframe, extract_det_planta_code
 from parsers.mdb_parser import MDBParser, get_database_summary
 from parsers.planta_helper import extract_planta_code, planta_dirname
+from parsers.flat_io import detect_content_type, read_flat_file
 import verify_pairs
 try:
     import report_pdf
@@ -44,7 +46,7 @@ META_DIR = DATA_DIR / '.meta'  # Directorio para almacenar metadatos
 DATA_DIR.mkdir(exist_ok=True)
 IMPORT_DIR.mkdir(exist_ok=True)
 META_DIR.mkdir(exist_ok=True)
-for folder in ['des', 'rep', 'ins', 'int']:
+for folder in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
     (DATA_DIR / folder).mkdir(exist_ok=True)
 STATIC_DIR.mkdir(exist_ok=True)
 
@@ -65,20 +67,46 @@ def _resolve_file_path(file_type, filename):
     return None
 
 
+def _planta_code_for(ext, name, path=None):
+    """Devuelve el código de planta (3 dígitos) para archivar un archivo plano.
+
+    - det: se lee del HEADER del archivo (campo de 4 dígitos cero-a-padding),
+      NO del nombre: los nombres de DET no siguen PPPSSSSS y archivar por
+      nombre lo manda a la planta equivocada.
+    - txt: se detecta el contenido; si es DET usa el header, si no el nombre.
+    - resto: se usa el nombre del archivo.
+
+    Requiere `path` (archivo en disco) para det/txt; si no, cae al nombre.
+    """
+    if ext == 'det' and path is not None:
+        try:
+            return extract_det_planta_code(str(path))
+        except Exception:
+            return extract_planta_code(name)
+    if ext == 'txt' and path is not None:
+        try:
+            ctype = detect_content_type(read_flat_file(str(path)), name)
+            if ctype == 'det':
+                return extract_det_planta_code(str(path))
+        except Exception:
+            pass
+    return extract_planta_code(name)
+
+
 def migrate_to_plant_structure():
     """Migra archivos planos de data/{ext}/ a data/planta_{code}/{ext}/.
 
     Devuelve la cantidad de archivos movidos.
     """
     moved = 0
-    for ext in ['des', 'rep', 'ins', 'int']:
+    for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
         ext_dir = DATA_DIR / ext
         if not ext_dir.exists():
             continue
         for f in sorted(ext_dir.iterdir()):
             if not f.is_file():
                 continue
-            planta_code = extract_planta_code(f.name)
+            planta_code = _planta_code_for(ext, f.name, str(f))
             dest_dir = DATA_DIR / planta_dirname(planta_code) / ext
             dest_dir.mkdir(parents=True, exist_ok=True)
             dest = dest_dir / f.name
@@ -96,7 +124,7 @@ def list_plant_dirs():
             continue
         code = pd.name.replace('planta_', '')
         exts = set()
-        for ext in ['des', 'rep', 'ins', 'int']:
+        for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             if (pd / ext).is_dir():
                 exts.add(ext)
         if exts:
@@ -129,13 +157,13 @@ def update_file_meta(filepath, status=None):
 
 def list_files_with_meta():
     """Lista los archivos con sus estados, organizados por planta y tipo."""
-    files = {'des': [], 'rep': [], 'ins': [], 'int': []}
+    files = {'des': [], 'rep': [], 'ins': [], 'int': [], 'det': [], 'txt': []}
     # Estructura nueva: data/planta_{code}/{ext}/
     for plant_dir in sorted(DATA_DIR.glob('planta_*')):
         if not plant_dir.is_dir():
             continue
         planta_code = plant_dir.name.replace('planta_', '')
-        for ext in ['des', 'rep', 'ins', 'int']:
+        for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             ext_dir = plant_dir / ext
             if not ext_dir.is_dir():
                 continue
@@ -152,7 +180,7 @@ def list_files_with_meta():
                         'last_opened': meta.get('last_opened')
                     })
     # Fallback: estructura plana legacy (data/{ext}/)
-    for ext in ['des', 'rep', 'ins', 'int']:
+    for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
         old_dir = DATA_DIR / ext
         if not old_dir.exists():
             continue
@@ -317,6 +345,56 @@ def read_int_file(filename):
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/api/det/<path:filename>')
+def read_det_file(filename):
+    """Lee un archivo DET (Anulaciones)"""
+    filename = filename.replace('\\', '/')
+    filepath = BASE_DIR / filename
+    
+    if not filepath.exists():
+        return jsonify({'error': 'Archivo no encontrado'}), 404
+    
+    try:
+        det = parse_det_file(str(filepath))
+        # Marcar como visto
+        meta = update_file_meta(filepath, 'visto')
+        data = det_to_dataframe(det).to_dict(orient='records') if hasattr(det, 'folio_set') else []
+        return jsonify({
+            'filename': filename,
+            'data': data,
+            'folios': list(det.folio_set) if hasattr(det, 'folio_set') else [],
+            'correlativo': det.correlativo if hasattr(det, 'correlativo') else '',
+            'planta': det.planta if hasattr(det, 'planta') else '',
+            'status': meta.get('status', 'visto')
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/txt/<path:filename>')
+def read_txt_file(filename):
+    """Lee un archivo TXT (puede contener datos de cualquier tipo)"""
+    filename = filename.replace('\\', '/')
+    filepath = BASE_DIR / filename
+    
+    if not filepath.exists():
+        return jsonify({'error': 'Archivo no encontrado'}), 404
+    
+    try:
+        # Intentar leer como texto plano
+        with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+            content = f.read(10000)  # Limitar contenido para respuesta
+        # Marcar como visto
+        meta = update_file_meta(filepath, 'visto')
+        return jsonify({
+            'filename': filename,
+            'content': content[:5000],
+            'status': meta.get('status', 'visto')
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 # Rutas para base de datos
 
 @app.route('/api/database/metadata')
@@ -409,8 +487,8 @@ def organize_files():
         for f in IMPORT_DIR.iterdir():
             if f.is_file():
                 ext = f.suffix.lower().replace('.', '')
-                if ext in ['des', 'rep', 'ins', 'int']:
-                    planta_code = extract_planta_code(f.name)
+                if ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
+                    planta_code = _planta_code_for(ext, f.name, str(f))
                     dest = DATA_DIR / planta_dirname(planta_code) / ext / f.name
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(f), str(dest))
@@ -428,13 +506,25 @@ def upload_file():
     filename = secure_filename(file.filename)
     ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
     
-    if ext not in ['des', 'rep', 'ins', 'int']:
+    if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
         return jsonify({'error': 'Formato no soportado'}), 400
-        
-    planta_code = extract_planta_code(filename)
-    dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    file.save(str(dest))
+
+    if ext in ('det', 'txt'):
+        # La planta sale del header del archivo, no del nombre: se guarda en
+        # temporal, se resuelve la planta y se mueve a su lugar.
+        import tempfile
+        with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
+            _tmp = _tf.name
+        file.save(_tmp)
+        planta_code = _planta_code_for(ext, filename, _tmp)
+        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(_tmp, str(dest))
+    else:
+        planta_code = extract_planta_code(filename)
+        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        file.save(str(dest))
     update_file_meta(dest, 'nuevo')
     return jsonify({'message': 'Archivo subido y organizado', 'filename': filename, 'status': 'nuevo', 'planta': planta_code})
 
@@ -455,20 +545,37 @@ def upload_folder():
         filename = secure_filename(file.filename)
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
         
-        if ext not in ['des', 'rep', 'ins', 'int']:
+        if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             errors.append({'file': filename, 'error': 'Formato no soportado'})
             continue
-        
-        planta_code = extract_planta_code(filename)
-        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        if not dest.exists():  # Solo subir si no existe
-            file.save(str(dest))
-            # Crear metadato como nuevo
-            update_file_meta(dest, 'nuevo')
-            uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+
+        if ext in ('det', 'txt'):
+            import tempfile
+            with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
+                _tmp = _tf.name
+            file.save(_tmp)
+            planta_code = _planta_code_for(ext, filename, _tmp)
+            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists():  # Solo subir si no existe
+                shutil.move(_tmp, str(dest))
+                update_file_meta(dest, 'nuevo')
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+            else:
+                if os.path.exists(_tmp):
+                    os.unlink(_tmp)
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
         else:
-            uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+            planta_code = extract_planta_code(filename)
+            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists():  # Solo subir si no existe
+                file.save(str(dest))
+                # Crear metadato como nuevo
+                update_file_meta(dest, 'nuevo')
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+            else:
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
     
     return jsonify({
         'uploaded': uploaded,
@@ -613,14 +720,24 @@ def upload_multiple_files():
         filename = secure_filename(file.filename)
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
         
-        if ext not in ['des', 'rep', 'ins', 'int']:
+        if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             errors.append({'file': filename, 'error': 'Formato no soportado'})
             continue
-        
-        planta_code = extract_planta_code(filename)
-        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        file.save(str(dest))
+
+        if ext in ('det', 'txt'):
+            import tempfile
+            with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
+                _tmp = _tf.name
+            file.save(_tmp)
+            planta_code = _planta_code_for(ext, filename, _tmp)
+            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(_tmp, str(dest))
+        else:
+            planta_code = extract_planta_code(filename)
+            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            file.save(str(dest))
         # Marcar como nuevo
         update_file_meta(dest, 'nuevo')
         uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
