@@ -155,6 +155,27 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-3">
+                                <div class="card p-2 h-100">
+                                    <div class="fs-4 fw-bold" id="v-plant-count">0</div>
+                                    <small class="text-muted">Plantas</small>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card p-2 h-100">
+                                    <div class="fs-4 fw-bold" id="v-rep-total">0</div>
+                                    <small class="text-muted">Repaletizaciones</small>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card p-2 h-100">
+                                    <div class="fs-4 fw-bold" id="v-int-total">0</div>
+                                    <small class="text-muted">Interplanta</small>
+                                </div>
+                            </div>
+                            <div class="col-3"></div>
+                        </div>
                         <div id="v-summary"></div>
                         <div class="table-responsive" id="v-table-wrap"></div>
                         <div id="v-errors"></div>
@@ -190,14 +211,20 @@
             document.getElementById('v-ins-total').textContent = t.ins || 0;
             document.getElementById('v-flag-count').textContent = t.flagged || 0;
             document.getElementById('v-unpaired-count').textContent = t.unpaired || 0;
+            document.getElementById('v-plant-count').textContent = t.n_plants || 0;
+            document.getElementById('v-rep-total').textContent = t.rep || 0;
+            document.getElementById('v-int-total').textContent = t.int || 0;
 
             var summary = document.getElementById('v-summary');
             var wrap = document.getElementById('v-table-wrap');
             var errBox = document.getElementById('v-errors');
             errBox.innerHTML = '';
 
-            if (!d.rows || d.rows.length === 0) {
-                summary.innerHTML = '<div class="alert alert-info">No hay archivos de despacho ni inspección cargados.</div>';
+            var plants = d.plants || {};
+            var plantCodes = Object.keys(plants).sort();
+
+            if (plantCodes.length === 0) {
+                summary.innerHTML = '<div class="alert alert-info">No hay archivos cargados.</div>';
                 return;
             }
 
@@ -209,31 +236,108 @@
                     t.unpaired + ' folio(s) sin contraparte (despacho sin inspección o al revés).</div>';
             } else {
                 summary.innerHTML = '<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Los ' +
-                    (t.pairs || 0) + ' folios coinciden en cajas, mercado y fechas.</div>';
+                    (t.pairs || 0) + ' folios coinciden en cajas, mercado y fechas. ' +
+                    (t.n_plants || 0) + ' planta(s) procesadas.</div>';
             }
 
-            var head = '<tr><th>N°Sif</th><th>N°Folio</th><th>Planta</th><th>F. Inspección</th><th>F. Despacho</th>' +
-                       '<th>Especie</th><th>Mercado</th><th>Cajas</th><th class="text-center">C</th><th class="text-center">M</th><th class="text-center">F</th></tr>';
-            var html = '<table class="table table-sm table-hover align-middle small"><thead class="table-light">' + head + '</thead><tbody>';
-            d.rows.forEach(function (r) {
-                var available = r.kind === 'pair';
-                var cls = r.kind !== 'pair' ? 'table-warning' : (r.n_flags > 0 ? 'table-danger' : '');
-                var kindBadge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
-                html += '<tr class="' + cls + '">';
-                html += '<td class="fw-medium">' + esc(r.sif) + kindBadge + '</td>';
-                html += '<td><code>' + esc(r.folio) + '</code></td>';
-                html += '<td>' + esc(r.planta_display) + '</td>';
-                html += '<td>' + esc(r.fecha_ins_display) + '</td>';
-                html += '<td>' + esc(r.fecha_des_display) + '</td>';
-                html += '<td>' + esc(r.especie_display) + '</td>';
-                html += '<td>' + esc(r.mercado_display) + '</td>';
-                html += '<td class="text-end">' + esc(r.cajas_folio) + '</td>';
-                html += '<td class="text-center">' + cb(r.flag_c, available) + '</td>';
-                html += '<td class="text-center">' + cb(r.flag_m, available) + '</td>';
-                html += '<td class="text-center">' + cb(r.flag_f, available) + '</td>';
-                html += '</tr>';
+            // Tablas agrupadas por planta
+            var html = '';
+
+            function desInsTable(rows) {
+                if (!rows || rows.length === 0) return '';
+                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-arrows-left-right me-1"></i>Pares Despacho × Inspección</h6>' +
+                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small">' +
+                        '<thead class="table-light"><tr>' +
+                        '<th>N°Sif</th><th>N°Folio</th><th>Planta</th><th>F. Insp.</th><th>F. Desp.</th>' +
+                        '<th>Especie</th><th>Mercado</th><th class="text-end">Cajas</th>' +
+                        '<th class="text-center">C</th><th class="text-center">M</th><th class="text-center">F</th></tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    var available = r.kind === 'pair';
+                    var cls = r.kind !== 'pair' ? 'table-warning' : (r.n_flags > 0 ? 'table-danger' : '');
+                    var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
+                    h += '<tr class="' + cls + '">';
+                    h += '<td class="fw-medium">' + esc(r.sif) + badge + '</td>';
+                    h += '<td><code>' + esc(r.folio) + '</code></td>';
+                    h += '<td>' + esc(r.planta_display) + '</td>';
+                    h += '<td>' + esc(r.fecha_ins_display) + '</td>';
+                    h += '<td>' + esc(r.fecha_des_display) + '</td>';
+                    h += '<td>' + esc(r.especie_display) + '</td>';
+                    h += '<td>' + esc(r.mercado_display) + '</td>';
+                    h += '<td class="text-end">' + esc(r.cajas_folio) + '</td>';
+                    h += '<td class="text-center">' + cb(r.flag_c, available) + '</td>';
+                    h += '<td class="text-center">' + cb(r.flag_m, available) + '</td>';
+                    h += '<td class="text-center">' + cb(r.flag_f, available) + '</td>';
+                    h += '</tr>';
+                });
+                h += '</tbody></table></div>';
+                return h;
+            }
+
+            function repTable(rows) {
+                if (!rows || rows.length === 0) return '';
+                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-box-arrow-up-left me-1"></i>Repaletizaciones (.REP)</h6>' +
+                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small">' +
+                        '<thead class="table-light"><tr>' +
+                        '<th>Archivo</th><th>Marca</th><th>N°Sif</th><th>N°Folio</th>' +
+                        '<th class="text-end">Cajas</th><th>Especie</th></tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
+                    h += '<tr>';
+                    h += '<td><code>' + esc(r.file_name) + '</code></td>';
+                    h += '<td><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>';
+                    h += '<td>' + esc(r.solicitud) + '</td>';
+                    h += '<td><code>' + esc(r.folio_pallet) + '</code></td>';
+                    h += '<td class="text-end">' + esc(r.cajas) + '</td>';
+                    h += '<td>' + esc(r.especie || '—') + '</td>';
+                    h += '</tr>';
+                });
+                h += '</tbody></table></div>';
+                return h;
+            }
+
+            function intTable(rows) {
+                if (!rows || rows.length === 0) return '';
+                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-arrow-left-right me-1"></i>Despachos Interplanta (.INT)</h6>' +
+                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small">' +
+                        '<thead class="table-light"><tr>' +
+                        '<th>Archivo</th><th>N°Folio</th><th class="text-end">Cajas</th>' +
+                        '<th>Especie</th><th>País</th></tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    h += '<tr>';
+                    h += '<td><code>' + esc(r.file_name) + '</code></td>';
+                    h += '<td><code>' + esc(r.folio_pallet) + '</code></td>';
+                    h += '<td class="text-end">' + esc(r.cajas) + '</td>';
+                    h += '<td>' + esc(r.especie || '—') + '</td>';
+                    h += '<td>' + esc(r.pais || '—') + '</td>';
+                    h += '</tr>';
+                });
+                h += '</tbody></table></div>';
+                return h;
+            }
+
+            plantCodes.forEach(function (code) {
+                var p = plants[code];
+                var fc = p.file_count || {};
+                var hasContent = (p.rows || []).length || (p.rep_rows || []).length || (p.int_rows || []).length;
+
+                html += '<div class="border rounded p-3 mb-3">';
+                html += '<div class="d-flex align-items-center mb-1 flex-wrap">' +
+                    '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>' +
+                    '<span class="badge text-bg-secondary me-1">' + (fc.des || 0) + ' DES</span>' +
+                    '<span class="badge text-bg-secondary me-1">' + (fc.ins || 0) + ' INS</span>' +
+                    '<span class="badge text-bg-success me-1">' + (fc.rep || 0) + ' REP</span>' +
+                    '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>' +
+                    '</div>';
+                if (!hasContent) {
+                    html += '<div class="text-muted small">Sin archivos cargados.</div>';
+                } else {
+                    html += desInsTable(p.rows);
+                    html += repTable(p.rep_rows);
+                    html += intTable(p.int_rows);
+                }
+                html += '</div>';
             });
-            html += '</tbody></table>';
+
             wrap.innerHTML = html;
 
             if (d.errors && d.errors.length) {

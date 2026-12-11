@@ -21,6 +21,7 @@ from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.mdb_parser import MDBParser, get_database_summary
+from parsers.planta_helper import extract_planta_code, planta_dirname
 import verify_pairs
 try:
     import report_pdf
@@ -47,6 +48,61 @@ for folder in ['des', 'rep', 'ins', 'int']:
     (DATA_DIR / folder).mkdir(exist_ok=True)
 STATIC_DIR.mkdir(exist_ok=True)
 
+
+def _resolve_file_path(file_type, filename):
+    """Resuelve la ruta de un archivo plano en la estructura por planta.
+
+    Prueba primero en data/planta_{code}/{ext}/ y hace fallback a
+    data/{ext}/ (estructura plana legacy). Devuelve None si no existe.
+    """
+    planta_code = extract_planta_code(filename)
+    path = DATA_DIR / planta_dirname(planta_code) / file_type / filename
+    if path.exists():
+        return path
+    path = DATA_DIR / file_type / filename
+    if path.exists():
+        return path
+    return None
+
+
+def migrate_to_plant_structure():
+    """Migra archivos planos de data/{ext}/ a data/planta_{code}/{ext}/.
+
+    Devuelve la cantidad de archivos movidos.
+    """
+    moved = 0
+    for ext in ['des', 'rep', 'ins', 'int']:
+        ext_dir = DATA_DIR / ext
+        if not ext_dir.exists():
+            continue
+        for f in sorted(ext_dir.iterdir()):
+            if not f.is_file():
+                continue
+            planta_code = extract_planta_code(f.name)
+            dest_dir = DATA_DIR / planta_dirname(planta_code) / ext
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            dest = dest_dir / f.name
+            if not dest.exists():
+                shutil.move(str(f), str(dest))
+                moved += 1
+    return moved
+
+
+def list_plant_dirs():
+    """Devuelve un dict {planta_code: set(exts)} de las plantas con archivos."""
+    plants = {}
+    for pd in sorted(DATA_DIR.glob('planta_*')):
+        if not pd.is_dir():
+            continue
+        code = pd.name.replace('planta_', '')
+        exts = set()
+        for ext in ['des', 'rep', 'ins', 'int']:
+            if (pd / ext).is_dir():
+                exts.add(ext)
+        if exts:
+            plants[code] = exts
+    return plants
+
 # Funciones para gestión de metadatos
 def get_file_meta(filepath):
     """Obtiene los metadatos de un archivo"""
@@ -72,27 +128,48 @@ def update_file_meta(filepath, status=None):
     return meta
 
 def list_files_with_meta():
-    """Lista los archivos con sus estados, ordenados con 'nuevo' primero y 'visto' al final"""
+    """Lista los archivos con sus estados, organizados por planta y tipo."""
     files = {'des': [], 'rep': [], 'ins': [], 'int': []}
-    for ext in files.keys():
-        for f in (DATA_DIR / ext).glob('*'):
-            # Match both lowercase and uppercase extensions
+    # Estructura nueva: data/planta_{code}/{ext}/
+    for plant_dir in sorted(DATA_DIR.glob('planta_*')):
+        if not plant_dir.is_dir():
+            continue
+        planta_code = plant_dir.name.replace('planta_', '')
+        for ext in ['des', 'rep', 'ins', 'int']:
+            ext_dir = plant_dir / ext
+            if not ext_dir.is_dir():
+                continue
+            for f in sorted(ext_dir.glob('*')):
+                if f.suffix.lower() == f'.{ext}':
+                    meta = get_file_meta(f)
+                    files[ext].append({
+                        'name': f.name,
+                        'path': str(f.relative_to(BASE_DIR)).replace(os.sep, '/'),
+                        'planta': planta_code,
+                        'size': f.stat().st_size,
+                        'uploaded_at': meta.get('uploaded_at', ''),
+                        'status': meta.get('status', 'nuevo'),
+                        'last_opened': meta.get('last_opened')
+                    })
+    # Fallback: estructura plana legacy (data/{ext}/)
+    for ext in ['des', 'rep', 'ins', 'int']:
+        old_dir = DATA_DIR / ext
+        if not old_dir.exists():
+            continue
+        for f in sorted(old_dir.glob('*')):
             if f.suffix.lower() == f'.{ext}':
                 meta = get_file_meta(f)
                 files[ext].append({
                     'name': f.name,
-                    # Separadores forward-slash en todas las plataformas:
-                    # en Windows str(Path) usa \, que corrompe los
-                    # handlers inline JS del frontend (escapes octales)
-                    # y las URLs de los endpoints de detalle.
                     'path': str(f.relative_to(BASE_DIR)).replace(os.sep, '/'),
+                    'planta': extract_planta_code(f.name),
                     'size': f.stat().st_size,
                     'uploaded_at': meta.get('uploaded_at', ''),
                     'status': meta.get('status', 'nuevo'),
                     'last_opened': meta.get('last_opened')
                 })
-        # Ordenar: nuevo primero, visto al final
-        files[ext].sort(key=lambda x: (0 if x['status'] == 'nuevo' else 1, x['name']))
+    for ext in files:
+        files[ext].sort(key=lambda x: (0 if x['status'] == 'nuevo' else 1, x.get('planta', ''), x['name']))
     return files
 
 # Datos de configuración del sistema SVD
@@ -326,16 +403,17 @@ def stream_video(filename):
 
 @app.route('/api/organize', methods=['POST'])
 def organize_files():
-    """Mueve archivos desde /imports a /data/{ext}"""
+    """Mueve archivos desde /imports a la estructura por planta data/planta_{code}/{ext}/"""
     count = 0
     if IMPORT_DIR.exists():
         for f in IMPORT_DIR.iterdir():
             if f.is_file():
                 ext = f.suffix.lower().replace('.', '')
                 if ext in ['des', 'rep', 'ins', 'int']:
-                    dest = DATA_DIR / ext / f.name
+                    planta_code = extract_planta_code(f.name)
+                    dest = DATA_DIR / planta_dirname(planta_code) / ext / f.name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(f), str(dest))
-                    # Crear metadato de nuevo archivo
                     update_file_meta(dest, 'nuevo')
                     count += 1
     return jsonify({'message': f'Organizados {count} archivos'})
@@ -343,7 +421,7 @@ def organize_files():
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
-    """Sube un archivo y lo organiza"""
+    """Sube un archivo y lo organiza en la estructura por planta"""
     if 'file' not in request.files:
         return jsonify({'error': 'No file'}), 400
     file = request.files['file']
@@ -353,11 +431,12 @@ def upload_file():
     if ext not in ['des', 'rep', 'ins', 'int']:
         return jsonify({'error': 'Formato no soportado'}), 400
         
-    dest = DATA_DIR / ext / filename
+    planta_code = extract_planta_code(filename)
+    dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
     file.save(str(dest))
-    # Marcar como nuevo
     update_file_meta(dest, 'nuevo')
-    return jsonify({'message': 'Archivo subido y organizado', 'filename': filename, 'status': 'nuevo'})
+    return jsonify({'message': 'Archivo subido y organizado', 'filename': filename, 'status': 'nuevo', 'planta': planta_code})
 
 
 @app.route('/api/upload/folder', methods=['POST'])
@@ -380,12 +459,14 @@ def upload_folder():
             errors.append({'file': filename, 'error': 'Formato no soportado'})
             continue
         
-        dest = DATA_DIR / ext / filename
+        planta_code = extract_planta_code(filename)
+        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
         if not dest.exists():  # Solo subir si no existe
             file.save(str(dest))
             # Crear metadato como nuevo
             update_file_meta(dest, 'nuevo')
-            uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo'})
+            uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
         else:
             uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
     
@@ -441,29 +522,25 @@ def delete_file():
 
 @app.route('/api/verify/pairs')
 def verify_pairs_endpoint():
-    """Verificación por folio de pallet: empareja .INS y .DES y marca errores
-    C (cajas), M (mercado) y F (fechas). Sirve al modal Verificar."""
-    res = verify_pairs.build_verify_pairs(
-        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
-    )
+    """Verificación por folio de pallet agrupada por planta.
+    Empareja .INS y .DES, incluye .REP y .INT, y agrupa todo por planta."""
+    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
     return jsonify(res)
 
 
 @app.route('/api/verify/report.pdf')
 def verify_report_pdf():
-    """Genera y devuelve el informe PDF de verificación despacho × inspección."""
+    """Genera y devuelve el informe PDF de verificación agrupado por planta."""
     if report_pdf is None:
         return jsonify({
             'error': 'reportlab no está disponible en este build; '
                      'no se puede generar el PDF.'
         }), 500
-    res = verify_pairs.build_verify_pairs(
-        str(DATA_DIR / 'des'), str(DATA_DIR / 'ins')
-    )
+    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     out = META_DIR / f'informe_verificacion_{stamp}.pdf'
     try:
-        report_pdf.build_report_pdf(res['rows'], str(out), res['totals'])
+        report_pdf.build_report_pdf_by_plant(res, str(out))
         return send_file(
             str(out),
             mimetype='application/pdf',
@@ -540,11 +617,13 @@ def upload_multiple_files():
             errors.append({'file': filename, 'error': 'Formato no soportado'})
             continue
         
-        dest = DATA_DIR / ext / filename
+        planta_code = extract_planta_code(filename)
+        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
         file.save(str(dest))
         # Marcar como nuevo
         update_file_meta(dest, 'nuevo')
-        uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo'})
+        uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
     
     return jsonify({
         'uploaded': uploaded,
@@ -556,11 +635,9 @@ def upload_multiple_files():
 @app.route('/api/download/<file_type>/<filename>')
 def download_file(file_type, filename):
     """Descarga un archivo plano"""
-    filepath = DATA_DIR / file_type / filename
-    
-    if not filepath.exists():
+    filepath = _resolve_file_path(file_type, filename)
+    if filepath is None:
         return jsonify({'error': 'Archivo no encontrado'}), 404
-    
     return send_file(filepath, as_attachment=True)
 
 
@@ -570,9 +647,8 @@ def export_des_excel(filename):
     import pandas as pd
     from io import BytesIO
     
-    filepath = DATA_DIR / 'des' / filename
-    
-    if not filepath.exists():
+    filepath = _resolve_file_path('des', filename)
+    if filepath is None:
         return jsonify({'error': 'Archivo no encontrado'}), 404
     
     try:
@@ -598,9 +674,8 @@ def export_rep_excel(filename):
     import pandas as pd
     from io import BytesIO
     
-    filepath = DATA_DIR / 'rep' / filename
-    
-    if not filepath.exists():
+    filepath = _resolve_file_path('rep', filename)
+    if filepath is None:
         return jsonify({'error': 'Archivo no encontrado'}), 404
     
     try:
@@ -626,9 +701,8 @@ def export_ins_excel(filename):
     import pandas as pd
     from io import BytesIO
     
-    filepath = DATA_DIR / 'ins' / filename
-    
-    if not filepath.exists():
+    filepath = _resolve_file_path('ins', filename)
+    if filepath is None:
         return jsonify({'error': 'Archivo no encontrado'}), 404
     
     try:
@@ -654,9 +728,8 @@ def export_int_excel(filename):
     import pandas as pd
     from io import BytesIO
     
-    filepath = DATA_DIR / 'int' / filename
-    
-    if not filepath.exists():
+    filepath = _resolve_file_path('int', filename)
+    if filepath is None:
         return jsonify({'error': 'Archivo no encontrado'}), 404
     
     try:
@@ -674,6 +747,20 @@ def export_int_excel(filename):
                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/migrate/plant-structure', methods=['POST'])
+def migrate_plant_structure():
+    """Migra archivos de la estructura plana a la estructura por planta."""
+    moved = migrate_to_plant_structure()
+    plants = list_plant_dirs()
+    # Convert sets to lists for JSON serialization
+    plants_list = {k: list(v) for k, v in plants.items()}
+    return jsonify({
+        'message': f'Migración completada: {moved} archivo(s) movido(s) a estructura por planta',
+        'moved': moved,
+        'plants': plants_list,
+    })
 
 
 @app.errorhandler(404)
@@ -699,6 +786,11 @@ if __name__ == '__main__':
         (DATA_DIR / folder).mkdir(exist_ok=True)
     STATIC_DIR.mkdir(exist_ok=True)
     
+    # Migrar archivos de estructura plana a estructura por planta
+    _moved = migrate_to_plant_structure()
+    if _moved:
+        print(f'[Migración] {_moved} archivo(s) movido(s) a estructura por planta')
+    
     # Copiar archivos de datos si existen
     import shutil
     
@@ -714,14 +806,15 @@ if __name__ == '__main__':
         '/home/vichop/Descargas/InstaladorSVD/Instalador SVD'
     ]
 
-    # Copiar archivos planos si aún no existen
+    # Copiar archivos planos si aún no existen (estructura por planta)
     planos_dir = '/home/vichop/Documentos/SAG/Archivos Planos/Planos 07-12-2026'
     if os.path.exists(planos_dir):
         for ext in ['des', 'rep', 'ins', 'int']:
-            target = DATA_DIR / ext
             for f in os.listdir(planos_dir):
                 if f.lower().endswith(f'.{ext}'):
-                    dest = target / f
+                    planta_code = extract_planta_code(f)
+                    dest = DATA_DIR / planta_dirname(planta_code) / ext / f
+                    dest.parent.mkdir(parents=True, exist_ok=True)
                     if not dest.exists():
                         shutil.copy2(os.path.join(planos_dir, f), str(dest))
 
