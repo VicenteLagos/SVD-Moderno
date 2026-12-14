@@ -80,9 +80,8 @@ def _resolve_file_path(file_type, filename):
 def _planta_code_for(ext, name, path=None):
     """Devuelve el código de planta (3 dígitos) para archivar un archivo plano.
 
-    - det: se lee del HEADER del archivo (campo de 4 dígitos cero-a-padding),
-      NO del nombre: los nombres de DET no siguen PPPSSSSS y archivar por
-      nombre lo manda a la planta equivocada.
+    - det: se lee PRIMARIAMENTE del nombre PPPSSSSS.DET (PPP = últimos 3 dígitos de la planta);
+      si el nombre no tiene el formato, se lee del HEADER.
     - txt: se detecta el contenido; si es DET usa el header, si no el nombre.
     - resto: se usa el nombre del archivo.
 
@@ -436,14 +435,11 @@ def read_det_file(filename):
         det = parse_det_file(str(filepath))
         # Marcar como visto
         meta = update_file_meta(filepath, 'visto')
-        data = det_to_dataframe(det).to_dict(orient='records') if hasattr(det, 'folio_set') else []
+        data = det.to_dict()
+        data['status'] = meta.get('status', 'visto')
         return jsonify({
             'filename': filename,
-            'data': data,
-            'folios': list(det.folio_set) if hasattr(det, 'folio_set') else [],
-            'correlativo': det.correlativo if hasattr(det, 'correlativo') else '',
-            'planta': det.planta if hasattr(det, 'planta') else '',
-            'status': meta.get('status', 'visto')
+            'data': data
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -953,6 +949,12 @@ def analisis_page():
 def interplanta_page():
     """Página de despachos interplanta"""
     return render_template('interplanta.html', config=SAG_CONFIG)
+
+
+@app.route('/anulaciones')
+def anulaciones_page():
+    """Página de anulaciones (archivos DET)"""
+    return render_template('anulaciones.html', config=SAG_CONFIG)
 
 
 # Nuevas rutas para carga múltiple y descarga
