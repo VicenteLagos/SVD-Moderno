@@ -15,7 +15,9 @@ from pathlib import Path
 #   24800048.DES → planta=248
 #   33000001.INS → planta=330
 #   02500002.REP → planta=025
-PLANTA_FILE_RE = re.compile(r'^(\d{3})\d{5}\.\w+$')
+#   91600001.DES.INS → planta=916 (archivos con doble extensión)
+#   26500123 .DES → planta=265 (nombres con espacios)
+PLANTA_FILE_RE = re.compile(r'^(\d{3})\d{5,8}')
 
 
 def extract_planta_code(filename: str) -> str:
@@ -28,12 +30,13 @@ def extract_planta_code(filename: str) -> str:
     Returns:
         Código de planta de 3 dígitos ('248') o '000' si no se puede extraer.
     """
-    match = PLANTA_FILE_RE.match(Path(filename).name)
+    clean_name = Path(filename).name.replace(' ', '')
+    match = PLANTA_FILE_RE.match(clean_name)
     if match:
         return match.group(1)
     # Fallback: si el nombre no sigue el formato estándar, intentar extraer
     # los 3 primeros dígitos si son numéricos
-    first3 = filename[:3]
+    first3 = clean_name[:3]
     return first3 if first3.isdigit() else '000'
 
 
