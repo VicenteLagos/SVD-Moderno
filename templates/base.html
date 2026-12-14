@@ -8,22 +8,44 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
+        /* SAG Track Color Palette */
         :root {
-            --primary: #2c3e50;
-            --secondary: #3498db;
-            --accent: #e74c3c;
-            --light: #ecf0f1;
-            --dark: #343a40;
+            /* SAG Brand Colors */
+            --sag-verde: #00a240;
+            --sag-verde-oscuro: #008033;
+            --sag-verde-clarito: #e6f8e9;
+            
+            /* Neutrals */
+            --sag-texto: #383638;
+            --sag-texto-sec: #6c757d;
+            --sag-blanco: #ffffff;
+            --sag-fondo: #f5f7fa;
+            --sag-borde: #d2d2d2;
+            --sag-gris: #8b8b8b;
+            --sag-gris-claro: #f8f9fa;
+            
+            /* Status Colors */
+            --sag-error: #dc3545;
+            --sag-warning: #ffc107;
+            --sag-success: #28a745;
+            
+            /* Bootstrap overrides for SAG theme */
+            --primary: var(--sag-verde);
+            --secondary: var(--sag-verde-oscuro);
+            --accent: var(--sag-error);
+            --light: var(--sag-gris-claro);
+            --dark: var(--sag-texto);
         }
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: var(--sag-fondo);
             min-height: 100vh;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         .card {
             border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.08);
             transition: transform 0.3s, box-shadow 0.3s;
+            background: var(--sag-blanco);
         }
         .card-hover {
             cursor: pointer;
@@ -33,19 +55,22 @@
             box-shadow: 0 8px 15px rgba(0,0,0,0.15);
         }
         .navbar {
-            background: rgba(255,255,255,0.95);
+            background: var(--sag-blanco);
             backdrop-filter: blur(10px);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
         }
         .nav-link {
-            color: var(--primary) !important;
+            color: var(--sag-texto) !important;
             font-weight: 500;
         }
         .nav-link:hover {
-            color: var(--secondary) !important;
+            color: var(--sag-verde) !important;
+        }
+        .navbar-brand {
+            color: var(--sag-verde-oscuro) !important;
         }
         .btn-primary {
-            background: linear-gradient(135deg, var(--secondary), #1890ff);
+            background: linear-gradient(135deg, var(--sag-verde), var(--sag-verde-oscuro));
             border: none;
             padding: 0.5rem 1.5rem;
             font-weight: 600;
@@ -53,14 +78,73 @@
         }
         .btn-primary:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+            box-shadow: 0 4px 15px rgba(0, 162, 64, 0.4);
         }
         .stat-card {
-            background: white;
-            border-left: 4px solid var(--secondary);
+            background: var(--sag-blanco);
+            border-left: 4px solid var(--sag-verde);
         }
-        .stat-card.danger {
-            border-left-color: var(--accent);
+        /* Pills para filtrado de plantas */
+        .plant-filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+            padding: 0.6rem;
+            background: var(--sag-gris-claro);
+            border-radius: 10px;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+        }
+        .plant-filter-pills::-webkit-scrollbar {
+            height: 6px;
+        }
+        .plant-filter-pills::-webkit-scrollbar-track {
+            background: var(--sag-borde);
+            border-radius: 3px;
+        }
+        .plant-filter-pills::-webkit-scrollbar-thumb {
+            background: var(--sag-gris);
+            border-radius: 3px;
+        }
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.4rem 0.9rem;
+            background: var(--sag-blanco);
+            border: 2px solid var(--sag-borde);
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .pill-btn:hover {
+            background: var(--sag-verde-clarito);
+            border-color: var(--sag-verde);
+        }
+        .pill-btn.active {
+            background: var(--sag-verde);
+            border-color: var(--sag-verde-oscuro);
+            color: var(--sag-blanco);
+        }
+        .pill-btn.active:hover {
+            background: var(--sag-verde-oscuro);
+            border-color: var(--sag-verde-oscuro);
+        }
+        .pill-btn[data-plant] {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+        }
+        .pill-btn.all-pill {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
         }
         /* Modal Verificar: 90% x 90% de la pantalla (Bootstrap modal-xxl se queda corto) */
         #verify-modal .modal-dialog {
@@ -82,7 +166,7 @@
             /* El scroll lo maneja .modal-body, no un contenedor interno */
         }
         #v-table-wrap thead th {
-            background-color: #f8f9fa;
+            background-color: var(--sag-gris-claro);
         }
         @keyframes fadeInUp {
             from {
@@ -121,10 +205,15 @@
                             <i class="bi bi-clipboard-check me-1"></i>Verificar
                         </button>
                     </li>
+                    <li class="nav-item ms-2 align-self-center">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
+                            <i class="bi bi-clock"></i> Historial
+                        </button>
+                    </li>
                 </ul>
                 <div class="d-flex">
                     <span class="navbar-text fw-medium">
-                        <i class="bi bi-geo-alt"></i> Programa Origen - SAG Chile
+                        <i class="bi bi-geo-alt"></i> SAG Track
                     </span>
                 </div>
             </div>
@@ -151,6 +240,8 @@
                         <p class="mt-3 text-muted">Comprobando archivos…</p>
                     </div>
                     <div id="verify-content" style="display:none">
+                        <!-- Filtros por planta con pills -->
+                        <div id="plant-filter-pills" class="plant-filter-pills mb-3"></div>
                         <div class="row g-2 mb-3 text-center">
                             <div class="col-6 col-md-3 col-lg-3">
                                 <div class="card p-2 h-100">
@@ -207,9 +298,30 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="exportVerifyPdf()">
-                        <i class="bi bi-file-earmark-pdf me-1"></i>Exportar PDF
-                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial de consultas -->
+    <div class="modal fade" id="history-modal" tabindex="-1" aria-labelledby="history-modal-label" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="history-modal-label">
+                        <i class="bi bi-clock text-primary me-2"></i>Historial de verificaciones
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="history-content" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-2 text-muted">Cargando historial…</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearHistory()">Borrar historial</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -253,6 +365,92 @@
                 summary.innerHTML = '<div class="alert alert-info">No hay archivos cargados.</div>';
                 return;
             }
+
+            // Estado para pills de filtrado por planta
+            // 'all' -> ver resumen general de todas las plantas
+            // plant code -> ver SOLO el detalle de esa planta
+            var selectedPlant = 'all';
+
+            // Función para actualizar las pills activas
+            function updatePills() {
+                // Reset all pill states
+                var allBtns = document.querySelectorAll('.pill-btn');
+                allBtns.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
+                
+                // Set active pill
+                var activeBtn = document.querySelector('.pill-btn[data-plant="' + selectedPlant + '"]');
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+                
+                // Actualizar vista
+                renderFilteredView();
+            }
+
+            // Renderizar vista filtrada
+            function renderFilteredView() {
+                var plantSections = document.querySelectorAll('.plant-row-section');
+                plantSections.forEach(function (section) {
+                    var plantCode = section.dataset.plantCode;
+                    var detailDiv = section.querySelector('.plant-detail-container');
+                    var viewBtn = section.querySelector('.view-btn');
+                    
+                    if (selectedPlant === 'all') {
+                        // Ver todas: mostrar resumen de plantas
+                        section.style.display = '';
+                        if (detailDiv) detailDiv.style.display = 'none';
+                        if (viewBtn) viewBtn.style.display = 'inline-block';
+                    } else if (plantCode === selectedPlant) {
+                        // Ver planta específica: mostrar detalle completo
+                        section.style.display = '';
+                        if (detailDiv) {
+                            // Si no está cargado, cargarlo
+                            if (detailDiv.children.length === 0 || detailDiv.querySelector('.text-center')) {
+                                window.togglePlantDetail(viewBtn, plantCode);
+                            } else {
+                                detailDiv.style.display = 'block';
+                            }
+                        }
+                        if (viewBtn) viewBtn.style.display = 'none';
+                    } else {
+                        // Otras plantas: ocultar
+                        section.style.display = 'none';
+                    }
+                });
+            }
+
+            // Crear pills de filtrado por planta
+            var pillsContainer = document.getElementById('plant-filter-pills');
+            pillsContainer.innerHTML = '';
+
+            // Pillo "Todas"
+            var allBtn = document.createElement('button');
+            allBtn.className = 'pill-btn all-pill';
+            allBtn.textContent = 'Todas';
+            allBtn.setAttribute('data-plant', 'all');
+            allBtn.addEventListener('click', function () {
+                selectedPlant = 'all';
+                updatePills();
+            });
+            pillsContainer.appendChild(allBtn);
+
+            // Pills para cada planta
+            plantCodes.forEach(function (code) {
+                var btn = document.createElement('button');
+                btn.className = 'pill-btn';
+                btn.textContent = 'Planta ' + code;
+                btn.setAttribute('data-plant', code);
+                btn.addEventListener('click', function () {
+                    selectedPlant = code;
+                    updatePills();
+                });
+                pillsContainer.appendChild(btn);
+            });
+
+            // Inicializar con "Todas" seleccionado
+            updatePills();
 
             if (t.flagged > 0) {
                 summary.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>' +
@@ -372,6 +570,7 @@
                 return h;
             }
 
+            // Renderizar resumen de plantas (sin filas detalladas para ahorrar memoria)
             plantCodes.forEach(function (code) {
                 var p = plants[code];
                 var fc = p.file_count || {};
@@ -382,54 +581,39 @@
                 var hasContent = hasRows || hasRepRows || hasIntRows;
                 var okStatus = p.ok_status !== undefined ? p.ok_status : true;
 
-                html += '<div class="border rounded p-3 mb-3">';
-                html += '<div class="d-flex align-items-center mb-1 flex-wrap">' +
-                    '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>' +
-                    '<span class="badge text-bg-secondary me-1">' + (fc.des || 0) + ' DES</span>' +
-                    '<span class="badge text-bg-secondary me-1">' + (fc.ins || 0) + ' INS</span>' +
-                    '<span class="badge text-bg-success me-1">' + (fc.rep || 0) + ' REP</span>' +
-                    '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>' +
-                    '<span class="badge text-bg-warning ms-1">' + (fc.det || 0) + ' DET</span>' +
-                    '</div>';
+                html += '<div class="border rounded p-3 mb-3 plant-row-section" data-plant-code="' + esc(code) + '">';
+                html += '<div class="d-flex align-items-center mb-2 flex-wrap justify-content-between">';
+                html += '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>';
+                html += '</div>';
                 
-                // Mensaje de éxito para planta con ok_status (sin errores críticos ni unpaired)
-                // Incluye warnings (flag S) como OK
-                // Solo mostrar si tiene DES/INS o REP/INT (no para "Sin archivos cargados")
-                if (okStatus && hasContent) {
-                    var hasDesIns = hasRows;
-                    var message = hasDesIns 
-                        ? 'Planta contiene todas sus inspecciones y despachos correctos'
-                        : 'Planta sin errores críticos';
-                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>' + message + '</div>';
+                // Badges de resumen
+                html += '<div class="d-flex flex-wrap gap-2 mb-2">';
+                html += '<span class="badge text-bg-secondary">' + (fc.des || 0) + ' DES</span>';
+                html += '<span class="badge text-bg-secondary">' + (fc.ins || 0) + ' INS</span>';
+                html += '<span class="badge text-bg-success">' + (fc.rep || 0) + ' REP</span>';
+                html += '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>';
+                if (fc.det && fc.det > 0) {
+                    html += '<span class="badge text-bg-warning">' + (fc.det || 0) + ' DET</span>';
                 }
+                html += '</div>';
                 
+                // Mensaje de estado
                 if (!hasContent) {
                     html += '<div class="text-muted small">Sin archivos cargados.</div>';
-                } else {
-                    html += desInsTable(p.rows);
-                    html += repTable(p.rep_rows);
-                    html += intTable(p.int_rows);
-                    if (hasDetRows) {
-                        html += detTable(p.det_rows);
-                    }
+                } else if (okStatus) {
+                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>Planta sin errores críticos</div>';
                 }
                 
-                // Resumen de repaletizaciones por planta
-                var repSummary = p.rep_summary;
-                if (repSummary && (repSummary.added.cajas > 0 || repSummary.modified.cajas > 0 || repSummary.deleted.cajas > 0)) {
-                    html += '<div class="mt-2 p-2 bg-light rounded small">';
-                    html += '<strong>Resumen repaletizaciones:</strong><br>';
-                    if (repSummary.added.cajas > 0) {
-                        html += '<span class="text-success"><i class="bi bi-plus-circle me-1"></i>Agregadas: ' + repSummary.added.cajas + ' cajas</span><br>';
-                    }
-                    if (repSummary.modified.cajas > 0) {
-                        html += '<span class="text-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>Modificadas: ' + repSummary.modified.cajas + ' cajas</span><br>';
-                    }
-                    if (repSummary.deleted.cajas > 0) {
-                        html += '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Borradas: ' + repSummary.deleted.cajas + ' cajas</span><br>';
-                    }
-                    html += '</div>';
-                }
+                // Contenedor para detalles (se cargan bajo demanda)
+                html += '<div class="plant-detail-container" style="display:none; margin-top: 1rem;"></div>';
+                
+                // Botón ver detalle
+                html += '<div class="d-flex gap-2 mt-2">';
+                html += '<button class="btn btn-outline-primary btn-sm view-btn" data-code="' + esc(code) + '">';
+                html += '<i class="bi bi-eye me-1"></i>Ver detalle</button>';
+                html += '<button class="btn btn-outline-success btn-sm download-plant-pdf" data-code="' + esc(code) + '">';
+                html += '<i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</button>';
+                html += '</div>';
                 
                 html += '</div>';
             });
@@ -443,7 +627,320 @@
                 errBox.innerHTML = '<div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudieron leer ' +
                     d.errors.length + ' archivo(s):<ul class="mb-0 ms-3 mt-1">' + lines + '</ul></div>';
             }
+            
+            // Event delegation para botones Ver detalle, Descargar PDF y Ver más filas
+            wrap.addEventListener('click', function(e) {
+                var viewBtn = e.target.closest('.view-btn');
+                if (viewBtn) {
+                    var code = viewBtn.dataset.code;
+                    window.togglePlantDetail(viewBtn, code);
+                }
+                
+                var downloadBtn = e.target.closest('.download-plant-pdf');
+                if (downloadBtn) {
+                    var code = downloadBtn.dataset.code;
+                    // Descargar PDF de la planta
+                    window.open('/api/verify/plant/' + encodeURIComponent(code) + '.pdf', '_blank');
+                }
+                
+                var showMoreBtn = e.target.closest('.show-more-rows');
+                if (showMoreBtn) {
+                    var planta = showMoreBtn.dataset.planta;
+                    var tipo = showMoreBtn.dataset.tipo;
+                    var total = parseInt(showMoreBtn.dataset.total, 10);
+                    window.showMoreRows(showMoreBtn, planta, tipo, total);
+                }
+            });
+            
+            // Click en una planta muestra su detalle automáticamente (si no es "Todas")
+            document.querySelectorAll('.pill-btn').forEach(function(pill) {
+                pill.addEventListener('click', function() {
+                    setTimeout(function() {
+                        var activePlant = document.querySelector('.pill-btn.active');
+                        if (activePlant && activePlant.dataset.plant !== 'all') {
+                            var section = document.querySelector('.plant-row-section[data-plant-code="' + activePlant.dataset.plant + '"]');
+                            if (section) {
+                                var btn = section.querySelector('.view-btn');
+                                if (btn) {
+                                    window.togglePlantDetail(btn, activePlant.dataset.plant);
+                                }
+                            }
+                        }
+                    }, 50);
+                });
+            });
         }
+
+        // Función para cargar detalle de planta bajo demanda
+        window.togglePlantDetail = function(btn, code) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            
+            if (detailContainer.style.display === 'block') {
+                detailContainer.style.display = 'none';
+                btn.innerHTML = '<i class="bi bi-eye me-1"></i>Ver detalle';
+                return;
+            }
+            
+            // Mostrar loading
+            detailContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>';
+            detailContainer.style.display = 'block';
+            btn.innerHTML = '<i class="bi bi-dash-circle me-1"></i>Cargando...';
+            
+            // Cargar datos de la planta
+            fetch('/api/verify/pairs/' + encodeURIComponent(code))
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (d) {
+                    var html = '';
+                    // El endpoint retorna {plant: {...}, totals: {...}, errors: [...]}
+                    var p = d.plant;
+                    if (!p) {
+                        detailContainer.innerHTML = '<div class="text-muted">No hay datos disponibles.</div>';
+                        return;
+                    }
+                    
+                    var rows = p.rows || [];
+                    var repRows = p.rep_rows || [];
+                    var intRows = p.int_rows || [];
+                    var detRows = p.det_rows || [];
+                    
+                    if (rows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1"><i class="bi bi-arrow-left-right me-1"></i>Pares DES × INS</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 80px;">N°Sif</th><th style="width: 110px;">N°Folio</th><th style="width: 90px;">F. Insp.</th><th style="width: 90px;">F. Desp.</th>';
+                        html += '<th style="width: 110px;">Especie</th><th style="width: 110px;">Mercado</th><th style="width: 70px;" class="text-end">Cajas</th>';
+                        html += '<th style="width: 35px;" class="text-center">C</th><th style="width: 35px;" class="text-center">M</th><th style="width: 35px;" class="text-center">F</th></tr></thead><tbody>';
+                        
+                        rows.slice(0, 100).forEach(function (r) {
+                            var available = r.kind === 'pair';
+                            var criticalFlags = r.n_flags > 0;
+                            var isWarning = r.kind !== 'pair' || r.flag_m_sec;
+                            var cls = criticalFlags ? 'table-danger' : (isWarning ? 'table-warning' : '');
+                            var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
+                            html += '<tr class="' + cls + '">';
+                            html += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
+                            html += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
+                            html += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
+                            html += '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>';
+                            html += '<td style="width: 110px;">' + esc(r.especie_display) + '</td>';
+                            html += '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '</tr>';
+                        });
+                        if (rows.length > 100) {
+                            html += '<tr><td colspan="10" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-primary btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="desins" data-total="' + rows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (rows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (repRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-success"><i class="bi bi-box-arrow-up-left me-1"></i>Repaletizaciones (.REP)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 120px;">Archivo</th><th style="width: 50px;">Marca</th><th style="width: 80px;">N°Sif</th><th style="width: 120px;">N°Folio</th>';
+                        html += '<th style="width: 70px;" class="text-end">Cajas</th></tr></thead><tbody>';
+                        repRows.forEach(function (r) {
+                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
+                            html += '<tr>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
+                            html += '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>';
+                            html += '<td style="width: 80px;">' + esc(r.solicitud) + '</td>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                            html += '</tr>';
+                        });
+                        if (repRows.length > 100) {
+                            html += '<tr><td colspan="5" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-success btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="rep" data-total="' + repRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (repRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (intRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-info"><i class="bi bi-arrow-left-right me-1"></i>Despachos Interplanta (.INT)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 120px;">Archivo</th><th style="width: 120px;">N°Folio</th><th style="width: 70px;" class="text-end">Cajas</th>';
+                        html += '<th style="width: 120px;">Especie</th><th style="width: 80px;">País</th></tr></thead><tbody>';
+                        intRows.forEach(function (r) {
+                            html += '<tr>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                            html += '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>';
+                            html += '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
+                            html += '</tr>';
+                        });
+                        if (intRows.length > 100) {
+                            html += '<tr><td colspan="5" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-info btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="int" data-total="' + intRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (intRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (detRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th><th style="width: 180px;" class="text-start">Folios Anulados</th></tr></thead><tbody>';
+                        detRows.forEach(function (r) {
+                            var foliosStr = r.folios && r.folios.length > 0 
+                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                                : '—';
+                            html += '<tr class="table-warning">';
+                            html += '<td style="width: 100px;">' + esc(r.correlativo) + '</td>';
+                            html += '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>';
+                            html += '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>';
+                            html += '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                            html += '</tr>';
+                        });
+                        if (detRows.length > 100) {
+                            html += '<tr><td colspan="4" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-warning btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="det" data-total="' + detRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (detRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    detailContainer.innerHTML = html;
+                    btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Cerrar';
+                })
+                .catch(function (e) {
+                    detailContainer.innerHTML = '<div class="alert alert-danger small">Error: ' + esc(e.message || e) + '</div>';
+                });
+        }
+        
+        // Mostrar más filas cuando se hace click en el botón "Ver más"
+        window.showMoreRows = function(btn, planta, tipo, total) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            
+            // Si el detalle está cerrado, abrirlo primero
+            if (detailContainer.style.display !== 'block') {
+                var viewBtn = section.querySelector('.view-btn');
+                if (viewBtn) {
+                    window.togglePlantDetail(viewBtn, planta);
+                    setTimeout(function() {
+                        appendMoreRows(btn, planta, tipo, total);
+                    }, 100);
+                    return;
+                }
+            }
+            
+            appendMoreRows(btn, planta, tipo, total);
+        };
+        
+        function appendMoreRows(btn, planta, tipo, total) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            var table;
+            var rows = [];
+            
+            // Obtener las filas desde el endpoint
+            fetch('/api/verify/pairs/' + encodeURIComponent(planta))
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(d) {
+                    var p = d.plant;
+                    if (!p) return;
+                    
+                    // Determinar qué tipo de filas pedimos
+                    if (tipo === 'desins') rows = p.rows || [];
+                    else if (tipo === 'rep') rows = p.rep_rows || [];
+                    else if (tipo === 'int') rows = p.int_rows || [];
+                    else if (tipo === 'det') rows = p.det_rows || [];
+                    
+                    if (rows.length <= 100) {
+                        btn.style.display = 'none';
+                        return;
+                    }
+                    
+                    // Buscar la tabla correspondiente
+                    table = detailContainer.querySelector('table');
+                    if (!table) return;
+                    
+                    var tbody = table.querySelector('tbody');
+                    if (!tbody) return;
+                    
+                    // Agregar las filas restantes (desde el índice 100)
+                    rows.slice(100).forEach(function(r) {
+                        var tr;
+                        if (tipo === 'desins') {
+                            var available = r.kind === 'pair';
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + 
+                                (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '') + '</td>' +
+                                '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>' +
+                                '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>' +
+                                '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>' +
+                                '<td style="width: 110px;">' + esc(r.especie_display) + '</td>' +
+                                '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                        } else if (tipo === 'rep') {
+                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
+                                '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>' +
+                                '<td style="width: 80px;">' + esc(r.solicitud) + '</td>' +
+                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                        } else if (tipo === 'int') {
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
+                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>' +
+                                '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>' +
+                                '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
+                        } else if (tipo === 'det') {
+                            var foliosStr = r.folios && r.folios.length > 0 
+                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                                : '—';
+                            tr = document.createElement('tr');
+                            tr.className = 'table-warning';
+                            tr.innerHTML = 
+                                '<td style="width: 100px;">' + esc(r.correlativo) + '</td>' +
+                                '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>' +
+                                '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>' +
+                                '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                        }
+                        
+                        if (tr) tbody.appendChild(tr);
+                    });
+                    
+                    // Reemplazar botón por mensaje de "cargado"
+                    var placeholderTr = btn.closest('tr');
+                    if (placeholderTr) {
+                        placeholderTr.style.display = 'none';
+                    }
+                })
+                .catch(function(e) {
+                    alert('Error al cargar más filas: ' + (e.message || e));
+                });
+        }
+        
         window.loadVerifyData = function () {
             document.getElementById('verify-content').style.display = 'none';
             document.getElementById('verify-loading').style.display = 'block';
@@ -460,9 +957,67 @@
                         '<div class="alert alert-danger">Error al obtener la verificación: ' + esc(e.message || e) + '</div>';
                 });
         };
-        window.exportVerifyPdf = function () {
-            window.open('/api/verify/report.pdf', '_blank');
+        
+        // === Historial de consultas ===
+        window.loadHistory = function () {
+            var content = document.getElementById('history-content');
+            fetch('/api/verify/history')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data.entries || data.entries.length === 0) {
+                        content.innerHTML = '<div class="text-muted py-4">No hay historial disponible.</div>';
+                        return;
+                    }
+                    var html = '<div class="list-group">';
+                    data.entries.forEach(function (entry) {
+                        var fecha = new Date(entry.timestamp).toLocaleString('es-CL');
+                        var errorsBadge = entry.hasErrors 
+                            ? '<span class="badge text-bg-warning ms-2">Errores</span>' 
+                            : '';
+                        var totals = entry.totals || {};
+                        html += '<div class="list-group-item">';
+                        html += '<div class="d-flex justify-content-between align-items-start">';
+                        html += '<div class="ms-2 flex-grow-1">';
+                        html += '<div class="fw-medium">Planta <code>' + esc(entry.planta) + '</code></div>';
+                        html += '<small class="text-muted">' + esc(fecha) + '</small>';
+                        html += '<div class="small text-muted mt-1">';
+                        html += '<span class="me-2">' + (totals.des || 0) + ' DES</span>';
+                        html += '<span class="me-2">' + (totals.ins || 0) + ' INS</span>';
+                        html += '<span class="me-2">' + (totals.rep || 0) + ' REP</span>';
+                        html += '<span class="me-2">' + (totals.int || 0) + ' INT</span>';
+                        html += '<span>' + (totals.det_files || 0) + ' DET</span>';
+                        html += '</div>';
+                        html += '</div>';
+                        html += errorsBadge;
+                        html += '</div>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    content.innerHTML = html;
+                })
+                .catch(function (e) {
+                    content.innerHTML = '<div class="alert alert-danger">Error al cargar historial: ' + esc(e.message || e) + '</div>';
+                });
         };
+        
+        window.clearHistory = function () {
+            if (!confirm('¿Estás seguro de borrar todo el historial de consultas?')) return;
+            fetch('/api/verify/history/clear', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    loadHistory();
+                })
+                .catch(function (e) {
+                    alert('Error al borrar historial: ' + (e.message || e));
+                });
+        };
+        
+        // Cargar historial cuando se abre el modal
+        document.addEventListener('shown.bs.modal', function (e) {
+            if (e.target.id === 'history-modal') {
+                loadHistory();
+            }
+        });
     })();
     </script>
 

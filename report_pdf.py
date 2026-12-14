@@ -6,6 +6,7 @@ hay error en ese folio.
 """
 import datetime
 import re
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -38,6 +39,92 @@ def _cb(flagged, available=True):
     if not available:
         return _NA
     return _FILL if flagged else _EMPTY
+
+
+def _group_consecutive_folios(rows):
+    """Agrupa filas con folios consecutivos.
+    
+    Devuelve una lista donde cada elemento es:
+    - Un dict con 'type': 'single' y 'row' para filas individuales
+    - Un dict con 'type': 'range', 'start', 'end', 'count', 'row', 'folios' para rangos
+    
+    Solo agrupa folios de tipo 'pair' que sean numéricos, consecutivos, y tienen
+    el mismo severity y mismas flags críticos (C, M, F). Esto asegura que los
+    errores de severity diferente se muestren por separado.
+    
+    NOTA: El orden de las filas debe estar previamente por severity (descendente)
+    para que los errores críticos aparezcan primero en el PDF.
+    """
+    if not rows:
+        return []
+    
+    # Filtrar solo filas con folio numérico válido
+    pairs = []
+    for r in rows:
+        if r.get('kind') == 'pair' and r.get('folio'):
+            try:
+                folio_num = int(str(r['folio']).replace('.', '').replace(',', ''))
+                # Incluir severity y flags para comparación de compatibilidad
+                severity = r.get('severity', 0)
+                flags = set(r.get('flags', []))
+                pairs.append((folio_num, r, severity, flags))
+            except (ValueError, TypeError):
+                continue
+    
+    if not pairs:
+        return [{'type': 'single', 'row': r} for r in rows if r.get('kind') != 'pair' or 'folio' not in r]
+    
+    # Agrupar consecutivos con mismas flags críticos
+    groups = []
+    current_group = [pairs[0]]
+    
+    for i in range(1, len(pairs)):
+        prev_folio, prev_r, prev_sev, prev_flags = current_group[-1]
+        curr_folio, curr_r, curr_sev, curr_flags = pairs[i]
+        
+        # Agrupar solo si son consecutivos Y tienen el mismo severity y flags
+        # Esto asegura que los diferentes tipos de error no se mezclen
+        are_consecutive = curr_folio == prev_folio + 1
+        same_severity = prev_sev == curr_sev
+        same_flags = prev_flags == curr_flags  # Compara conjuntos completos
+        
+        if are_consecutive and same_severity and same_flags:
+            current_group.append(pairs[i])
+        else:
+            groups.append(current_group)
+            current_group = [pairs[i]]
+    
+    groups.append(current_group)
+    
+    # Convertir a formato para uso en PDF
+    result = []
+    for group in groups:
+        if len(group) == 1:
+            # Folio individual
+            result.append({'type': 'single', 'row': group[0][1]})
+        else:
+            # Folios consecutivos con mismo severity y flags
+            folios = [g[0] for g in group]
+            r = group[0][1]  # Usar primer registro como referencia (todos tienen iguales flags)
+            result.append({
+                'type': 'range',
+                'start': min(folios),
+                'end': max(folios),
+                'count': len(folios),
+                'row': r,
+                'folios': folios
+            })
+    
+    return result
+
+
+def _format_folio_for_pdf(row, folio_style):
+    """Formatea el folio para mostrar en PDF, manejando rangos de consecutivos."""
+    if isinstance(row, dict) and row.get('type') == 'range':
+        return Paragraph(f"<code>{row['start']} - {row['end']}</code>", folio_style)
+    available = row.get('kind') == 'pair'
+    folio_text = f"<code>{row.get('folio', '—')}</code>" if available else row.get('folio', '—')
+    return Paragraph(folio_text, folio_style)
 
 
 def _name_code_cell(display, cell_style):
@@ -186,22 +273,29 @@ def build_report_pdf(rows, out_path, totals=None):
 # Informe PDF agrupado por planta
 # ---------------------------------------------------------------------------
 
-def build_report_pdf_by_plant(verify_result, out_path):
+def build_report_pdf_by_plant(verify_result, output_or_path):
     """Genera el informe PDF con secciones por planta.
 
     Args:
         verify_result: dict devuelto por verify_pairs.build_verify_pairs_by_plant.
-        out_path: ruta destino del PDF.
+        output_or_path: ruta del archivo (str/Path) o objeto file-like (BytesIO) para salida.
 
-    Devuelve la ruta del PDF generado.
+    Devuelve la ruta del PDF generado (si se pasó una ruta) o None (si se pasó BytesIO).
     """
+    # Determinar si output_or_path es un path o un file-like
+    is_path = isinstance(output_or_path, (str, Path))
+    if is_path:
+        out_path = Path(output_or_path) if not isinstance(output_or_path, Path) else output_or_path
+    else:
+        out_path = None
+    
     plants = verify_result.get('plants', {})
     totals = verify_result.get('totals', {})
     errors = verify_result.get('errors', [])
 
     landscape_a4 = landscape(A4)
     doc = SimpleDocTemplate(
-        out_path,
+        output_or_path if not is_path else str(output_or_path),
         pagesize=landscape_a4,
         leftMargin=6 * mm,
         rightMargin=6 * mm,
@@ -328,11 +422,15 @@ def build_report_pdf_by_plant(verify_result, out_path):
     ))
 
     doc.build(story)
-    return out_path
+    # Si se pasó un BytesIO, no hay ruta que devolver
+    return None if not is_path else out_path
 
 
 def _des_ins_table(rows, folio_style, cell_style, head_style):
     """Tabla de pares DES-INS para una planta."""
+    # Agrupar folios consecutivos
+    grouped = _group_consecutive_folios(rows)
+    
     header = [
         Paragraph(t, head_style) for t in
         ['N°Sif', 'N°Folio', 'Planta', 'F. Insp.', 'F. Desp.',
@@ -340,12 +438,44 @@ def _des_ins_table(rows, folio_style, cell_style, head_style):
     ]
     data = [header]
     row_bg = []
-    for i, r in enumerate(rows, start=1):
-        data.append(_row_cells(r, folio_style, cell_style, head_style))
-        if r['kind'] == 'pair' and r['n_flags'] > 0:
-            row_bg.append((i, colors.HexColor('#FDE2E2')))
-        elif r['kind'] != 'pair':
-            row_bg.append((i, colors.HexColor('#FFF3D6')))
+    row_idx = 1  # Para tracking de colores
+    
+    for item in grouped:
+        if item['type'] == 'single':
+            r = item['row']
+            data.append(_row_cells(r, folio_style, cell_style, head_style))
+            if r['kind'] == 'pair' and r['n_flags'] > 0:
+                row_bg.append((row_idx, colors.HexColor('#FDE2E2')))
+            elif r['kind'] != 'pair':
+                row_bg.append((row_idx, colors.HexColor('#FFF3D6')))
+            row_idx += 1
+        else:
+            # Rango de folios consecutivos
+            r = item['row']
+            # Usar el primer folio como referencia, pero mostrar el rango
+            available = r.get('kind') == 'pair'
+            folio_text = f"<code>{item['start']} - {item['end']}</code>" if available else f"{item['start']} - {item['end']}"
+            
+            data.append([
+                r['sif'],
+                Paragraph(folio_text, folio_style),
+                _name_code_cell(r.get('planta_display', _NA), cell_style),
+                _escape_in_cbox(r.get('fecha_ins_display', _NA), cell_style),
+                _escape_in_cbox(r.get('fecha_des_display', _NA), cell_style),
+                _name_code_cell(r.get('especie_display', _NA), cell_style),
+                _name_code_cell(r.get('mercado_display', _NA), cell_style),
+                r.get('cajas_folio', 0) if available else _NA,
+                _cb(r['flag_c'], available),
+                _cb(r['flag_m'], available),
+                _cb(r['flag_f'], available),
+                _cb(r.get('flag_m_sec', False), available),
+            ])
+            
+            if available and r['n_flags'] > 0:
+                row_bg.append((row_idx, colors.HexColor('#FDE2E2')))
+            elif not available:
+                row_bg.append((row_idx, colors.HexColor('#FFF3D6')))
+            row_idx += 1
 
     col_widths = [
         14 * mm, 24 * mm, 16 * mm, 16 * mm, 16 * mm,

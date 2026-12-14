@@ -14,8 +14,9 @@ from werkzeug.utils import secure_filename
 # Agregar parsers al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
 from flask_cors import CORS
+from io import BytesIO
 from parsers.des_parser import parse_des_file, des_to_dataframe
 from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
@@ -46,6 +47,10 @@ IMPORT_DIR = BASE_DIR / 'imports'
 STATIC_DIR = BASE_DIR / 'static'
 META_DIR = DATA_DIR / '.meta'  # Directorio para almacenar metadatos
 
+# Historial de consultas - usa el home del usuario
+HISTORY_DIR = Path.home() / '.svd-history'
+HISTORY_FILE = HISTORY_DIR / 'verify_history.json'
+
 # Crear estructura de directorios
 DATA_DIR.mkdir(exist_ok=True)
 IMPORT_DIR.mkdir(exist_ok=True)
@@ -53,6 +58,7 @@ META_DIR.mkdir(exist_ok=True)
 for folder in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
     (DATA_DIR / folder).mkdir(exist_ok=True)
 STATIC_DIR.mkdir(exist_ok=True)
+HISTORY_DIR.mkdir(exist_ok=True)
 
 
 def _resolve_file_path(file_type, filename):
@@ -159,6 +165,67 @@ def update_file_meta(filepath, status=None):
         json.dump(meta, f, indent=2)
     return meta
 
+
+# === Historial de consultas ===
+
+def load_verify_history():
+    """Carga el historial de consultas de verificación"""
+    if HISTORY_FILE.exists():
+        try:
+            with open(HISTORY_FILE, 'r') as f:
+                return json.load(f)
+        except (json.JSONDecodeError, IOError):
+            pass
+    return {'entries': [], 'lastUpdated': None}
+
+
+def save_verify_history(history):
+    """Guarda el historial de consultas de verificación"""
+    history['lastUpdated'] = datetime.now().isoformat()
+    with open(HISTORY_FILE, 'w') as f:
+        json.dump(history, f, indent=2)
+
+
+def add_to_verify_history(planta_code, totals, errors):
+    """Agrega una entrada al historial cuando se usa el modal de verificación"""
+    history = load_verify_history()
+    
+    entry = {
+        'id': f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{planta_code}",
+        'timestamp': datetime.now().isoformat(),
+        'planta': planta_code,
+        'totals': totals or {},
+        'errors': errors or [],
+        'hasErrors': bool(errors and len(errors) > 0)
+    }
+    
+    # Agregar al inicio (más reciente primero)
+    history['entries'].insert(0, entry)
+    
+    # Mantener solo las últimas 100 entradas
+    if len(history['entries']) > 100:
+        history['entries'] = history['entries'][:100]
+    
+    save_verify_history(history)
+    return entry
+
+
+def get_verify_history(limit=50):
+    """Obtiene las últimas N entradas del historial"""
+    history = load_verify_history()
+    return {
+        'entries': history['entries'][:limit],
+        'total': len(history['entries']),
+        'lastUpdated': history.get('lastUpdated')
+    }
+
+
+def clear_verify_history():
+    """Borra el historial de consultas"""
+    if HISTORY_FILE.exists():
+        HISTORY_FILE.unlink()
+    return {'success': True, 'message': 'Historial borrado'}
+
 def list_files_with_meta():
     """Lista los archivos con sus estados, organizados por planta y tipo."""
     files = {'des': [], 'rep': [], 'ins': [], 'int': [], 'det': [], 'txt': []}
@@ -215,6 +282,13 @@ SAG_CONFIG = {
 
 # Estado de la comprobación de actualización (lo llena el hilo en background)
 UPDATE_STATUS = {'checked': False, 'result': None}
+
+# Cache para resultados de verificación (evita recalcular al generar PDF)
+VERIFY_CACHE = {
+    'data': None,
+    'timestamp': 0,
+    'ttl': 2  # 2 segundos de TTL
+}
 
 
 @app.route('/api/update')
@@ -631,35 +705,162 @@ def delete_file():
         return jsonify({'error': f'Error al eliminar archivo: {str(e)}'}), 500
 
 
+def _get_verify_data(force_refresh=False):
+    """Obtiene los datos de verificación con caching en memoria.
+    
+    Esto evita recalcular la verificación cuando se genera el PDF
+    inmediatamente después de consultar /api/verify/pairs.
+    """
+    import time
+    current_time = time.time()
+    
+    # Si el cache está expirado o se fuerza refresco
+    if force_refresh or (current_time - VERIFY_CACHE['timestamp']) > VERIFY_CACHE['ttl']:
+        VERIFY_CACHE['data'] = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+        VERIFY_CACHE['timestamp'] = current_time
+    
+    return VERIFY_CACHE['data']
+
+
 @app.route('/api/verify/pairs')
 def verify_pairs_endpoint():
     """Verificación por folio de pallet agrupada por planta.
     Empareja .INS y .DES, incluye .REP y .INT, y agrupa todo por planta."""
-    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+    res = _get_verify_data()
+    # Guardar en historial cuando se consulta (abre el modal de verificación)
+    # Usar planta 'ALL' como código especial para indicar consulta general
+    add_to_verify_history('ALL', res.get('totals'), [])
     return jsonify(res)
 
 
 @app.route('/api/verify/report.pdf')
 def verify_report_pdf():
-    """Genera y devuelve el informe PDF de verificación agrupado por planta."""
+    """Genera y devuelve el informe PDF de verificación agrupado por planta.
+    
+    Optimización: Usa caching en memoria y genera PDF directamente en BytesIO
+    para evitar escritura a disco innecesaria.
+    """
     if report_pdf is None:
         return jsonify({
             'error': 'reportlab no está disponible en este build; '
                      'no se puede generar el PDF.'
         }), 500
-    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+    
+    import time
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    out = META_DIR / f'informe_verificacion_{stamp}.pdf'
+    filename = f'informe_verificacion_{stamp}.pdf'
+    
     try:
-        report_pdf.build_report_pdf_by_plant(res, str(out))
-        return send_file(
-            str(out),
+        # Obtener datos con cache (si ya se calcularon recientemente, los reutiliza)
+        res = _get_verify_data(force_refresh=True)
+        
+        # Generar PDF directamente en memoria
+        pdf_buffer = BytesIO()
+        report_pdf.build_report_pdf_by_plant(res, pdf_buffer)
+        pdf_buffer.seek(0)
+        
+        # Enviar directamente desde memoria sin escribir a disco
+        return Response(
+            pdf_buffer.getvalue(),
             mimetype='application/pdf',
-            as_attachment=True,
-            download_name=f'informe_verificacion_{stamp}.pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_buffer.getvalue())),
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+            }
         )
     except Exception as e:
         return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
+
+
+@app.route('/api/verify/plant/<plant_code>.pdf')
+def verify_plant_pdf(plant_code):
+    """Genera y devuelve el informe PDF para una planta específica.
+    
+    Más eficiente que el PDF general porque solo procesa una planta.
+    """
+    if report_pdf is None:
+        return jsonify({
+            'error': 'reportlab no está disponible en este build; '
+                     'no se puede generar el PDF.'
+        }), 500
+    
+    try:
+        # Obtener datos de la planta específica
+        res = _get_verify_data()
+        
+        if plant_code not in res.get('plants', {}):
+            return jsonify({'error': 'Planta no encontrada'}), 404
+        
+        # Construir estructura para build_report_pdf_by_plant
+        # Necesitamos al menos un 'rows' para que genere tabla
+        plant_data = res['plants'][plant_code]
+        verify_result = {
+            'plants': {plant_code: plant_data},
+            'totals': {
+                'des': plant_data.get('file_count', {}).get('des', 0),
+                'ins': plant_data.get('file_count', {}).get('ins', 0),
+                'rep': plant_data.get('file_count', {}).get('rep', 0),
+                'int': plant_data.get('file_count', {}).get('int', 0),
+                'det_files': plant_data.get('file_count', {}).get('det', 0),
+                'n_plants': 1,
+            },
+            'errors': res.get('errors', [])
+        }
+        
+        # Generar nombre del archivo
+        filename = f'informe_planta_{plant_code}.pdf'
+        
+        # Crear PDF en memoria
+        pdf_buffer = BytesIO()
+        report_pdf.build_report_pdf_by_plant(verify_result, pdf_buffer)
+        pdf_buffer.seek(0)
+        
+        # Enviar PDF
+        return Response(
+            pdf_buffer.getvalue(),
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_buffer.getvalue())),
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+            }
+        )
+    except Exception as e:
+        return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
+
+
+@app.route('/api/verify/pairs/<plant_code>')
+def verify_pairs_by_plant(plant_code):
+    """Verificación para una planta específica (más eficiente que cargar todo)."""
+    res = _get_verify_data()
+    if plant_code in res.get('plants', {}):
+        # Agregar al historial cuando se accede a una planta
+        add_to_verify_history(plant_code, res.get('totals'), res.get('errors', []))
+        return jsonify({
+            'plant': res['plants'][plant_code],
+            'totals': res['totals'],
+            'errors': res.get('errors', [])
+        })
+    return jsonify({'error': 'Planta no encontrada', 'plants': {}}), 404
+
+
+# === Historial de consultas ===
+
+@app.route('/api/verify/history')
+def get_verify_history_api():
+    """Obtiene el historial de consultas de verificación"""
+    return jsonify(get_verify_history(limit=100))
+
+
+@app.route('/api/verify/history/clear', methods=['POST'])
+def clear_verify_history_api():
+    """Borra el historial de consultas"""
+    return jsonify(clear_verify_history())
 
 
 # Páginas principales

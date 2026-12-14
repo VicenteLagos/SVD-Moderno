@@ -189,6 +189,9 @@ def build_verify_pairs(des_folder, ins_folder):
                     flags.append('M')
                 if flag_f:
                     flags.append('F')
+                
+                # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
+                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags]) if flags else 0
 
                 rows.append({
                     'kind': 'pair',
@@ -213,6 +216,7 @@ def build_verify_pairs(des_folder, ins_folder):
                     'flag_f': flag_f,
                     'flags': flags,
                     'n_flags': len(flags),
+                    'severity': severity,
                     'error_summary': errors_txt,
                     'des_name': des_fn,
                     'ins_name': ins_fn,
@@ -249,6 +253,7 @@ def build_verify_pairs(des_folder, ins_folder):
                 'flag_f': False,
                 'flags': [],
                 'n_flags': 0,
+                'severity': 3,  # Sin par es crítico (igual que M)
                 'error_summary': [f'Folio {folio} inspeccionado sin despacho'],
                 'des_name': '—',
                 'ins_name': ins_fn,
@@ -285,15 +290,19 @@ def build_verify_pairs(des_folder, ins_folder):
                 'flag_f': False,
                 'flags': [],
                 'n_flags': 0,
+                'severity': 3,  # Sin par es crítico (igual que M)
                 'error_summary': [f'Folio {folio} despachado sin inspección'],
                 'des_name': des_fn,
                 'ins_name': '—',
             })
 
-    # Orden: pares por (sif, des_corr, folio), luego sin par (INS primero, DES después)
+    # Orden: errores críticos primero, luego por (sif, des_corr, folio), luego sin par (INS primero, DES después)
     def _sort_key(r):
         kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2}
-        return (kind_order.get(r['kind'], 9), r['sif'], r['des_corr'], r['folio'])
+        # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
+        # Invertir para orden descendente: errores críticos primero
+        severity = r.get('severity', 0)
+        return (-severity, kind_order.get(r['kind'], 9), r['sif'], r['des_corr'], r['folio'])
 
     rows.sort(key=_sort_key)
 
@@ -406,6 +415,9 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 # n_flags_critical solo cuenta C, M, F (no S) - S es warning amarillo
                 n_flags_critical = len([f for f in flags if f != 'S'])
                 
+                # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
+                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags]) if flags else 0
+                
                 n_pairs_total += 1
                 if n_flags_critical == 0:
                     n_ok_pairs += 1
@@ -438,6 +450,7 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                         'flag_m_sec': flag_m_sec,
                         'flags': flags,
                         'n_flags': n_flags_critical,  # Solo cuenta flags críticos
+                        'severity': severity,
                         'error_summary': errors_txt,
                         'des_name': des_fn,
                         'ins_name': ins_fn,
@@ -487,6 +500,7 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 'flag_m_sec': flag_m_sec,
                 'flags': ['S'] if flag_m_sec else [],
                 'n_flags': 0,  # Flag S es warning, no error crítico
+                'severity': 3 if not is_recent else 0,  # Sin par es crítico si no es reciente
                 'error_summary': [f'Folio {folio} inspeccionado sin despacho - {ins.solicitud}'],
                 'des_name': '—',
                 'ins_name': ins_fn,
@@ -525,15 +539,19 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 'flag_f': False,
                 'flags': [],
                 'n_flags': 0,
+                'severity': 3,  # Sin par es crítico (igual que M)
                 'error_summary': [f'Folio {folio} despachado sin inspección'],
                 'des_name': des_fn,
                 'ins_name': '—',
             })
 
-    # Orden: pares por (sif, des_corr, folio), luego sin par (INS primero, DES después)
+    # Orden: errores críticos primero, luego por (sif, des_corr, folio), luego sin par (INS primero, DES después)
     def _sort_key(r):
         kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2}
-        return (kind_order.get(r['kind'], 9), r['sif'], r['des_corr'], r['folio'])
+        # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
+        # Invertir para orden descendente: errores críticos primero
+        severity = r.get('severity', 0)
+        return (-severity, kind_order.get(r['kind'], 9), r['sif'], r['des_corr'], r['folio'])
 
     rows.sort(key=_sort_key)
     
