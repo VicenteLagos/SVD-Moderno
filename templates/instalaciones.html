@@ -11,8 +11,11 @@
 <div class="row g-4">
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header bg-warning text-dark fw-bold">
-                <i class="bi bi-file-earmark-check"></i> Archivos .INS Encontrados
+            <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-file-earmark-check"></i> Archivos .INS Encontrados</span>
+                <button class="btn btn-sm btn-danger d-flex align-items-center gap-1" onclick="deleteAllFiles('ins')" title="Eliminar todos los archivos .INS">
+                    <i class="bi bi-trash3"></i> Eliminar todo
+                </button>
             </div>
             <div class="list-group list-group-flush" id="ins-files-list">
                 <div class="p-3 text-center text-muted">
@@ -196,6 +199,28 @@ function deleteFile(path) {
         })
         .catch(err => {
             alert('Error al eliminar el archivo');
+        });
+    }
+}
+
+function deleteAllFiles(fileType) {
+    if (confirm(`¿Estás seguro de que deseas eliminar TODOS los archivos .${fileType.toUpperCase()}? Esta acción no se puede deshacer.`)) {
+        fetch('/api/files/delete-all', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({'type': fileType})
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+            alert(data.message + (data.errors && data.errors.length ? '\n\nErrores:\n' + data.errors.join('\n') : ''));
+            loadFiles(); // Recargar lista
+        })
+        .catch(err => {
+            alert('Error al eliminar archivos: ' + err.message);
         });
     }
 }

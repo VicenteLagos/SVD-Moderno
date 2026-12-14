@@ -705,6 +705,54 @@ def delete_file():
         return jsonify({'error': f'Error al eliminar archivo: {str(e)}'}), 500
 
 
+@app.route('/api/files/delete-all', methods=['POST'])
+def delete_all_files():
+    """Elimina TODOS los archivos de un tipo (des, ins, rep, int) para hacer una nueva inspección."""
+    data = request.get_json() or {}
+    file_type = data.get('type', '').lower()
+    
+    if file_type not in ('des', 'ins', 'rep', 'int'):
+        return jsonify({'error': 'Tipo de archivo no válido (usa: des, ins, rep, int)'}), 400
+    
+    removed = 0
+    errors = []
+    
+    def _delete_one(f):
+        nonlocal removed
+        f.unlink()
+        meta_file = META_DIR / f'{f.name}.json'
+        if meta_file.exists():
+            meta_file.unlink()
+        removed += 1
+    
+    # Estructura nueva: data/planta_{code}/{ext}/
+    for ext_dir in sorted(DATA_DIR.glob(f'planta_*/{file_type}')):
+        if not ext_dir.is_dir():
+            continue
+        for f in ext_dir.glob('*'):
+            if f.suffix.lower() == f'.{file_type}':
+                try:
+                    _delete_one(f)
+                except Exception as e:
+                    errors.append(f'{f.name}: {str(e)}')
+    
+    # Estructura plana legacy: data/{ext}/
+    old_dir = DATA_DIR / file_type
+    if old_dir.exists() and old_dir.is_dir():
+        for f in old_dir.glob('*'):
+            if f.suffix.lower() == f'.{file_type}' and f.is_file():
+                try:
+                    _delete_one(f)
+                except Exception as e:
+                    errors.append(f'{f.name}: {str(e)}')
+    
+    return jsonify({
+        'message': f'Eliminados {removed} archivos .{file_type.upper()}',
+        'removed': removed,
+        'errors': errors
+    })
+
+
 def _get_verify_data(force_refresh=False):
     """Obtiene los datos de verificación con caching en memoria.
     
