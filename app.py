@@ -14,8 +14,9 @@ from werkzeug.utils import secure_filename
 # Agregar parsers al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
 from flask_cors import CORS
+from io import BytesIO
 from parsers.des_parser import parse_des_file, des_to_dataframe
 from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
@@ -215,6 +216,13 @@ SAG_CONFIG = {
 
 # Estado de la comprobación de actualización (lo llena el hilo en background)
 UPDATE_STATUS = {'checked': False, 'result': None}
+
+# Cache para resultados de verificación (evita recalcular al generar PDF)
+VERIFY_CACHE = {
+    'data': None,
+    'timestamp': 0,
+    'ttl': 2  # 2 segundos de TTL
+}
 
 
 @app.route('/api/update')
@@ -631,32 +639,68 @@ def delete_file():
         return jsonify({'error': f'Error al eliminar archivo: {str(e)}'}), 500
 
 
+def _get_verify_data(force_refresh=False):
+    """Obtiene los datos de verificación con caching en memoria.
+    
+    Esto evita recalcular la verificación cuando se genera el PDF
+    inmediatamente después de consultar /api/verify/pairs.
+    """
+    import time
+    current_time = time.time()
+    
+    # Si el cache está expirado o se fuerza refresco
+    if force_refresh or (current_time - VERIFY_CACHE['timestamp']) > VERIFY_CACHE['ttl']:
+        VERIFY_CACHE['data'] = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+        VERIFY_CACHE['timestamp'] = current_time
+    
+    return VERIFY_CACHE['data']
+
+
 @app.route('/api/verify/pairs')
 def verify_pairs_endpoint():
     """Verificación por folio de pallet agrupada por planta.
     Empareja .INS y .DES, incluye .REP y .INT, y agrupa todo por planta."""
-    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+    res = _get_verify_data()
     return jsonify(res)
 
 
 @app.route('/api/verify/report.pdf')
 def verify_report_pdf():
-    """Genera y devuelve el informe PDF de verificación agrupado por planta."""
+    """Genera y devuelve el informe PDF de verificación agrupado por planta.
+    
+    Optimización: Usa caching en memoria y genera PDF directamente en BytesIO
+    para evitar escritura a disco innecesaria.
+    """
     if report_pdf is None:
         return jsonify({
             'error': 'reportlab no está disponible en este build; '
                      'no se puede generar el PDF.'
         }), 500
-    res = verify_pairs.build_verify_pairs_by_plant(str(DATA_DIR))
+    
+    import time
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    out = META_DIR / f'informe_verificacion_{stamp}.pdf'
+    filename = f'informe_verificacion_{stamp}.pdf'
+    
     try:
-        report_pdf.build_report_pdf_by_plant(res, str(out))
-        return send_file(
-            str(out),
+        # Obtener datos con cache (si ya se calcularon recientemente, los reutiliza)
+        res = _get_verify_data(force_refresh=True)
+        
+        # Generar PDF directamente en memoria
+        pdf_buffer = BytesIO()
+        report_pdf.build_report_pdf_by_plant(res, pdf_buffer)
+        pdf_buffer.seek(0)
+        
+        # Enviar directamente desde memoria sin escribir a disco
+        return Response(
+            pdf_buffer.getvalue(),
             mimetype='application/pdf',
-            as_attachment=True,
-            download_name=f'informe_verificacion_{stamp}.pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_buffer.getvalue())),
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+            }
         )
     except Exception as e:
         return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
