@@ -6,6 +6,7 @@ hay error en ese folio.
 """
 import datetime
 import re
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -186,22 +187,29 @@ def build_report_pdf(rows, out_path, totals=None):
 # Informe PDF agrupado por planta
 # ---------------------------------------------------------------------------
 
-def build_report_pdf_by_plant(verify_result, out_path):
+def build_report_pdf_by_plant(verify_result, output_or_path):
     """Genera el informe PDF con secciones por planta.
 
     Args:
         verify_result: dict devuelto por verify_pairs.build_verify_pairs_by_plant.
-        out_path: ruta destino del PDF.
+        output_or_path: ruta del archivo (str/Path) o objeto file-like (BytesIO) para salida.
 
-    Devuelve la ruta del PDF generado.
+    Devuelve la ruta del PDF generado (si se pasó una ruta) o None (si se pasó BytesIO).
     """
+    # Determinar si output_or_path es un path o un file-like
+    is_path = isinstance(output_or_path, (str, Path))
+    if is_path:
+        out_path = Path(output_or_path) if not isinstance(output_or_path, Path) else output_or_path
+    else:
+        out_path = None
+    
     plants = verify_result.get('plants', {})
     totals = verify_result.get('totals', {})
     errors = verify_result.get('errors', [])
 
     landscape_a4 = landscape(A4)
     doc = SimpleDocTemplate(
-        out_path,
+        output_or_path if not is_path else str(output_or_path),
         pagesize=landscape_a4,
         leftMargin=6 * mm,
         rightMargin=6 * mm,
@@ -328,7 +336,8 @@ def build_report_pdf_by_plant(verify_result, out_path):
     ))
 
     doc.build(story)
-    return out_path
+    # Si se pasó un BytesIO, no hay ruta que devolver
+    return None if not is_path else out_path
 
 
 def _des_ins_table(rows, folio_style, cell_style, head_style):
