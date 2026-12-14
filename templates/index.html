@@ -3,20 +3,23 @@
 {% block content %}
 <style>
     #dropzone {
-        border: 2px dashed #adb5bd;
+        border: 2px dashed var(--sag-borde);
         border-radius: .75rem;
         transition: border-color .15s, background-color .15s;
     }
     #dropzone.drag-over {
-        border-color: var(--secondary);
-        background-color: rgba(52, 152, 219, .08);
+        border-color: var(--sag-verde);
+        background-color: var(--sag-verde-clarito);
+    }
+    .bg-sag-hero {
+        background: linear-gradient(135deg, var(--sag-verde) 0%, var(--sag-verde-oscuro) 100%);
     }
     .module-card { transition: transform .15s ease, box-shadow .15s ease; }
     .module-card:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.1); }
 </style>
 
 <div class="row mb-4">
-    <div class="col-12 text-center text-white">
+    <div class="col-12 text-center text-white bg-sag-hero">
         <h1 class="display-4 fw-bold">Software de Gestión Sanitaria Vegetal (SVD)</h1>
         <p class="lead">SAG Track - Trazabilidad de Origen</p>
     </div>
