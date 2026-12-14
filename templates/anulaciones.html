@@ -112,18 +112,17 @@ function loadFiles() {
                 
                 const statusBadge = getStatusBadge(file.status);
                 const deleteBtn = file.status === 'visto' ? 
-                    `<button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick='deleteFile(${JSON.stringify(file.path)})' title="Eliminar archivo visto">
-                        <i class="bi bi-trash"></i>
-                    </button>` : '';
+                    '<button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick="deleteFile(\'' + file.path.replace(/"/g, '\\"') + '\')" title="Eliminar archivo visto">' +
+                        '<i class="bi bi-trash"></i>' +
+                    '</button>' : '';
                 
-                item.innerHTML = `
-                    <div class="d-flex align-items-center overflow-hidden flex-grow-1" onclick='loadFileDetail(${JSON.stringify(file.path)}, ${JSON.stringify(file.name)})' style="cursor: pointer; min-width: 0;" title="${file.name}">
-                        <i class="bi bi-file-earmark-x me-2 text-danger flex-shrink-0"></i>
-                        <strong class="text-truncate me-2">${file.name}</strong>
-                        <span class="flex-shrink-0">${statusBadge}</span>
-                    </div>
-                    ${deleteBtn}
-                `;
+                item.innerHTML = 
+                    '<div class="d-flex align-items-center overflow-hidden flex-grow-1" onclick="loadFileDetail(\'' + file.path.replace(/"/g, '\\"') + '\', \'' + file.name.replace(/"/g, '\\"') + '\')" style="cursor: pointer; min-width: 0;" title="' + file.name + '">' +
+                        '<i class="bi bi-file-earmark-x me-2 text-danger flex-shrink-0"></i>' +
+                        '<strong class="text-truncate me-2">' + file.name + '</strong>' +
+                        '<span class="flex-shrink-0">' + statusBadge + '</span>' +
+                    '</div>' +
+                    deleteBtn;
                 list.appendChild(item);
             });
         });
@@ -164,15 +163,14 @@ function loadFileDetail(path, filename) {
             if (folios.length > 0) {
                 folios.forEach((folio, index) => {
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${index + 1}</td>
-                        <td><code>${folio}</code></td>
-                        <td>
-                            <button class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('${folio}')">
-                                <i class="bi bi-clipboard"></i> Copiar
-                            </button>
-                        </td>
-                    `;
+                    tr.innerHTML = 
+                        '<td>' + (index + 1) + '</td>' +
+                        '<td><code>' + folio + '</code></td>' +
+                        '<td>' +
+                            '<button class="btn btn-sm btn-outline-primary" onclick="copyToClipboard(\'' + folio + '\')">' +
+                                '<i class="bi bi-clipboard"></i> Copiar' +
+                            '</button>' +
+                        '</td>';
                     tbody.appendChild(tr);
                 });
             } else {
@@ -216,7 +214,7 @@ function deleteFile(path) {
 }
 
 function deleteAllFiles(fileType) {
-    if (confirm(`¿Estás seguro de que deseas eliminar TODOS los archivos .${fileType.toUpperCase()}? Esta acción no se puede deshacer.`)) {
+    if (confirm('¿Estás seguro de que deseas eliminar TODOS los archivos .' + fileType.toUpperCase() + '? Esta acción no se puede deshacer.')) {
         fetch('/api/files/delete-all', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
@@ -228,7 +226,7 @@ function deleteAllFiles(fileType) {
                 alert('Error: ' + data.error);
                 return;
             }
-            alert(data.message + (data.errors && data.errors.length ? '\n\nErrores:\n' + data.errors.join('\n') : ''));
+            alert(data.message + (data.errors && data.errors.length ? '\\n\\nErrores:\\n' + data.errors.join('\\n') : ''));
             loadFiles(); // Recargar lista
         })
         .catch(err => {
