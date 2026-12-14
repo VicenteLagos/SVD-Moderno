@@ -41,6 +41,78 @@ def _cb(flagged, available=True):
     return _FILL if flagged else _EMPTY
 
 
+def _group_consecutive_folios(rows):
+    """Agrupa filas con folios consecutivos.
+    
+    Devuelve una lista donde cada elemento es:
+    - Una lista de filas si están separadas (no consecutivas)
+    - Un string "inicio - fin" si son consecutivos
+    
+    Solo agrupa folios de tipo 'pair' que sean numéricos y consecutivos.
+    """
+    if not rows:
+        return []
+    
+    # Filtrar solo filas con folio numérico válido
+    pairs = []
+    for r in rows:
+        if r.get('kind') == 'pair' and r.get('folio'):
+            try:
+                folio_num = int(str(r['folio']).replace('.', '').replace(',', ''))
+                pairs.append((folio_num, r))
+            except (ValueError, TypeError):
+                continue
+    
+    if not pairs:
+        return [{'type': 'single', 'row': r} for r in rows if r.get('kind') != 'pair' or 'folio' not in r]
+    
+    # Agrupar consecutivos
+    groups = []
+    current_group = [pairs[0]]
+    
+    for i in range(1, len(pairs)):
+        prev_folio = current_group[-1][0]
+        curr_folio = pairs[i][0]
+        
+        if curr_folio == prev_folio + 1:
+            current_group.append(pairs[i])
+        else:
+            groups.append(current_group)
+            current_group = [pairs[i]]
+    
+    groups.append(current_group)
+    
+    # Convertir a formato para uso en PDF
+    result = []
+    for group in groups:
+        if len(group) == 1:
+            # Folio individual
+            result.append({'type': 'single', 'row': group[0][1]})
+        else:
+            # Folios consecutivos
+            folios = [g[0] for g in group]
+            r = group[0][1]  # Usar primer registro como referencia
+            result.append({
+                'type': 'range',
+                'start': min(folios),
+                'end': max(folios),
+                'count': len(folios),
+                'row': r,
+                'folios': folios
+            })
+    
+    return result
+
+
+def _format_folio_for_pdf(row, folio_style):
+    """Formatea el folio para mostrar en PDF, manejando rangos de consecutivos."""
+    if isinstance(row, dict) and row.get('type') == 'range':
+        return Paragraph(f"<code>{row['start']} - {row['end']}</code>", folio_style)
+    available = row.get('kind') == 'pair'
+    folio_text = f"<code>{row.get('folio', '—')}</code>" if available else row.get('folio', '—')
+    return Paragraph(folio_text, folio_style)
+
+
 def _name_code_cell(display, cell_style):
     """Celda que apila 'NOMBRE' y 'CÓDIGO' en dos líneas dentro del ancho de la
     columna (evita el desborde sobre la columna siguiente)."""
@@ -342,6 +414,9 @@ def build_report_pdf_by_plant(verify_result, output_or_path):
 
 def _des_ins_table(rows, folio_style, cell_style, head_style):
     """Tabla de pares DES-INS para una planta."""
+    # Agrupar folios consecutivos
+    grouped = _group_consecutive_folios(rows)
+    
     header = [
         Paragraph(t, head_style) for t in
         ['N°Sif', 'N°Folio', 'Planta', 'F. Insp.', 'F. Desp.',
@@ -349,12 +424,44 @@ def _des_ins_table(rows, folio_style, cell_style, head_style):
     ]
     data = [header]
     row_bg = []
-    for i, r in enumerate(rows, start=1):
-        data.append(_row_cells(r, folio_style, cell_style, head_style))
-        if r['kind'] == 'pair' and r['n_flags'] > 0:
-            row_bg.append((i, colors.HexColor('#FDE2E2')))
-        elif r['kind'] != 'pair':
-            row_bg.append((i, colors.HexColor('#FFF3D6')))
+    row_idx = 1  # Para tracking de colores
+    
+    for item in grouped:
+        if item['type'] == 'single':
+            r = item['row']
+            data.append(_row_cells(r, folio_style, cell_style, head_style))
+            if r['kind'] == 'pair' and r['n_flags'] > 0:
+                row_bg.append((row_idx, colors.HexColor('#FDE2E2')))
+            elif r['kind'] != 'pair':
+                row_bg.append((row_idx, colors.HexColor('#FFF3D6')))
+            row_idx += 1
+        else:
+            # Rango de folios consecutivos
+            r = item['row']
+            # Usar el primer folio como referencia, pero mostrar el rango
+            available = r.get('kind') == 'pair'
+            folio_text = f"<code>{item['start']} - {item['end']}</code>" if available else f"{item['start']} - {item['end']}"
+            
+            data.append([
+                r['sif'],
+                Paragraph(folio_text, folio_style),
+                _name_code_cell(r.get('planta_display', _NA), cell_style),
+                _escape_in_cbox(r.get('fecha_ins_display', _NA), cell_style),
+                _escape_in_cbox(r.get('fecha_des_display', _NA), cell_style),
+                _name_code_cell(r.get('especie_display', _NA), cell_style),
+                _name_code_cell(r.get('mercado_display', _NA), cell_style),
+                r.get('cajas_folio', 0) if available else _NA,
+                _cb(r['flag_c'], available),
+                _cb(r['flag_m'], available),
+                _cb(r['flag_f'], available),
+                _cb(r.get('flag_m_sec', False), available),
+            ])
+            
+            if available and r['n_flags'] > 0:
+                row_bg.append((row_idx, colors.HexColor('#FDE2E2')))
+            elif not available:
+                row_bg.append((row_idx, colors.HexColor('#FFF3D6')))
+            row_idx += 1
 
     col_widths = [
         14 * mm, 24 * mm, 16 * mm, 16 * mm, 16 * mm,
