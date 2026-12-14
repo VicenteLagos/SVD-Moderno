@@ -66,16 +66,17 @@
         .plant-filter-pills {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.25rem;
+            gap: 0.4rem;
             margin-bottom: 1rem;
-            max-height: 120px;
-            overflow-y: auto;
-            padding: 0.5rem;
+            padding: 0.6rem;
             background: #f8f9fa;
-            border-radius: 8px;
+            border-radius: 10px;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
         }
         .plant-filter-pills::-webkit-scrollbar {
-            width: 6px;
+            height: 6px;
         }
         .plant-filter-pills::-webkit-scrollbar-track {
             background: #e9ecef;
@@ -85,42 +86,43 @@
             background: #adb5bd;
             border-radius: 3px;
         }
-        .plant-filter-pills .form-check {
-            display: flex;
+        .pill-btn {
+            display: inline-flex;
             align-items: center;
-            margin-bottom: 0;
-        }
-        .plant-filter-pills .form-check-input {
-            margin-right: 0.4rem;
-            width: 16px;
-            height: 16px;
+            justify-content: center;
+            padding: 0.4rem 0.9rem;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            white-space: nowrap;
             flex-shrink: 0;
         }
-        .plant-filter-pills .form-check-label {
-            padding: 0.25rem 0.6rem;
-            background: white;
-            border: 1px solid #dee2e6;
-            border-radius: 9999px;
-            cursor: pointer;
-            font-size: 0.8rem;
-            font-weight: 500;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-        .plant-filter-pills .form-check-input:checked + .form-check-label {
-            background: var(--secondary);
-            color: white;
-            border-color: var(--secondary);
-        }
-        .plant-filter-pills .form-check-input:checked + .form-check-label:hover {
-            background: #2980b9;
-        }
-        .plant-filter-pills .form-check-input:focus + .form-check-label {
-            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
-        }
-        .plant-filter-pills .form-check-label:hover {
+        .pill-btn:hover {
             background: #e9ecef;
+            border-color: #adb5bd;
+        }
+        .pill-btn.active {
+            background: var(--secondary);
+            border-color: var(--secondary);
+            color: white;
+        }
+        .pill-btn.active:hover {
+            background: #2980b9;
+            border-color: #2980b9;
+        }
+        .pill-btn[data-plant] {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+        }
+        .pill-btn.all-pill {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
         }
         /* Modal Verificar: 90% x 90% de la pantalla (Bootstrap modal-xxl se queda corto) */
         #verify-modal .modal-dialog {
@@ -316,79 +318,78 @@
                 return;
             }
 
+            // Estado de los filtros: todas activas por defecto
+            var filterState = { all: true, plants: {} };
+            plantCodes.forEach(function (code) {
+                filterState.plants[code] = true;
+            });
+
+            // Función para aplicar los filtros de plantas a la visibilidad
+            function applyPlantFilters() {
+                var plantSections = document.querySelectorAll('.plant-row-section');
+                plantSections.forEach(function (section) {
+                    var plantCode = section.dataset.plantCode;
+                    var visible = filterState.all || filterState.plants[plantCode];
+                    section.style.display = visible ? '' : 'none';
+                });
+            }
+
             // Crear pills de filtrado por planta
             var pillsContainer = document.getElementById('plant-filter-pills');
             pillsContainer.innerHTML = '';
 
             // Pillo "Todas"
-            var allCheck = '<div class="form-check"><input type="checkbox" class="form-check-input" id="filter-all" checked onchange="togglePlantFilter(this)">' +
-                '<label class="form-check-label" for="filter-all">Todas</label></div>';
-            pillsContainer.innerHTML = allCheck;
+            var allBtn = document.createElement('button');
+            allBtn.className = 'pill-btn all-pill active';
+            allBtn.textContent = 'Todas';
+            allBtn.setAttribute('data-plant', 'all');
+            allBtn.addEventListener('click', function () {
+                // Alternar estado y actualizar botones individuales
+                filterState.all = !filterState.all;
+                this.classList.toggle('active', filterState.all);
+
+                if (filterState.all) {
+                    // Mostrar todas las plantas
+                    plantCodes.forEach(function (code) {
+                        filterState.plants[code] = true;
+                        var btn = document.querySelector('.pill-btn[data-plant="' + code + '"]');
+                        if (btn) btn.classList.add('active');
+                    });
+                } else {
+                    // Ocultar todas las plantas
+                    plantCodes.forEach(function (code) {
+                        filterState.plants[code] = false;
+                        var btn = document.querySelector('.pill-btn[data-plant="' + code + '"]');
+                        if (btn) btn.classList.remove('active');
+                    });
+                }
+                applyPlantFilters();
+            });
+            pillsContainer.appendChild(allBtn);
 
             // Pills para cada planta
             plantCodes.forEach(function (code) {
-                var pillId = 'filter-plant-' + code;
-                var pill = '<div class="form-check"><input type="checkbox" class="form-check-input" id="' + pillId + '" checked onchange="togglePlantFilter(this)" data-plant="' + code + '">' +
-                    '<label class="form-check-label" for="' + pillId + '">Planta ' + esc(code) + '</label></div>';
-                pillsContainer.innerHTML += pill;
-            });
+                var btn = document.createElement('button');
+                btn.className = 'pill-btn active';
+                btn.textContent = 'Planta ' + code;
+                btn.setAttribute('data-plant', code);
+                btn.addEventListener('click', function () {
+                    // Alternar estado de esta planta
+                    filterState.plants[code] = !filterState.plants[code];
+                    this.classList.toggle('active', filterState.plants[code]);
 
-            // Función para verificar si una planta debe mostrarse
-            window.isPlantVisible = function (code) {
-                var pillsContainer = document.getElementById('plant-filter-pills');
-                var allCheckbox = document.getElementById('filter-all');
+                    // Actualizar estado de "Todas" (solo marcada si todas están marcadas)
+                    var allActive = plantCodes.every(function (c) {
+                        return filterState.plants[c];
+                    });
+                    filterState.all = allActive;
+                    var allBtnEl = document.querySelector('.pill-btn[data-plant="all"]');
+                    if (allBtnEl) allBtnEl.classList.toggle('active', allActive);
 
-                if (!allCheckbox) return true;
-                if (allCheckbox.checked) return true;
-
-                var plantCheckbox = document.getElementById('filter-plant-' + code);
-                return plantCheckbox && plantCheckbox.checked;
-            };
-
-            // Función para aplicar los filtros de plantas a la visibilidad
-            window.applyPlantFilters = function () {
-                var plantSections = document.querySelectorAll('.plant-row-section');
-                plantSections.forEach(function (section) {
-                    var plantCode = section.dataset.plantCode;
-                    if (window.isPlantVisible(plantCode)) {
-                        section.style.display = '';
-                    } else {
-                        section.style.display = 'none';
-                    }
+                    applyPlantFilters();
                 });
-            };
-
-            // Función global para togglear filtros
-            window.togglePlantFilter = function (checkbox) {
-                var pillsContainer = document.getElementById('plant-filter-pills');
-                var allCheckbox = document.getElementById('filter-all');
-
-                if (checkbox.id === 'filter-all') {
-                    // Si "Todas" se marca, marcar todas las plantas
-                    if (checkbox.checked) {
-                        var allOtherCheckboxes = pillsContainer.querySelectorAll('input[type="checkbox"][id^="filter-plant-"]');
-                        allOtherCheckboxes.forEach(function (cb) {
-                            cb.checked = true;
-                            cb.indeterminate = false;
-                        });
-                    }
-                } else {
-                    // Si una planta individual cambia, determinar estado de "Todas"
-                    if (!checkbox.checked) {
-                        var anyChecked = pillsContainer.querySelectorAll('input[type="checkbox"][id^="filter-plant-"]:checked').length > 0;
-                        allCheckbox.checked = false;
-                        allCheckbox.indeterminate = anyChecked;
-                    } else {
-                        var totalPlants = pillsContainer.querySelectorAll('input[type="checkbox"][id^="filter-plant-"]').length;
-                        var checkedPlants = pillsContainer.querySelectorAll('input[type="checkbox"][id^="filter-plant-"]:checked').length;
-                        allCheckbox.checked = (checkedPlants === totalPlants);
-                        allCheckbox.indeterminate = false;
-                    }
-                }
-
-                // Aplicar filtros
-                window.applyPlantFilters();
-            };
+                pillsContainer.appendChild(btn);
+            });
 
             if (t.flagged > 0) {
                 summary.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>' +
