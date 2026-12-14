@@ -24,8 +24,9 @@ Es una **aplicación web intuitiva** que te ayuda a **gestionar toda la document
 ## 🚀 Características principales
 
 ### ✅ **Subida y organización automática**
-- Arrastra y suelta hasta 100 archivos a la vez
+- Arrastra y suelta hasta **100 archivos a la vez**, sin límite máximo
 - El sistema los organiza automáticamente por planta y tipo
+- **Soporte para carga masiva**: 6977+ archivos con indicación de progreso por lotes
 - Sin límite de archivos - ¡procesa lo que necesites!
 
 ### ✅ **Verificación inteligente de datos**
