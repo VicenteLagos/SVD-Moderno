@@ -727,6 +727,9 @@ def verify_pairs_endpoint():
     """Verificación por folio de pallet agrupada por planta.
     Empareja .INS y .DES, incluye .REP y .INT, y agrupa todo por planta."""
     res = _get_verify_data()
+    # Guardar en historial cuando se consulta (abre el modal de verificación)
+    # Usar planta 'ALL' como código especial para indicar consulta general
+    add_to_verify_history('ALL', res.get('totals'), [])
     return jsonify(res)
 
 

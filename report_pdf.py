@@ -45,10 +45,15 @@ def _group_consecutive_folios(rows):
     """Agrupa filas con folios consecutivos.
     
     Devuelve una lista donde cada elemento es:
-    - Una lista de filas si están separadas (no consecutivas)
-    - Un string "inicio - fin" si son consecutivos
+    - Un dict con 'type': 'single' y 'row' para filas individuales
+    - Un dict con 'type': 'range', 'start', 'end', 'count', 'row', 'folios' para rangos
     
-    Solo agrupa folios de tipo 'pair' que sean numéricos y consecutivos.
+    Solo agrupa folios de tipo 'pair' que sean numéricos, consecutivos, y tienen
+    el mismo severity y mismas flags críticos (C, M, F). Esto asegura que los
+    errores de severity diferente se muestren por separado.
+    
+    NOTA: El orden de las filas debe estar previamente por severity (descendente)
+    para que los errores críticos aparezcan primero en el PDF.
     """
     if not rows:
         return []
@@ -59,22 +64,31 @@ def _group_consecutive_folios(rows):
         if r.get('kind') == 'pair' and r.get('folio'):
             try:
                 folio_num = int(str(r['folio']).replace('.', '').replace(',', ''))
-                pairs.append((folio_num, r))
+                # Incluir severity y flags para comparación de compatibilidad
+                severity = r.get('severity', 0)
+                flags = set(r.get('flags', []))
+                pairs.append((folio_num, r, severity, flags))
             except (ValueError, TypeError):
                 continue
     
     if not pairs:
         return [{'type': 'single', 'row': r} for r in rows if r.get('kind') != 'pair' or 'folio' not in r]
     
-    # Agrupar consecutivos
+    # Agrupar consecutivos con mismas flags críticos
     groups = []
     current_group = [pairs[0]]
     
     for i in range(1, len(pairs)):
-        prev_folio = current_group[-1][0]
-        curr_folio = pairs[i][0]
+        prev_folio, prev_r, prev_sev, prev_flags = current_group[-1]
+        curr_folio, curr_r, curr_sev, curr_flags = pairs[i]
         
-        if curr_folio == prev_folio + 1:
+        # Agrupar solo si son consecutivos Y tienen el mismo severity y flags
+        # Esto asegura que los diferentes tipos de error no se mezclen
+        are_consecutive = curr_folio == prev_folio + 1
+        same_severity = prev_sev == curr_sev
+        same_flags = prev_flags == curr_flags  # Compara conjuntos completos
+        
+        if are_consecutive and same_severity and same_flags:
             current_group.append(pairs[i])
         else:
             groups.append(current_group)
@@ -89,9 +103,9 @@ def _group_consecutive_folios(rows):
             # Folio individual
             result.append({'type': 'single', 'row': group[0][1]})
         else:
-            # Folios consecutivos
+            # Folios consecutivos con mismo severity y flags
             folios = [g[0] for g in group]
-            r = group[0][1]  # Usar primer registro como referencia
+            r = group[0][1]  # Usar primer registro como referencia (todos tienen iguales flags)
             result.append({
                 'type': 'range',
                 'start': min(folios),
