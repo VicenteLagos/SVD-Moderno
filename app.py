@@ -664,19 +664,6 @@ def verify_pairs_endpoint():
     return jsonify(res)
 
 
-@app.route('/api/verify/pairs/<plant_code>')
-def verify_pairs_by_plant(plant_code):
-    """Verificación para una planta específica (más eficiente que cargar todo)."""
-    res = _get_verify_data()
-    if plant_code in res.get('plants', {}):
-        return jsonify({
-            'plant': res['plants'][plant_code],
-            'totals': res['totals'],
-            'errors': res.get('errors', [])
-        })
-    return jsonify({'error': 'Planta no encontrada', 'plants': {}}), 404
-
-
 @app.route('/api/verify/report.pdf')
 def verify_report_pdf():
     """Genera y devuelve el informe PDF de verificación agrupado por planta.
@@ -717,6 +704,78 @@ def verify_report_pdf():
         )
     except Exception as e:
         return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
+
+
+@app.route('/api/verify/plant/<plant_code>.pdf')
+def verify_plant_pdf(plant_code):
+    """Genera y devuelve el informe PDF para una planta específica.
+    
+    Más eficiente que el PDF general porque solo procesa una planta.
+    """
+    if report_pdf is None:
+        return jsonify({
+            'error': 'reportlab no está disponible en este build; '
+                     'no se puede generar el PDF.'
+        }), 500
+    
+    try:
+        # Obtener datos de la planta específica
+        res = _get_verify_data()
+        
+        if plant_code not in res.get('plants', {}):
+            return jsonify({'error': 'Planta no encontrada'}), 404
+        
+        # Construir estructura para build_report_pdf_by_plant
+        # Necesitamos al menos un 'rows' para que genere tabla
+        plant_data = res['plants'][plant_code]
+        verify_result = {
+            'plants': {plant_code: plant_data},
+            'totals': {
+                'des': plant_data.get('file_count', {}).get('des', 0),
+                'ins': plant_data.get('file_count', {}).get('ins', 0),
+                'rep': plant_data.get('file_count', {}).get('rep', 0),
+                'int': plant_data.get('file_count', {}).get('int', 0),
+                'det_files': plant_data.get('file_count', {}).get('det', 0),
+                'n_plants': 1,
+            },
+            'errors': res.get('errors', [])
+        }
+        
+        # Generar nombre del archivo
+        filename = f'informe_planta_{plant_code}.pdf'
+        
+        # Crear PDF en memoria
+        pdf_buffer = BytesIO()
+        report_pdf.build_report_pdf_by_plant(verify_result, pdf_buffer)
+        pdf_buffer.seek(0)
+        
+        # Enviar PDF
+        return Response(
+            pdf_buffer.getvalue(),
+            mimetype='application/pdf',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Length': str(len(pdf_buffer.getvalue())),
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'Pragma': 'no-cache',
+                'Expires': '0'
+            }
+        )
+    except Exception as e:
+        return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
+
+
+@app.route('/api/verify/pairs/<plant_code>')
+def verify_pairs_by_plant(plant_code):
+    """Verificación para una planta específica (más eficiente que cargar todo)."""
+    res = _get_verify_data()
+    if plant_code in res.get('plants', {}):
+        return jsonify({
+            'plant': res['plants'][plant_code],
+            'totals': res['totals'],
+            'errors': res.get('errors', [])
+        })
+    return jsonify({'error': 'Planta no encontrada', 'plants': {}}), 404
 
 
 # Páginas principales

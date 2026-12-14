@@ -560,8 +560,12 @@
                 html += '<div class="plant-detail-container" style="display:none; margin-top: 1rem;"></div>';
                 
                 // Botón ver detalle
-                html += '<button class="btn btn-outline-primary btn-sm mt-2 view-btn" data-code="' + esc(code) + '">';
+                html += '<div class="d-flex gap-2 mt-2">';
+                html += '<button class="btn btn-outline-primary btn-sm view-btn" data-code="' + esc(code) + '">';
                 html += '<i class="bi bi-eye me-1"></i>Ver detalle</button>';
+                html += '<button class="btn btn-outline-success btn-sm download-plant-pdf" data-code="' + esc(code) + '">';
+                html += '<i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</button>';
+                html += '</div>';
                 
                 html += '</div>';
             });
@@ -576,12 +580,19 @@
                     d.errors.length + ' archivo(s):<ul class="mb-0 ms-3 mt-1">' + lines + '</ul></div>';
             }
             
-            // Event delegation para botones Ver detalle
+            // Event delegation para botones Ver detalle y Descargar PDF
             wrap.addEventListener('click', function(e) {
-                var btn = e.target.closest('.view-btn');
-                if (btn) {
-                    var code = btn.dataset.code;
-                    window.togglePlantDetail(btn, code);
+                var viewBtn = e.target.closest('.view-btn');
+                if (viewBtn) {
+                    var code = viewBtn.dataset.code;
+                    window.togglePlantDetail(viewBtn, code);
+                }
+                
+                var downloadBtn = e.target.closest('.download-plant-pdf');
+                if (downloadBtn) {
+                    var code = downloadBtn.dataset.code;
+                    // Descargar PDF de la planta
+                    window.open('/api/verify/plant/' + encodeURIComponent(code) + '.pdf', '_blank');
                 }
             });
             
