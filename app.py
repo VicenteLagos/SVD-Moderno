@@ -35,6 +35,10 @@ app = Flask(__name__,
             template_folder='templates')
 CORS(app)
 
+# Configuración para soportar cargas masivas
+# 500MB de máximo para evitar límites de carga masiva
+app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB
+
 # Configuración de rutas
 BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / 'data'

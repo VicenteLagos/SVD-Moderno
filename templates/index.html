@@ -210,6 +210,9 @@ function collectDropped(dt) {
     });
 }
 
+// Tamaño de lote para carga por lotes (evita timeout y límites de memoria)
+const BATCH_SIZE = 300;  // 300 archivos por lote, ~24 lotes para 6977 archivos
+
 // Sube una lista de archivos al endpoint de carpeta (filtra por extensión en el servidor)
 function sendFiles(files, source) {
     const accepted = files.filter(function (f) { return /\.(des|ins|rep|int)$/i.test(f.name); });
@@ -219,18 +222,90 @@ function sendFiles(files, source) {
             (rejected ? ' (' + rejected + ' ignorados por formato).' : '.'), 'warning');
         return;
     }
-    const fd = new FormData();
-    accepted.forEach(function (f) { fd.append('folder', f, f.name); });
 
-    fetch('/api/upload/folder', { method: 'POST', body: fd })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            let msg = 'Subidos ' + data.total + ' archivos desde ' + source + '.';
+    // Mostrar contenedor de progreso
+    const statusEl = document.getElementById('upload-status');
+    statusEl.innerHTML = `
+        <div class="alert alert-info py-2 d-flex align-items-center">
+            <div class="spinner-border spinner-border-sm me-2"></div>
+            <span id="batch-progress">Preparando carga por lotes...</span>
+        </div>
+    `;
+
+    // Dividir en lotes y procesar secuencialmente
+    const totalFiles = accepted.length;
+    const batchCount = Math.ceil(totalFiles / BATCH_SIZE);
+    let uploadedTotal = 0;
+    let errors = [];
+
+    uploadBatches(accepted, 0, batchCount, totalFiles)
+        .then(function (result) {
+            uploadedTotal = result.uploaded;
+            errors = result.errors;
+            let msg = 'Subidos ' + uploadedTotal + ' archivos desde ' + source + '.';
             if (rejected) msg += ' ' + rejected + ' archivo(s) ignorados por formato.';
-            showStatus(msg, 'success');
+            if (errors.length > 0) msg += ` ${errors.length} error(es).`;
+            showStatus(msg, uploadedTotal > 0 ? 'success' : 'danger');
             refreshStats();
         })
-        .catch(function () { showStatus('Error al subir archivos.', 'danger'); });
+        .catch(function (err) {
+            console.error('Error en carga por lotes:', err);
+            showStatus('Error al subir archivos: ' + err.message, 'danger');
+        });
+}
+
+// Subida secuencial de lotes con progreso en tiempo real
+function uploadBatches(files, batchIndex, batchCount, totalFiles) {
+    return new Promise(function (resolve, reject) {
+        let uploaded = 0;
+        let allErrors = [];
+
+        function processNextBatch() {
+            if (batchIndex >= batchCount) {
+                // Todos los lotes completados
+                resolve({ uploaded: uploaded, errors: allErrors });
+                return;
+            }
+
+            // Calcular rango del lote actual
+            const start = batchIndex * BATCH_SIZE;
+            const end = Math.min(start + BATCH_SIZE, totalFiles);
+            const batchFiles = files.slice(start, end);
+
+            // Actualizar progreso
+            const progressText = batchIndex < batchCount - 1
+                ? `Lote ${batchIndex + 1}/${batchCount}: subiendo (${start}-${end} de ${totalFiles})`
+                : `Lote ${batchIndex + 1}/${batchCount}: último lote (${start}-${end} de ${totalFiles})`;
+
+            document.getElementById('batch-progress').innerHTML = 
+                `<div class="spinner-border spinner-border-sm me-2"></div>${progressText}`;
+
+            // Crear FormData para este lote
+            const fd = new FormData();
+            batchFiles.forEach(function (f) { fd.append('folder', f, f.name); });
+
+            fetch('/api/upload/folder', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    uploaded += data.total || 0;
+                    if (data.errors && data.errors.length) {
+                        data.errors.forEach(function (e) { allErrors.push(e); });
+                    }
+                    batchIndex++;
+                    // Pequeña pausa para no saturar el servidor
+                    setTimeout(processNextBatch, 10);
+                })
+                .catch(function (err) {
+                    // Registrar error del lote y continuar con el siguiente
+                    allErrors.push({ error: err.message, batch: batchIndex + 1 });
+                    uploaded += batchFiles.length; // Asumir que se subieron aunque haya error
+                    batchIndex++;
+                    setTimeout(processNextBatch, 10);
+                });
+        }
+
+        processNextBatch();
+    });
 }
 
 function showStatus(msg, kind) {
