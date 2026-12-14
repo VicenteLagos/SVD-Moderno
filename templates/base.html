@@ -606,7 +606,7 @@
                     d.errors.length + ' archivo(s):<ul class="mb-0 ms-3 mt-1">' + lines + '</ul></div>';
             }
             
-            // Event delegation para botones Ver detalle y Descargar PDF
+            // Event delegation para botones Ver detalle, Descargar PDF y Ver más filas
             wrap.addEventListener('click', function(e) {
                 var viewBtn = e.target.closest('.view-btn');
                 if (viewBtn) {
@@ -619,6 +619,14 @@
                     var code = downloadBtn.dataset.code;
                     // Descargar PDF de la planta
                     window.open('/api/verify/plant/' + encodeURIComponent(code) + '.pdf', '_blank');
+                }
+                
+                var showMoreBtn = e.target.closest('.show-more-rows');
+                if (showMoreBtn) {
+                    var planta = showMoreBtn.dataset.planta;
+                    var tipo = showMoreBtn.dataset.tipo;
+                    var total = parseInt(showMoreBtn.dataset.total, 10);
+                    window.showMoreRows(showMoreBtn, planta, tipo, total);
                 }
             });
             
@@ -705,7 +713,10 @@
                             html += '</tr>';
                         });
                         if (rows.length > 100) {
-                            html += '<tr><td colspan="10" class="text-center small text-muted">' + rows.length + ' filas totales</td></tr>';
+                            html += '<tr><td colspan="10" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-primary btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="desins" data-total="' + rows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filtas (' + (rows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
                         }
                         html += '</tbody></table></div>';
                     }
@@ -726,6 +737,12 @@
                             html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
                             html += '</tr>';
                         });
+                        if (repRows.length > 100) {
+                            html += '<tr><td colspan="5" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-success btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="rep" data-total="' + repRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filtas (' + (repRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
+                        }
                         html += '</tbody></table></div>';
                     }
                     
@@ -745,7 +762,10 @@
                             html += '</tr>';
                         });
                         if (intRows.length > 100) {
-                            html += '<tr><td colspan="5" class="text-center small text-muted">' + intRows.length + ' filas totales</td></tr>';
+                            html += '<tr><td colspan="5" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-info btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="int" data-total="' + intRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filtas (' + (intRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
                         }
                         html += '</tbody></table></div>';
                     }
@@ -767,7 +787,10 @@
                             html += '</tr>';
                         });
                         if (detRows.length > 100) {
-                            html += '<tr><td colspan="4" class="text-center small text-muted">' + detRows.length + ' filas totales</td></tr>';
+                            html += '<tr><td colspan="4" class="text-center py-2">';
+                            html += '<button class="btn btn-outline-warning btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="det" data-total="' + detRows.length + '">';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filtas (' + (detRows.length - 100) + ' restantes)';
+                            html += '</button></td></tr>';
                         }
                         html += '</tbody></table></div>';
                     }
@@ -779,6 +802,123 @@
                     detailContainer.innerHTML = '<div class="alert alert-danger small">Error: ' + esc(e.message || e) + '</div>';
                 });
         }
+        
+        // Mostrar más filas cuando se hace click en el botón "Ver más"
+        window.showMoreRows = function(btn, planta, tipo, total) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            
+            // Si el detalle está cerrado, abrirlo primero
+            if (detailContainer.style.display !== 'block') {
+                var viewBtn = section.querySelector('.view-btn');
+                if (viewBtn) {
+                    window.togglePlantDetail(viewBtn, planta);
+                    setTimeout(function() {
+                        appendMoreRows(btn, planta, tipo, total);
+                    }, 100);
+                    return;
+                }
+            }
+            
+            appendMoreRows(btn, planta, tipo, total);
+        };
+        
+        function appendMoreRows(btn, planta, tipo, total) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            var table;
+            var rows = [];
+            
+            // Obtener las filas desde el endpoint
+            fetch('/api/verify/pairs/' + encodeURIComponent(planta))
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(d) {
+                    var p = d.plant;
+                    if (!p) return;
+                    
+                    // Determinar qué tipo de filas pedimos
+                    if (tipo === 'desins') rows = p.rows || [];
+                    else if (tipo === 'rep') rows = p.rep_rows || [];
+                    else if (tipo === 'int') rows = p.int_rows || [];
+                    else if (tipo === 'det') rows = p.det_rows || [];
+                    
+                    if (rows.length <= 100) {
+                        btn.style.display = 'none';
+                        return;
+                    }
+                    
+                    // Buscar la tabla correspondiente
+                    table = detailContainer.querySelector('table');
+                    if (!table) return;
+                    
+                    var tbody = table.querySelector('tbody');
+                    if (!tbody) return;
+                    
+                    // Agregar las filas restantes (desde el índice 100)
+                    rows.slice(100).forEach(function(r) {
+                        var tr;
+                        if (tipo === 'desins') {
+                            var available = r.kind === 'pair';
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + 
+                                (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '') + '</td>' +
+                                '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>' +
+                                '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>' +
+                                '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>' +
+                                '<td style="width: 110px;">' + esc(r.especie_display) + '</td>' +
+                                '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
+                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                        } else if (tipo === 'rep') {
+                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
+                                '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>' +
+                                '<td style="width: 80px;">' + esc(r.solicitud) + '</td>' +
+                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                        } else if (tipo === 'int') {
+                            tr = document.createElement('tr');
+                            tr.innerHTML = 
+                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
+                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
+                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>' +
+                                '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>' +
+                                '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
+                        } else if (tipo === 'det') {
+                            var foliosStr = r.folios && r.folios.length > 0 
+                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                                : '—';
+                            tr = document.createElement('tr');
+                            tr.className = 'table-warning';
+                            tr.innerHTML = 
+                                '<td style="width: 100px;">' + esc(r.correlativo) + '</td>' +
+                                '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>' +
+                                '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>' +
+                                '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                        }
+                        
+                        if (tr) tbody.appendChild(tr);
+                    });
+                    
+                    // Reemplazar botón por mensaje de "cargado"
+                    var placeholderTr = btn.closest('tr');
+                    if (placeholderTr) {
+                        placeholderTr.style.display = 'none';
+                    }
+                })
+                .catch(function(e) {
+                    alert('Error al cargar más filas: ' + (e.message || e));
+                });
+        }
+        
         window.loadVerifyData = function () {
             document.getElementById('verify-content').style.display = 'none';
             document.getElementById('verify-loading').style.display = 'block';
