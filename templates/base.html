@@ -183,6 +183,11 @@
                             <i class="bi bi-clipboard-check me-1"></i>Verificar
                         </button>
                     </li>
+                    <li class="nav-item ms-2 align-self-center">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#history-modal">
+                            <i class="bi bi-clock"></i> Historial
+                        </button>
+                    </li>
                 </ul>
                 <div class="d-flex">
                     <span class="navbar-text fw-medium">
@@ -271,9 +276,30 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="exportVerifyPdf()">
-                        <i class="bi bi-file-earmark-pdf me-1"></i>Exportar PDF
-                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial de consultas -->
+    <div class="modal fade" id="history-modal" tabindex="-1" aria-labelledby="history-modal-label" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="history-modal-label">
+                        <i class="bi bi-clock text-primary me-2"></i>Historial de verificaciones
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="history-content" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-2 text-muted">Cargando historial…</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearHistory()">Borrar historial</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -769,9 +795,67 @@
                         '<div class="alert alert-danger">Error al obtener la verificación: ' + esc(e.message || e) + '</div>';
                 });
         };
-        window.exportVerifyPdf = function () {
-            window.open('/api/verify/report.pdf', '_blank');
+        
+        // === Historial de consultas ===
+        window.loadHistory = function () {
+            var content = document.getElementById('history-content');
+            fetch('/api/verify/history')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data.entries || data.entries.length === 0) {
+                        content.innerHTML = '<div class="text-muted py-4">No hay historial disponible.</div>';
+                        return;
+                    }
+                    var html = '<div class="list-group">';
+                    data.entries.forEach(function (entry) {
+                        var fecha = new Date(entry.timestamp).toLocaleString('es-CL');
+                        var errorsBadge = entry.hasErrors 
+                            ? '<span class="badge text-bg-warning ms-2">Errores</span>' 
+                            : '';
+                        var totals = entry.totals || {};
+                        html += '<div class="list-group-item">';
+                        html += '<div class="d-flex justify-content-between align-items-start">';
+                        html += '<div class="ms-2 flex-grow-1">';
+                        html += '<div class="fw-medium">Planta <code>' + esc(entry.planta) + '</code></div>';
+                        html += '<small class="text-muted">' + esc(fecha) + '</small>';
+                        html += '<div class="small text-muted mt-1">';
+                        html += '<span class="me-2">' + (totals.des || 0) + ' DES</span>';
+                        html += '<span class="me-2">' + (totals.ins || 0) + ' INS</span>';
+                        html += '<span class="me-2">' + (totals.rep || 0) + ' REP</span>';
+                        html += '<span class="me-2">' + (totals.int || 0) + ' INT</span>';
+                        html += '<span>' + (totals.det_files || 0) + ' DET</span>';
+                        html += '</div>';
+                        html += '</div>';
+                        html += errorsBadge;
+                        html += '</div>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    content.innerHTML = html;
+                })
+                .catch(function (e) {
+                    content.innerHTML = '<div class="alert alert-danger">Error al cargar historial: ' + esc(e.message || e) + '</div>';
+                });
         };
+        
+        window.clearHistory = function () {
+            if (!confirm('¿Estás seguro de borrar todo el historial de consultas?')) return;
+            fetch('/api/verify/history/clear', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    loadHistory();
+                })
+                .catch(function (e) {
+                    alert('Error al borrar historial: ' + (e.message || e));
+                });
+        };
+        
+        // Cargar historial cuando se abre el modal
+        document.addEventListener('shown.bs.modal', function (e) {
+            if (e.target.id === 'history-modal') {
+                loadHistory();
+            }
+        });
     })();
     </script>
 
