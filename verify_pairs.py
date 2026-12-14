@@ -191,7 +191,7 @@ def build_verify_pairs(des_folder, ins_folder):
                     flags.append('F')
                 
                 # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
-                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags])
+                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags]) if flags else 0
 
                 rows.append({
                     'kind': 'pair',
@@ -416,7 +416,7 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 n_flags_critical = len([f for f in flags if f != 'S'])
                 
                 # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
-                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags])
+                severity = max([{'C': 4, 'M': 3, 'F': 2, 'S': 1}.get(f, 0) for f in flags]) if flags else 0
                 
                 n_pairs_total += 1
                 if n_flags_critical == 0:
