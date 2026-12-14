@@ -351,8 +351,9 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                     'kind': 'det',
                     'correlativo': det.correlativo,
                     'planta_code': det.planta[-3:].zfill(3) if len(det.planta) >= 3 else det.planta,
+                    'planta_display': det.planta,
                     'folio_count': len(det.folios),
-                    'folios': [{'folio_pallet': f.folio_pallet} for f in det.folios],
+                    'folios': [f.folio_pallet for f in det.folios],  # Array de strings
                     'file_name': det_fn,
                 })
 
