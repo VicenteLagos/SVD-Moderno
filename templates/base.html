@@ -318,19 +318,58 @@
                 return;
             }
 
-            // Estado de los filtros: todas activas por defecto
-            var filterState = { all: true, plants: {} };
-            plantCodes.forEach(function (code) {
-                filterState.plants[code] = true;
-            });
+            // Estado para pills de filtrado por planta
+            // 'all' -> ver resumen general de todas las plantas
+            // plant code -> ver SOLO el detalle de esa planta
+            var selectedPlant = 'all';
 
-            // Función para aplicar los filtros de plantas a la visibilidad
-            function applyPlantFilters() {
+            // Función para actualizar las pills activas
+            function updatePills() {
+                // Reset all pill states
+                var allBtns = document.querySelectorAll('.pill-btn');
+                allBtns.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
+                
+                // Set active pill
+                var activeBtn = document.querySelector('.pill-btn[data-plant="' + selectedPlant + '"]');
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+                
+                // Actualizar vista
+                renderFilteredView();
+            }
+
+            // Renderizar vista filtrada
+            function renderFilteredView() {
                 var plantSections = document.querySelectorAll('.plant-row-section');
                 plantSections.forEach(function (section) {
                     var plantCode = section.dataset.plantCode;
-                    var visible = filterState.all || filterState.plants[plantCode];
-                    section.style.display = visible ? '' : 'none';
+                    var detailDiv = section.querySelector('.plant-detail-container');
+                    var viewBtn = section.querySelector('.view-btn');
+                    
+                    if (selectedPlant === 'all') {
+                        // Ver todas: mostrar resumen de plantas
+                        section.style.display = '';
+                        if (detailDiv) detailDiv.style.display = 'none';
+                        if (viewBtn) viewBtn.style.display = 'inline-block';
+                    } else if (plantCode === selectedPlant) {
+                        // Ver planta específica: mostrar detalle completo
+                        section.style.display = '';
+                        if (detailDiv) {
+                            // Si no está cargado, cargarlo
+                            if (detailDiv.children.length === 0 || detailDiv.querySelector('.text-center')) {
+                                window.togglePlantDetail(viewBtn, plantCode);
+                            } else {
+                                detailDiv.style.display = 'block';
+                            }
+                        }
+                        if (viewBtn) viewBtn.style.display = 'none';
+                    } else {
+                        // Otras plantas: ocultar
+                        section.style.display = 'none';
+                    }
                 });
             }
 
@@ -340,56 +379,30 @@
 
             // Pillo "Todas"
             var allBtn = document.createElement('button');
-            allBtn.className = 'pill-btn all-pill active';
+            allBtn.className = 'pill-btn all-pill';
             allBtn.textContent = 'Todas';
             allBtn.setAttribute('data-plant', 'all');
             allBtn.addEventListener('click', function () {
-                // Alternar estado y actualizar botones individuales
-                filterState.all = !filterState.all;
-                this.classList.toggle('active', filterState.all);
-
-                if (filterState.all) {
-                    // Mostrar todas las plantas
-                    plantCodes.forEach(function (code) {
-                        filterState.plants[code] = true;
-                        var btn = document.querySelector('.pill-btn[data-plant="' + code + '"]');
-                        if (btn) btn.classList.add('active');
-                    });
-                } else {
-                    // Ocultar todas las plantas
-                    plantCodes.forEach(function (code) {
-                        filterState.plants[code] = false;
-                        var btn = document.querySelector('.pill-btn[data-plant="' + code + '"]');
-                        if (btn) btn.classList.remove('active');
-                    });
-                }
-                applyPlantFilters();
+                selectedPlant = 'all';
+                updatePills();
             });
             pillsContainer.appendChild(allBtn);
 
             // Pills para cada planta
             plantCodes.forEach(function (code) {
                 var btn = document.createElement('button');
-                btn.className = 'pill-btn active';
+                btn.className = 'pill-btn';
                 btn.textContent = 'Planta ' + code;
                 btn.setAttribute('data-plant', code);
                 btn.addEventListener('click', function () {
-                    // Alternar estado de esta planta
-                    filterState.plants[code] = !filterState.plants[code];
-                    this.classList.toggle('active', filterState.plants[code]);
-
-                    // Actualizar estado de "Todas" (solo marcada si todas están marcadas)
-                    var allActive = plantCodes.every(function (c) {
-                        return filterState.plants[c];
-                    });
-                    filterState.all = allActive;
-                    var allBtnEl = document.querySelector('.pill-btn[data-plant="all"]');
-                    if (allBtnEl) allBtnEl.classList.toggle('active', allActive);
-
-                    applyPlantFilters();
+                    selectedPlant = code;
+                    updatePills();
                 });
                 pillsContainer.appendChild(btn);
             });
+
+            // Inicializar con "Todas" seleccionado
+            updatePills();
 
             if (t.flagged > 0) {
                 summary.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>' +
@@ -509,6 +522,7 @@
                 return h;
             }
 
+            // Renderizar resumen de plantas (sin filas detalladas para ahorrar memoria)
             plantCodes.forEach(function (code) {
                 var p = plants[code];
                 var fc = p.file_count || {};
@@ -520,53 +534,34 @@
                 var okStatus = p.ok_status !== undefined ? p.ok_status : true;
 
                 html += '<div class="border rounded p-3 mb-3 plant-row-section" data-plant-code="' + esc(code) + '">';
-                html += '<div class="d-flex align-items-center mb-1 flex-wrap">' +
-                    '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>' +
-                    '<span class="badge text-bg-secondary me-1">' + (fc.des || 0) + ' DES</span>' +
-                    '<span class="badge text-bg-secondary me-1">' + (fc.ins || 0) + ' INS</span>' +
-                    '<span class="badge text-bg-success me-1">' + (fc.rep || 0) + ' REP</span>' +
-                    '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>' +
-                    '<span class="badge text-bg-warning ms-1">' + (fc.det || 0) + ' DET</span>' +
-                    '</div>';
+                html += '<div class="d-flex align-items-center mb-2 flex-wrap justify-content-between">';
+                html += '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>';
+                html += '</div>';
                 
-                // Mensaje de éxito para planta con ok_status (sin errores críticos ni unpaired)
-                // Incluye warnings (flag S) como OK
-                // Solo mostrar si tiene DES/INS o REP/INT (no para "Sin archivos cargados")
-                if (okStatus && hasContent) {
-                    var hasDesIns = hasRows;
-                    var message = hasDesIns 
-                        ? 'Planta contiene todas sus inspecciones y despachos correctos'
-                        : 'Planta sin errores críticos';
-                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>' + message + '</div>';
+                // Badges de resumen
+                html += '<div class="d-flex flex-wrap gap-2 mb-2">';
+                html += '<span class="badge text-bg-secondary">' + (fc.des || 0) + ' DES</span>';
+                html += '<span class="badge text-bg-secondary">' + (fc.ins || 0) + ' INS</span>';
+                html += '<span class="badge text-bg-success">' + (fc.rep || 0) + ' REP</span>';
+                html += '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>';
+                if (fc.det && fc.det > 0) {
+                    html += '<span class="badge text-bg-warning">' + (fc.det || 0) + ' DET</span>';
                 }
+                html += '</div>';
                 
+                // Mensaje de estado
                 if (!hasContent) {
                     html += '<div class="text-muted small">Sin archivos cargados.</div>';
-                } else {
-                    html += desInsTable(p.rows);
-                    html += repTable(p.rep_rows);
-                    html += intTable(p.int_rows);
-                    if (hasDetRows) {
-                        html += detTable(p.det_rows);
-                    }
+                } else if (okStatus) {
+                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>Planta sin errores críticos</div>';
                 }
                 
-                // Resumen de repaletizaciones por planta
-                var repSummary = p.rep_summary;
-                if (repSummary && (repSummary.added.cajas > 0 || repSummary.modified.cajas > 0 || repSummary.deleted.cajas > 0)) {
-                    html += '<div class="mt-2 p-2 bg-light rounded small">';
-                    html += '<strong>Resumen repaletizaciones:</strong><br>';
-                    if (repSummary.added.cajas > 0) {
-                        html += '<span class="text-success"><i class="bi bi-plus-circle me-1"></i>Agregadas: ' + repSummary.added.cajas + ' cajas</span><br>';
-                    }
-                    if (repSummary.modified.cajas > 0) {
-                        html += '<span class="text-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>Modificadas: ' + repSummary.modified.cajas + ' cajas</span><br>';
-                    }
-                    if (repSummary.deleted.cajas > 0) {
-                        html += '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Borradas: ' + repSummary.deleted.cajas + ' cajas</span><br>';
-                    }
-                    html += '</div>';
-                }
+                // Contenedor para detalles (se cargan bajo demanda)
+                html += '<div class="plant-detail-container" style="display:none; margin-top: 1rem;"></div>';
+                
+                // Botón ver detalle
+                html += '<button class="btn btn-outline-primary btn-sm mt-2 view-btn" data-code="' + esc(code) + '">';
+                html += '<i class="bi bi-eye me-1"></i>Ver detalle</button>';
                 
                 html += '</div>';
             });
@@ -580,6 +575,172 @@
                 errBox.innerHTML = '<div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudieron leer ' +
                     d.errors.length + ' archivo(s):<ul class="mb-0 ms-3 mt-1">' + lines + '</ul></div>';
             }
+            
+            // Event delegation para botones Ver detalle
+            wrap.addEventListener('click', function(e) {
+                var btn = e.target.closest('.view-btn');
+                if (btn) {
+                    var code = btn.dataset.code;
+                    window.togglePlantDetail(btn, code);
+                }
+            });
+            
+            // Click en una planta muestra su detalle automáticamente (si no es "Todas")
+            document.querySelectorAll('.pill-btn').forEach(function(pill) {
+                pill.addEventListener('click', function() {
+                    setTimeout(function() {
+                        var activePlant = document.querySelector('.pill-btn.active');
+                        if (activePlant && activePlant.dataset.plant !== 'all') {
+                            var section = document.querySelector('.plant-row-section[data-plant-code="' + activePlant.dataset.plant + '"]');
+                            if (section) {
+                                var btn = section.querySelector('.view-btn');
+                                if (btn) {
+                                    window.togglePlantDetail(btn, activePlant.dataset.plant);
+                                }
+                            }
+                        }
+                    }, 50);
+                });
+            });
+        }
+
+        // Función para cargar detalle de planta bajo demanda
+        window.togglePlantDetail = function(btn, code) {
+            var section = btn.closest('.plant-row-section');
+            var detailContainer = section.querySelector('.plant-detail-container');
+            
+            if (detailContainer.style.display === 'block') {
+                detailContainer.style.display = 'none';
+                btn.innerHTML = '<i class="bi bi-eye me-1"></i>Ver detalle';
+                return;
+            }
+            
+            // Mostrar loading
+            detailContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>';
+            detailContainer.style.display = 'block';
+            btn.innerHTML = '<i class="bi bi-dash-circle me-1"></i>Cargando...';
+            
+            // Cargar datos de la planta
+            fetch('/api/verify/pairs/' + encodeURIComponent(code))
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (d) {
+                    var html = '';
+                    // El endpoint retorna {plant: {...}, totals: {...}, errors: [...]}
+                    var p = d.plant;
+                    if (!p) {
+                        detailContainer.innerHTML = '<div class="text-muted">No hay datos disponibles.</div>';
+                        return;
+                    }
+                    
+                    var rows = p.rows || [];
+                    var repRows = p.rep_rows || [];
+                    var intRows = p.int_rows || [];
+                    var detRows = p.det_rows || [];
+                    
+                    if (rows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1"><i class="bi bi-arrow-left-right me-1"></i>Pares DES × INS</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 80px;">N°Sif</th><th style="width: 110px;">N°Folio</th><th style="width: 90px;">F. Insp.</th><th style="width: 90px;">F. Desp.</th>';
+                        html += '<th style="width: 110px;">Especie</th><th style="width: 110px;">Mercado</th><th style="width: 70px;" class="text-end">Cajas</th>';
+                        html += '<th style="width: 35px;" class="text-center">C</th><th style="width: 35px;" class="text-center">M</th><th style="width: 35px;" class="text-center">F</th></tr></thead><tbody>';
+                        
+                        rows.slice(0, 100).forEach(function (r) {
+                            var available = r.kind === 'pair';
+                            var criticalFlags = r.n_flags > 0;
+                            var isWarning = r.kind !== 'pair' || r.flag_m_sec;
+                            var cls = criticalFlags ? 'table-danger' : (isWarning ? 'table-warning' : '');
+                            var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
+                            html += '<tr class="' + cls + '">';
+                            html += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
+                            html += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
+                            html += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
+                            html += '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>';
+                            html += '<td style="width: 110px;">' + esc(r.especie_display) + '</td>';
+                            html += '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
+                            html += '</tr>';
+                        });
+                        if (rows.length > 100) {
+                            html += '<tr><td colspan="10" class="text-center small text-muted">' + rows.length + ' filas totales</td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (repRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-success"><i class="bi bi-box-arrow-up-left me-1"></i>Repaletizaciones (.REP)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 120px;">Archivo</th><th style="width: 50px;">Marca</th><th style="width: 80px;">N°Sif</th><th style="width: 120px;">N°Folio</th>';
+                        html += '<th style="width: 70px;" class="text-end">Cajas</th></tr></thead><tbody>';
+                        repRows.forEach(function (r) {
+                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
+                            html += '<tr>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
+                            html += '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>';
+                            html += '<td style="width: 80px;">' + esc(r.solicitud) + '</td>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                            html += '</tr>';
+                        });
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (intRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-info"><i class="bi bi-arrow-left-right me-1"></i>Despachos Interplanta (.INT)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 120px;">Archivo</th><th style="width: 120px;">N°Folio</th><th style="width: 70px;" class="text-end">Cajas</th>';
+                        html += '<th style="width: 120px;">Especie</th><th style="width: 80px;">País</th></tr></thead><tbody>';
+                        intRows.forEach(function (r) {
+                            html += '<tr>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
+                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
+                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
+                            html += '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>';
+                            html += '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
+                            html += '</tr>';
+                        });
+                        if (intRows.length > 100) {
+                            html += '<tr><td colspan="5" class="text-center small text-muted">' + intRows.length + ' filas totales</td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    if (detRows.length > 0) {
+                        html += '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>';
+                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
+                        html += '<thead class="table-light"><tr>';
+                        html += '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th><th style="width: 180px;" class="text-start">Folios Anulados</th></tr></thead><tbody>';
+                        detRows.forEach(function (r) {
+                            var foliosStr = r.folios && r.folios.length > 0 
+                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                                : '—';
+                            html += '<tr class="table-warning">';
+                            html += '<td style="width: 100px;">' + esc(r.correlativo) + '</td>';
+                            html += '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>';
+                            html += '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>';
+                            html += '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                            html += '</tr>';
+                        });
+                        if (detRows.length > 100) {
+                            html += '<tr><td colspan="4" class="text-center small text-muted">' + detRows.length + ' filas totales</td></tr>';
+                        }
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    detailContainer.innerHTML = html;
+                    btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Cerrar';
+                })
+                .catch(function (e) {
+                    detailContainer.innerHTML = '<div class="alert alert-danger small">Error: ' + esc(e.message || e) + '</div>';
+                });
         }
         window.loadVerifyData = function () {
             document.getElementById('verify-content').style.display = 'none';

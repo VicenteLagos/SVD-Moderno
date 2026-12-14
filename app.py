@@ -664,6 +664,19 @@ def verify_pairs_endpoint():
     return jsonify(res)
 
 
+@app.route('/api/verify/pairs/<plant_code>')
+def verify_pairs_by_plant(plant_code):
+    """Verificación para una planta específica (más eficiente que cargar todo)."""
+    res = _get_verify_data()
+    if plant_code in res.get('plants', {}):
+        return jsonify({
+            'plant': res['plants'][plant_code],
+            'totals': res['totals'],
+            'errors': res.get('errors', [])
+        })
+    return jsonify({'error': 'Planta no encontrada', 'plants': {}}), 404
+
+
 @app.route('/api/verify/report.pdf')
 def verify_report_pdf():
     """Genera y devuelve el informe PDF de verificación agrupado por planta.
