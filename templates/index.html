@@ -1,338 +1,138 @@
 {% extends "base.html" %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/flxapp.css') }}">
+{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Bienvenido al sistema SVD - Gestión Fitosanitaria{% endblock %}
+
 {% block content %}
-<style>
-    #dropzone {
-        border: 2px dashed var(--sag-borde);
-        border-radius: .75rem;
-        transition: border-color .15s, background-color .15s;
-    }
-    #dropzone.drag-over {
-        border-color: var(--sag-verde);
-        background-color: var(--sag-verde-clarito);
-    }
-    .bg-sag-hero {
-        background: linear-gradient(135deg, var(--sag-verde) 0%, var(--sag-verde-oscuro) 100%);
-    }
-    .module-card { transition: transform .15s ease, box-shadow .15s ease; }
-    .module-card:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.1); }
-</style>
-
-<div class="row mb-4">
-    <div class="col-12 text-center text-white bg-sag-hero">
-        <h1 class="display-4 fw-bold">Software de Gestión Sanitaria Vegetal (SVD)</h1>
-        <p class="lead">SAG Track - Trazabilidad de Origen</p>
+<!-- Welcome Section -->
+<section class="welcome-section mb-4">
+    <div class="welcome-card">
+        <div class="welcome-icon">👋</div>
+        <div class="welcome-text">
+            <h2>Bienvenido al sistema SVD</h2>
+            <p>Sube tus archivos de gestión fitosanitaria y verifica los despachos en tiempo real.</p>
+        </div>
     </div>
-</div>
+</section>
 
-<!-- Panel de Importación con Drag & Drop -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card p-4 border-0 shadow-lg">
-            <h4 class="fw-bold mb-3"><i class="bi bi-cloud-upload text-primary"></i> Centro de Importación y Clasificación Automática</h4>
+<!-- Stats Overview -->
+<section class="stats-section mb-4">
+    <div class="stat-cards">
+        <div class="stat-card">
+            <div class="stat-icon icon-des">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value" id="des-count">-</div>
+                <div class="stat-label">Despachos (DES)</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon icon-ins">
+                <i class="bi bi-building"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value" id="ins-count">-</div>
+                <div class="stat-label">Inspecciones (INS)</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon icon-rep">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value" id="rep-count">-</div>
+                <div class="stat-label">Repaletizajes (REP)</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon icon-int">
+                <i class="bi bi-arrow-up-right-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value" id="int-count">-</div>
+                <div class="stat-label">Interplanta (INT)</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon icon-det">
+                <i class="bi bi-x-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value" id="det-count">-</div>
+                <div class="stat-label">Anulaciones (DET)</div>
+            </div>
+        </div>
+    </div>
+</section>
 
-            <div id="dropzone" class="text-center py-5">
-                <i class="bi bi-cloud-arrow-up display-4 text-primary"></i>
-                <p class="mt-2 mb-1 fs-5">Arrastra aquí <strong>archivos</strong> o <strong>carpetas completas</strong></p>
-                <p class="text-muted small mb-3">Formatos soportados: .DES · .INS · .REP · .INT — también puedes seleccionar manualmente</p>
-
-                <div class="d-flex justify-content-center gap-2 flex-wrap">
-                    <label for="file-input" class="btn btn-primary mb-0">
-                        <i class="bi bi-upload me-1"></i> Seleccionar archivo(s)
-                    </label>
-                    <label for="folder-input" class="btn btn-outline-success mb-0">
-                        <i class="bi bi-folder me-1"></i> Subir carpeta completa
-                    </label>
+<!-- Upload Section -->
+<section class="upload-section mb-4">
+    <div class="upload-card">
+        <div class="card-header-custom">
+            <h5><i class="bi bi-cloud-arrow-up me-2"></i>Subir archivos</h5>
+            <p class="card-subtitle mb-0">Arrastra aquí o selecciona tus archivos de gestión fitosanitaria</p>
+        </div>
+        <div class="card-body">
+            <div class="upload-dropzone" id="dropzone">
+                <h4>Arrastra y suelta tus archivos</h4>
+                <p class="mb-3">Soporta: DES, INS, REP, INT, DET, TXT</p>
+                <div class="dropzone-actions">
+                    <button class="btn btn-primary" id="browse-files"><i class="bi bi-file-earmark-text me-1"></i>Seleccionar archivos</button>
+                    <button class="btn btn-outline-secondary" id="browse-folder"><i class="bi bi-folder me-1"></i>Seleccionar carpeta</button>
                 </div>
-
-                <input type="file" id="file-input" accept=".des,.rep,.ins,.int,.txt" multiple class="d-none">
+                <input type="file" id="file-input" multiple accept=".des,.ins,.rep,.int,.det,.txt" class="d-none">
                 <input type="file" id="folder-input" webkitdirectory directory multiple class="d-none">
             </div>
+            <div id="upload-status" class="mt-3"></div>
+        </div>
+    </div>
+</section>
 
-            <div id="upload-status" class="mt-2"></div>
+<!-- Recent Files -->
+<section class="files-section">
+    <div class="files-card">
+        <div class="card-header-custom">
+            <h5 class="mb-0"><i class="bi bi-clock me-2"></i>Archivos recientes</h5>
         </div>
-    </div>
-</div>
-
-<!-- Módulos principales (solo 4) -->
-<div class="row g-4">
-    <div class="col-md-6 col-xl-3">
-        <div class="card card-hover module-card h-100 p-4 text-center d-flex flex-column" onclick="location.href='/instalaciones'">
-            <div class="my-2 text-warning">
-                <i class="bi bi-building fs-1"></i>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Planta</th>
+                            <th>Estado</th>
+                            <th>Fecha</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="files-table-body">
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <div class="empty-state">
+                                    <i class="bi bi-inbox"></i>
+                                    <p class="mt-2 mb-0">Cargando archivos...</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <h5 class="fw-bold">
-                Inspecciones
-                <span class="badge bg-light text-dark border ms-1" id="count-ins">-</span>
-            </h5>
-            <p class="text-muted small flex-grow-1">Solicitudes de inspección por planta, lotes de pallets y mercados (.INS).</p>
-            <span class="badge bg-warning text-dark mb-2" id="new-ins" style="display:none">🆕 Nuevos</span>
-            <button class="btn btn-outline-warning">Abrir Módulo</button>
         </div>
     </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="card card-hover module-card h-100 p-4 text-center d-flex flex-column" onclick="location.href='/despachos'">
-            <div class="my-2 text-primary">
-                <i class="bi bi-box-seam fs-1"></i>
-            </div>
-            <h5 class="fw-bold">
-                Despachos
-                <span class="badge bg-light text-dark border ms-1" id="count-des">-</span>
-            </h5>
-            <p class="text-muted small flex-grow-1">Despachos oficiales del SAG: anulación de pallets y documentación de salida (.DES).</p>
-            <span class="badge bg-warning text-dark mb-2" id="new-des" style="display:none">🆕 Nuevos</span>
-            <button class="btn btn-outline-primary">Abrir Módulo</button>
-        </div>
-    </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="card card-hover module-card h-100 p-4 text-center d-flex flex-column" onclick="location.href='/reportes'">
-            <div class="my-2 text-success">
-                <i class="bi bi-bar-chart fs-1"></i>
-            </div>
-            <h5 class="fw-bold">
-                Repaletizajes
-                <span class="badge bg-light text-dark border ms-1" id="count-rep">-</span>
-            </h5>
-            <p class="text-muted small flex-grow-1">Operaciones de repaletización: adiciones, modificaciones y eliminaciones (.REP).</p>
-            <span class="badge bg-warning text-dark mb-2" id="new-rep" style="display:none">🆕 Nuevos</span>
-            <button class="btn btn-outline-success">Abrir Módulo</button>
-        </div>
-    </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="card card-hover module-card h-100 p-4 text-center d-flex flex-column" onclick="location.href='/interplanta'">
-            <div class="my-2 text-info">
-                <i class="bi bi-arrow-up-right-circle fs-1"></i>
-            </div>
-            <h5 class="fw-bold">
-                Interplanta
-                <span class="badge bg-light text-dark border ms-1" id="count-int">-</span>
-            </h5>
-            <p class="text-muted small flex-grow-1">Despachos interplanta: reenvíos entre plantas con seguimiento de pallets y cajas (.INT).</p>
-            <span class="badge bg-warning text-dark mb-2" id="new-int" style="display:none">🆕 Nuevos</span>
-            <button class="btn btn-outline-info">Abrir Módulo</button>
-        </div>
-    </div>
-</div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    refreshStats();
-
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('file-input');
-    const folderInput = document.getElementById('folder-input');
-
-    // Botones / selectores manuales
-    fileInput.addEventListener('change', function () {
-        if (this.files.length) sendFiles(Array.from(this.files), 'la selección');
-        this.value = '';
-    });
-    folderInput.addEventListener('change', function () {
-        if (this.files.length) sendFiles(Array.from(this.files), 'la carpeta');
-        this.value = '';
-    });
-
-    // Clic en la zona (fuera de botones) abre el selector de carpeta
-    dropzone.addEventListener('click', function (e) {
-        if (e.target.closest('label, input, a, button')) return;
-        folderInput.click();
-    });
-
-    // Drag & Drop: evitar que el navegador abra el archivo suelto
-    ['dragover', 'drop'].forEach(function (ev) {
-        window.addEventListener(ev, function (e) { e.preventDefault(); });
-    });
-
-    let dragDepth = 0;
-    dropzone.addEventListener('dragenter', function (e) {
-        dragDepth++;
-        dropzone.classList.add('drag-over');
-    });
-    dropzone.addEventListener('dragleave', function (e) {
-        dragDepth--;
-        if (dragDepth <= 0) { dragDepth = 0; dropzone.classList.remove('drag-over'); }
-    });
-    dropzone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dragDepth = 0;
-        dropzone.classList.remove('drag-over');
-        collectDropped(e.dataTransfer).then(function (files) {
-            // Fallback: si la API FileEntry no rindió (no soportada o error),
-            // usamos dataTransfer.files de plano.
-            if (!files.length) files = Array.from(e.dataTransfer.files || []);
-            if (files.length) sendFiles(files, 'la zona de arrastre');
-            else showStatus('No se detectaron archivos en el drop.', 'warning');
-        });
-    });
-});
-
-// Recolecta archivos arrastrados, recorriendo el árbol si es una carpeta
-// (webkitGetAsEntry + FileEntry API; fallback a dataTransfer.files)
-function collectDropped(dt) {
-    const items = Array.from(dt.items || []);
-    const entries = items
-        .map(function (i) { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; })
-        .filter(Boolean);
-
-    if (!entries.length) return Promise.resolve(Array.from(dt.files || []));
-
-    return new Promise(function (resolve) {
-        const files = [];
-        let pending = 0;
-        const done = function () { if (pending === 0) resolve(files); };
-
-        function takeFile(entry) {
-            pending++;
-            entry.file(function (f) {
-                files.push(f); pending--; done();
-            }, function () { pending--; done(); });
-        }
-        function takeDir(entry) {
-            pending++;
-            const reader = entry.createReader();
-            (function readAll() {
-                reader.readEntries(function (batch) {
-                    if (batch.length) {
-                        batch.forEach(function (child) {
-                            if (child.isFile) takeFile(child);
-                            else if (child.isDirectory) takeDir(child);
-                        });
-                        readAll();
-                    } else { pending--; done(); }
-                }, function () { pending--; done(); });
-            })();
-        }
-
-        entries.forEach(function (entry) {
-            if (entry.isFile) takeFile(entry);
-            else if (entry.isDirectory) takeDir(entry);
-        });
-        done();
-    });
-}
-
-// Tamaño de lote para carga por lotes (evita timeout y límites de memoria)
-const BATCH_SIZE = 300;  // 300 archivos por lote, ~24 lotes para 6977 archivos
-
-// Sube una lista de archivos al endpoint de carpeta (filtra por extensión en el servidor)
-function sendFiles(files, source) {
-    const accepted = files.filter(function (f) { return /\.(des|ins|rep|int|txt)$/i.test(f.name); });
-    const rejected = files.length - accepted.length;
-    if (!accepted.length) {
-        showStatus('No se encontraron archivos soportados en ' + source +
-            (rejected ? ' (' + rejected + ' ignorados por formato).' : '.'), 'warning');
-        return;
-    }
-
-    // Mostrar contenedor de progreso
-    const statusEl = document.getElementById('upload-status');
-    statusEl.innerHTML = `
-        <div class="alert alert-info py-2 d-flex align-items-center">
-            <div class="spinner-border spinner-border-sm me-2"></div>
-            <span id="batch-progress">Preparando carga por lotes...</span>
-        </div>
-    `;
-
-    // Dividir en lotes y procesar secuencialmente
-    const totalFiles = accepted.length;
-    const batchCount = Math.ceil(totalFiles / BATCH_SIZE);
-    let uploadedTotal = 0;
-    let errors = [];
-
-    uploadBatches(accepted, 0, batchCount, totalFiles)
-        .then(function (result) {
-            uploadedTotal = result.uploaded;
-            errors = result.errors;
-            let msg = 'Subidos ' + uploadedTotal + ' archivos desde ' + source + '.';
-            if (rejected) msg += ' ' + rejected + ' archivo(s) ignorados por formato.';
-            if (errors.length > 0) msg += ` ${errors.length} error(es).`;
-            showStatus(msg, uploadedTotal > 0 ? 'success' : 'danger');
-            refreshStats();
-        })
-        .catch(function (err) {
-            console.error('Error en carga por lotes:', err);
-            showStatus('Error al subir archivos: ' + err.message, 'danger');
-        });
-}
-
-// Subida secuencial de lotes con progreso en tiempo real
-function uploadBatches(files, batchIndex, batchCount, totalFiles) {
-    return new Promise(function (resolve, reject) {
-        let uploaded = 0;
-        let allErrors = [];
-
-        function processNextBatch() {
-            if (batchIndex >= batchCount) {
-                // Todos los lotes completados
-                resolve({ uploaded: uploaded, errors: allErrors });
-                return;
-            }
-
-            // Calcular rango del lote actual
-            const start = batchIndex * BATCH_SIZE;
-            const end = Math.min(start + BATCH_SIZE, totalFiles);
-            const batchFiles = files.slice(start, end);
-
-            // Actualizar progreso
-            const progressText = batchIndex < batchCount - 1
-                ? `Lote ${batchIndex + 1}/${batchCount}: subiendo (${start}-${end} de ${totalFiles})`
-                : `Lote ${batchIndex + 1}/${batchCount}: último lote (${start}-${end} de ${totalFiles})`;
-
-            document.getElementById('batch-progress').innerHTML = 
-                `<div class="spinner-border spinner-border-sm me-2"></div>${progressText}`;
-
-            // Crear FormData para este lote
-            const fd = new FormData();
-            batchFiles.forEach(function (f) { fd.append('folder', f, f.name); });
-
-            fetch('/api/upload/folder', { method: 'POST', body: fd })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    uploaded += data.total || 0;
-                    if (data.errors && data.errors.length) {
-                        data.errors.forEach(function (e) { allErrors.push(e); });
-                    }
-                    batchIndex++;
-                    // Pequeña pausa para no saturar el servidor
-                    setTimeout(processNextBatch, 10);
-                })
-                .catch(function (err) {
-                    // Registrar error del lote y continuar con el siguiente
-                    allErrors.push({ error: err.message, batch: batchIndex + 1 });
-                    uploaded += batchFiles.length; // Asumir que se subieron aunque haya error
-                    batchIndex++;
-                    setTimeout(processNextBatch, 10);
-                });
-        }
-
-        processNextBatch();
-    });
-}
-
-function showStatus(msg, kind) {
-    const icons = { success: 'check-circle', danger: 'x-circle', warning: 'exclamation-triangle' };
-    document.getElementById('upload-status').innerHTML =
-        '<div class="alert alert-' + kind + ' py-2 d-flex align-items-center">' +
-        '<i class="bi bi-' + icons[kind] + ' me-2"></i>' + msg + '</div>';
-}
-
-function refreshStats() {
-    fetch('/api/files')
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            [['des', 'DES'], ['ins', 'INS'], ['rep', 'REP'], ['int', 'INT']].forEach(function (pair) {
-                const key = pair[0];
-                const list = data[key] || [];
-                document.getElementById('count-' + key).textContent = list.length;
-                const newCount = list.filter(function (f) { return f.status === 'nuevo'; }).length;
-                const badge = document.getElementById('new-' + key);
-                badge.textContent = '🆕 ' + newCount + ' Nuevo(s)';
-                badge.style.display = newCount > 0 ? 'inline-block' : 'none';
-            });
-        })
-        .catch(function () { /* sin datos, no interrumpir */ });
-}
-</script>
+<script src="{{ url_for('static', filename='js/flxapp.js') }}"></script>
 {% endblock %}

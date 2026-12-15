@@ -755,9 +755,19 @@ def mark_file():
 
 @app.route('/api/file/delete', methods=['POST'])
 def delete_file():
-    """Elimina un archivo y sus metadatos"""
+    """Elimina un archivo y sus metadatos.
+
+    INS/REP/DET están protegidos: solo el endpoint /api/cleanup los modifica.
+    """
     data = request.get_json()
     filepath = BASE_DIR / data['path']
+    
+    if filepath.suffix.lower() in ('.ins', '.rep', '.det'):
+        return jsonify({
+            'error': (f'Los archivos .{filepath.suffix.upper().lstrip(".")}'
+                      ' están protegidos contra borrado manual. '
+                      'Usa el botón "Limpiar" para consumir despachos verificados.')
+        }), 403
     
     if not filepath.exists():
         return jsonify({'error': 'Archivo no encontrado'}), 404
@@ -778,12 +788,22 @@ def delete_file():
 
 @app.route('/api/files/delete-all', methods=['POST'])
 def delete_all_files():
-    """Elimina TODOS los archivos de un tipo (des, ins, rep, int) para hacer una nueva inspección."""
+    """Elimina TODOS los archivos de un tipo para hacer una nueva inspección.
+
+    Solo DES e INT pueden eliminarse masivamente; INS/REP/DET están
+    protegidos (solo el endpoint /api/cleanup los consume).
+    """
     data = request.get_json() or {}
     file_type = data.get('type', '').lower()
     
-    if file_type not in ('des', 'ins', 'rep', 'int'):
-        return jsonify({'error': 'Tipo de archivo no válido (usa: des, ins, rep, int)'}), 400
+    if file_type in ('ins', 'rep', 'det'):
+        return jsonify({
+            'error': (f'Los archivos .{file_type.upper()} están protegidos contra '
+                      'borrado masivo manual. Usa el botón "Limpiar": consume los '
+                      'despachos verificados y deja las inspecciones pendientes.')
+        }), 403
+    if file_type not in ('des', 'int'):
+        return jsonify({'error': 'Tipo de archivo no válido (usa: des, int)'}), 400
     
     removed = 0
     errors = []
@@ -822,6 +842,36 @@ def delete_all_files():
         'removed': removed,
         'errors': errors
     })
+
+
+@app.route('/api/cleanup/plan', methods=['POST'])
+def cleanup_plan():
+    """Dry-run de la limpieza: qué se consumiría/borraría sin tocar disco."""
+    data = request.get_json() or {}
+    plantas = data.get('plantas')  # None = todas
+    import cleanup
+    plan = cleanup.plan_cleanup(plantas)
+    return jsonify(plan)
+
+
+@app.route('/api/cleanup', methods=['POST'])
+def cleanup_apply():
+    """Ejecuta la limpieza: consume despachos verificados de INS/REP/DET/DES.
+
+    Solo se borran folios con cadena verificada (DES ∩ (INS ∪ REP ∪ DET)).
+    Los despachos sospechosos y las inspecciones pendientes se quedan;
+    todo queda registrado en el ledger para la verificación.
+    """
+    data = request.get_json() or {}
+    plantas = data.get('plantas')  # None = todas
+    import cleanup
+    try:
+        result = cleanup.apply_cleanup(plantas)
+    except Exception as e:
+        return jsonify({'error': f'Error en la limpieza: {e}'}), 500
+    # Refresca el cache de verificación (los datos cambiaron)
+    VERIFY_CACHE['timestamp'] = 0
+    return jsonify(result)
 
 
 def _get_verify_data(force_refresh=False):

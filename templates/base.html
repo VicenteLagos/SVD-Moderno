@@ -3,318 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SVD - Software de Gestión Sanitaria Vegetal</title>
+    <title>SVD - Sistema de Gestión Sanitaria Vegetal</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        /* SAG Track Color Palette */
-        :root {
-            /* SAG Brand Colors */
-            --sag-verde: #00a240;
-            --sag-verde-oscuro: #008033;
-            --sag-verde-clarito: #e6f8e9;
-            
-            /* Neutrals */
-            --sag-texto: #383638;
-            --sag-texto-sec: #6c757d;
-            --sag-blanco: #ffffff;
-            --sag-fondo: #f5f7fa;
-            --sag-borde: #d2d2d2;
-            --sag-gris: #8b8b8b;
-            --sag-gris-claro: #f8f9fa;
-            
-            /* Status Colors */
-            --sag-error: #dc3545;
-            --sag-warning: #ffc107;
-            --sag-success: #28a745;
-            
-            /* Bootstrap overrides for SAG theme */
-            --primary: var(--sag-verde);
-            --secondary: var(--sag-verde-oscuro);
-            --accent: var(--sag-error);
-            --light: var(--sag-gris-claro);
-            --dark: var(--sag-texto);
-        }
-        body {
-            background: var(--sag-fondo);
-            min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        .card {
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.08);
-            transition: transform 0.3s, box-shadow 0.3s;
-            background: var(--sag-blanco);
-        }
-        .card-hover {
-            cursor: pointer;
-        }
-        .card-hover:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
-        }
-        .navbar {
-            background: var(--sag-blanco);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-        }
-        .nav-link {
-            color: var(--sag-texto) !important;
-            font-weight: 500;
-        }
-        .nav-link:hover {
-            color: var(--sag-verde) !important;
-        }
-        .navbar-brand {
-            color: var(--sag-verde-oscuro) !important;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, var(--sag-verde), var(--sag-verde-oscuro));
-            border: none;
-            padding: 0.5rem 1.5rem;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(0, 162, 64, 0.4);
-        }
-        .stat-card {
-            background: var(--sag-blanco);
-            border-left: 4px solid var(--sag-verde);
-        }
-        /* Pills para filtrado de plantas */
-        .plant-filter-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-            margin-bottom: 1rem;
-            padding: 0.6rem;
-            background: var(--sag-gris-claro);
-            border-radius: 10px;
-            max-width: 100%;
-            overflow-x: auto;
-            overflow-y: visible;
-        }
-        .plant-filter-pills::-webkit-scrollbar {
-            height: 6px;
-        }
-        .plant-filter-pills::-webkit-scrollbar-track {
-            background: var(--sag-borde);
-            border-radius: 3px;
-        }
-        .plant-filter-pills::-webkit-scrollbar-thumb {
-            background: var(--sag-gris);
-            border-radius: 3px;
-        }
-        .pill-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.4rem 0.9rem;
-            background: var(--sag-blanco);
-            border: 2px solid var(--sag-borde);
-            border-radius: 9999px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            user-select: none;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .pill-btn:hover {
-            background: var(--sag-verde-clarito);
-            border-color: var(--sag-verde);
-        }
-        .pill-btn.active {
-            background: var(--sag-verde);
-            border-color: var(--sag-verde-oscuro);
-            color: var(--sag-blanco);
-        }
-        .pill-btn.active:hover {
-            background: var(--sag-verde-oscuro);
-            border-color: var(--sag-verde-oscuro);
-        }
-        .pill-btn[data-plant] {
-            font-family: 'Courier New', monospace;
-            letter-spacing: 0.5px;
-        }
-        .pill-btn.all-pill {
-            font-weight: 700;
-            font-size: 0.9rem;
-            margin-right: 0.5rem;
-        }
-        /* Modal Verificar: 90% x 90% de la pantalla (Bootstrap modal-xxl se queda corto) */
-        #verify-modal .modal-dialog {
-            --bs-modal-width: 90vw;
-            width: 90vw;
-            max-width: 90vw;
-            height: 90vh;
-            max-height: 90vh;
-            margin: 5vh auto;
-        }
-        #verify-modal .modal-content {
-            height: 100%;
-        }
-        #verify-modal .modal-body {
-            overflow-y: auto;
-            overscroll-behavior: contain;
-        }
-        #v-table-wrap {
-            /* El scroll lo maneja .modal-body, no un contenedor interno */
-        }
-        #v-table-wrap thead th {
-            background-color: var(--sag-gris-claro);
-        }
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        .animate-fade {
-            animation: fadeInUp 0.6s ease-out;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flxapp.css') }}">
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/">
-                <i class="bi bi-graph-up"></i> SVD Moderno
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/despachos"><i class="bi bi-box-seam"></i> Despachos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/interplanta"><i class="bi bi-arrow-up-right-circle"></i> Interplanta</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/reportes"><i class="bi bi-bar-chart"></i> Repaletizajes</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/instalaciones"><i class="bi bi-building"></i> Inspecciones</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/anulaciones"><i class="bi bi-x-octagon"></i> Anulaciones</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/videos"><i class="bi bi-play-circle"></i> Videos</a></li>
-                    <li class="nav-item ms-lg-3 align-self-center">
-                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#verify-modal" onclick="loadVerifyData()">
-                            <i class="bi bi-clipboard-check me-1"></i>Verificar
-                        </button>
-                    </li>
-                    <li class="nav-item ms-2 align-self-center">
-                        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()">
-                            <i class="bi bi-file-earmark-pdf me-1"></i>Generar PDFs
-                        </button>
-                    </li>
-                    <li class="nav-item ms-2 align-self-center">
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
-                            <i class="bi bi-clock"></i> Historial
-                        </button>
-                    </li>
-                </ul>
-                <div class="d-flex">
-                    <span class="navbar-text fw-medium">
-                        <i class="bi bi-geo-alt"></i> SAG Track
-                    </span>
+    <!-- Sidebar Navegación -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="brand-icon">🌿</div>
+                <div class="brand-text">
+                    <span class="brand-name">SVD</span>
+                    <span class="brand-sub">Gestión Sanitaria</span>
                 </div>
             </div>
         </div>
-    </nav>
+        
+        <nav class="sidebar-nav">
+            <ul class="nav-list">
+                <li class="nav-item {% if request.path == '/' %}active{% endif %}">
+                    <a class="nav-link" href="/">
+                        <i class="bi bi-grid me-2"></i>
+                        <span>Inicio</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/despachos' %}active{% endif %}">
+                    <a class="nav-link" href="/despachos">
+                        <i class="bi bi-box-seam me-2"></i>
+                        <span>Despachos</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/instalaciones' %}active{% endif %}">
+                    <a class="nav-link" href="/instalaciones">
+                        <i class="bi bi-building me-2"></i>
+                        <span>Inspecciones</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/reportes' %}active{% endif %}">
+                    <a class="nav-link" href="/reportes">
+                        <i class="bi bi-bar-chart me-2"></i>
+                        <span>Repaletizajes</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/interplanta' %}active{% endif %}">
+                    <a class="nav-link" href="/interplanta">
+                        <i class="bi bi-arrow-up-right-circle me-2"></i>
+                        <span>Interplanta</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/anulaciones' %}active{% endif %}">
+                    <a class="nav-link" href="/anulaciones">
+                        <i class="bi bi-x-octagon me-2"></i>
+                        <span>Anulaciones</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/analisis' %}active{% endif %}">
+                    <a class="nav-link" href="/analisis">
+                        <i class="bi bi-graph-up me-2"></i>
+                        <span>Análisis</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/database' %}active{% endif %}">
+                    <a class="nav-link" href="/database">
+                        <i class="bi bi-database me-2"></i>
+                        <span>Base de Datos</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if request.path == '/videos' %}active{% endif %}">
+                    <a class="nav-link" href="/videos">
+                        <i class="bi bi-play-circle me-2"></i>
+                        <span>Videos</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="user-details">
+                    <div class="user-name">Usuario</div>
+                    <div class="user-status">Sesión activa</div>
+                </div>
+            </div>
+        </div>
+    </aside>
 
-    <main class="container py-4">
-        {% block content %}{% endblock %}
+    <!-- Overlay para móvil -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Contenido Principal -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="main-header">
+            <button class="btn-menu-toggle" id="menu-toggle" aria-label="Alternar menú">
+                <i class="bi bi-list"></i>
+            </button>
+            
+            <div class="header-content">
+                <h1 class="header-title">{% block page_title %}Sistema de Gestión Sanitaria Vegetal{% endblock %}</h1>
+                <p class="header-subtitle">{% block page_subtitle %}Trazabilidad de Origen - SAG{% endblock %}</p>
+            </div>
+            
+            <div class="header-actions">
+                <button class="btn-icon" id="theme-toggle" aria-label="Cambiar tema">
+                    <i class="bi bi-moon" id="theme-icon"></i>
+                </button>
+                {% block header_actions %}
+                <button class="btn-icon" id="verify-btn" aria-label="Verificar despachos">
+                    <i class="bi bi-clipboard-check"></i>
+                </button>
+                {% endblock %}
+            </div>
+        </header>
+
+        <!-- Body -->
+        <div class="main-body">
+            {% block content %}{% endblock %}
+        </div>
+
+        <!-- Footer -->
+        <footer class="main-footer">
+            <div class="footer-content">
+                <span class="footer-brand">SVD - Sistema de Gestión Sanitaria Vegetal</span>
+                <span class="footer-note">Alternativa al SAG · v1.0.0</span>
+            </div>
+        </footer>
     </main>
 
-    <!-- Modal Verificar despachos vs inspecciones -->
+    <!-- Verify Modal -->
     <div class="modal fade" id="verify-modal" tabindex="-1" aria-labelledby="verify-modal-label" aria-hidden="true">
-        <div class="modal-dialog modal-xxl modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content modal-content-custom">
+                <div class="modal-header-custom">
                     <h5 class="modal-title" id="verify-modal-label">
-                        <i class="bi bi-clipboard-check text-primary me-2"></i>Verificar despachos vs inspecciones
+                        <i class="bi bi-clipboard-check me-2"></i>
+                        Verificar despachos vs inspecciones
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div id="verify-loading" class="text-center py-5">
                         <div class="spinner-border text-primary"></div>
-                        <p class="mt-3 text-muted">Comprobando archivos…</p>
+                        <p class="mt-3 text-muted">Cargando datos de verificación...</p>
                     </div>
-                    <div id="verify-content" style="display:none">
-                        <!-- Filtros por planta con pills -->
-                        <div id="plant-filter-pills" class="plant-filter-pills mb-3"></div>
-                        <div class="row g-2 mb-3 text-center">
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-des-total">0</div>
-                                    <small class="text-muted">DES</small>
+                    <div id="verify-content" style="display:none;">
+                        <!-- Plant filter -->
+                        <div class="plant-filter mb-4">
+                            <label class="form-label">Filtrar por planta:</label>
+                            <div class="plant-pills" id="plant-filter-pills">
+                                <button class="pill-btn active" data-plant="all">Todas</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Stats -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-des-total">0</div>
+                                    <div class="verify-stat-label">DES</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-ins-total">0</div>
-                                    <small class="text-muted">INS</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-ins-total">0</div>
+                                    <div class="verify-stat-label">INS</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-det-total">0</div>
-                                    <small class="text-muted">DET</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-rep-total">0</div>
+                                    <div class="verify-stat-label">REP</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100 stat-card danger">
-                                    <div class="fs-4 fw-bold" id="v-flag-count">0</div>
-                                    <small class="text-muted">Con error</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-int-total">0</div>
+                                    <div class="verify-stat-label">INT</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100 stat-card warning">
-                                    <div class="fs-4 fw-bold" id="v-unpaired-count">0</div>
-                                    <small class="text-muted">Sin par</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat verify-stat-success">
+                                    <div class="verify-stat-value" id="v-pairs-count">0</div>
+                                    <div class="verify-stat-label">Pares</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-plant-count">0</div>
-                                    <small class="text-muted">Plantas</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat verify-stat-danger">
+                                    <div class="verify-stat-value" id="v-errors-count">0</div>
+                                    <div class="verify-stat-label">Errores</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-rep-total">0</div>
-                                    <small class="text-muted">REP</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-det-total">0</div>
+                                    <div class="verify-stat-label">DET</div>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3 col-lg-3">
-                                <div class="card p-2 h-100">
-                                    <div class="fs-4 fw-bold" id="v-int-total">0</div>
-                                    <small class="text-muted">INT</small>
+                            <div class="col-6 col-md-3">
+                                <div class="verify-stat">
+                                    <div class="verify-stat-value" id="v-plant-count">0</div>
+                                    <div class="verify-stat-label">Plantas</div>
                                 </div>
                             </div>
                         </div>
-                        <div id="v-summary"></div>
-                        <div class="table-responsive" id="v-table-wrap"></div>
-                        <div id="v-errors"></div>
+                        
+                        <!-- Results -->
+                        <div id="verify-summary"></div>
+                        <div id="verify-results" class="verify-results"></div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="refresh-verify">
+                        <i class="bi bi-arrow-clockwise me-1"></i>
+                        Refrescar
+                    </button>
+                    <button type="button" class="btn btn-success" id="generate-pdf">
+                        <i class="bi bi-file-pdf me-1"></i>
+                        Generar PDF
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal Generar PDFs por planta en una ruta local -->
+    <!-- Modal Generar PDFs por planta -->
     <div class="modal fade" id="genpdfs-modal" tabindex="-1" aria-labelledby="genpdfs-modal-label" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content modal-content-custom">
+                <div class="modal-header-custom">
                     <h5 class="modal-title" id="genpdfs-modal-label">
                         <i class="bi bi-file-earmark-pdf text-success me-2"></i>Generar PDFs por planta
                     </h5>
@@ -338,9 +262,9 @@
                     </div>
                     <div id="genpdfs-result" style="display:none"></div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="button" class="btn btn-success btn-sm" id="genpdfs-go" onclick="generateAllPdfs()">
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-success" id="genpdfs-go" onclick="generateAllPdfs()">
                         <i class="bi bi-download me-1"></i>Generar
                     </button>
                 </div>
@@ -351,8 +275,8 @@
     <!-- Modal Historial de consultas -->
     <div class="modal fade" id="history-modal" tabindex="-1" aria-labelledby="history-modal-label" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content modal-content-custom">
+                <div class="modal-header-custom">
                     <h5 class="modal-title" id="history-modal-label">
                         <i class="bi bi-clock text-primary me-2"></i>Historial de verificaciones
                     </h5>
@@ -364,849 +288,47 @@
                         <p class="mt-2 text-muted">Cargando historial…</p>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer-custom">
                     <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearHistory()">Borrar historial</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>
     </div>
-    <script>
-    (function () {
-        function esc(s) {
-            var div = document.createElement('div');
-            div.textContent = String(s);
-            return div.innerHTML;
-        }
-        function cb(flagged, available) {
-            if (!available) return '<span class="text-muted">—</span>';
-            return flagged
-                ? '<code class="text-danger fw-bold">[X]</code>'
-                : '<code class="text-muted">[ ]</code>';
-        }
-        function renderVerify(d) {
-            document.getElementById('verify-loading').style.display = 'none';
-            document.getElementById('verify-content').style.display = 'block';
-            var t = d.totals || {};
-            document.getElementById('v-des-total').textContent = t.des || 0;
-            document.getElementById('v-ins-total').textContent = t.ins || 0;
-            document.getElementById('v-det-total').textContent = t.det_files || 0;
-            document.getElementById('v-flag-count').textContent = t.flagged || 0;
-            document.getElementById('v-unpaired-count').textContent = t.unpaired || 0;
-            document.getElementById('v-plant-count').textContent = t.n_plants || 0;
-            document.getElementById('v-rep-total').textContent = t.rep || 0;
-            document.getElementById('v-int-total').textContent = t.int || 0;
 
-            var summary = document.getElementById('v-summary');
-            var wrap = document.getElementById('v-table-wrap');
-            var errBox = document.getElementById('v-errors');
-            errBox.innerHTML = '';
-
-            var plants = d.plants || {};
-            var plantCodes = Object.keys(plants).sort();
-
-            if (plantCodes.length === 0) {
-                summary.innerHTML = '<div class="alert alert-info">No hay archivos cargados.</div>';
-                return;
-            }
-
-            // Estado para pills de filtrado por planta
-            // 'all' -> ver resumen general de todas las plantas
-            // plant code -> ver SOLO el detalle de esa planta
-            var selectedPlant = 'all';
-
-            // Función para actualizar las pills activas
-            function updatePills() {
-                // Reset all pill states
-                var allBtns = document.querySelectorAll('.pill-btn');
-                allBtns.forEach(function (btn) {
-                    btn.classList.remove('active');
-                });
-                
-                // Set active pill
-                var activeBtn = document.querySelector('.pill-btn[data-plant="' + selectedPlant + '"]');
-                if (activeBtn) {
-                    activeBtn.classList.add('active');
-                }
-                
-                // Actualizar vista
-                renderFilteredView();
-            }
-
-            // Renderizar vista filtrada
-            function renderFilteredView() {
-                var plantSections = document.querySelectorAll('.plant-row-section');
-                plantSections.forEach(function (section) {
-                    var plantCode = section.dataset.plantCode;
-                    var detailDiv = section.querySelector('.plant-detail-container');
-                    var viewBtn = section.querySelector('.view-btn');
-                    
-                    if (selectedPlant === 'all') {
-                        // Ver todas: mostrar resumen de plantas
-                        section.style.display = '';
-                        if (detailDiv) detailDiv.style.display = 'none';
-                        if (viewBtn) viewBtn.style.display = 'inline-block';
-                    } else if (plantCode === selectedPlant) {
-                        // Ver planta específica: mostrar detalle completo
-                        section.style.display = '';
-                        if (detailDiv) {
-                            // Si no está cargado, cargarlo
-                            if (detailDiv.children.length === 0 || detailDiv.querySelector('.text-center')) {
-                                window.togglePlantDetail(viewBtn, plantCode);
-                            } else {
-                                detailDiv.style.display = 'block';
-                            }
-                        }
-                        if (viewBtn) viewBtn.style.display = 'none';
-                    } else {
-                        // Otras plantas: ocultar
-                        section.style.display = 'none';
-                    }
-                });
-            }
-
-            // Crear pills de filtrado por planta
-            var pillsContainer = document.getElementById('plant-filter-pills');
-            pillsContainer.innerHTML = '';
-
-            // Pillo "Todas"
-            var allBtn = document.createElement('button');
-            allBtn.className = 'pill-btn all-pill';
-            allBtn.textContent = 'Todas';
-            allBtn.setAttribute('data-plant', 'all');
-            allBtn.addEventListener('click', function () {
-                selectedPlant = 'all';
-                updatePills();
-            });
-            pillsContainer.appendChild(allBtn);
-
-            // Pills para cada planta
-            plantCodes.forEach(function (code) {
-                var btn = document.createElement('button');
-                btn.className = 'pill-btn';
-                btn.textContent = 'Planta ' + code;
-                btn.setAttribute('data-plant', code);
-                btn.addEventListener('click', function () {
-                    selectedPlant = code;
-                    updatePills();
-                });
-                pillsContainer.appendChild(btn);
-            });
-
-            // Inicializar con "Todas" seleccionado
-            updatePills();
-
-            if (t.flagged > 0) {
-                summary.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>' +
-                    t.flagged + ' folio(s) con error de cajas, mercado o fechas — revisar las filas marcadas.</div>';
-            } else if (t.unpaired > 0) {
-                summary.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>' +
-                    t.unpaired + ' folio(s) sin contraparte (despacho sin inspección o al revés).</div>';
-            } else {
-                summary.innerHTML = '<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>Los ' +
-                    (t.pairs || 0) + ' folios coinciden en cajas, mercado y fechas. ' +
-                    (t.n_plants || 0) + ' planta(s) procesadas.</div>';
-            }
-
-            // Tablas agrupadas por planta
-            var html = '';
-
-            function desInsTable(rows) {
-                if (!rows || rows.length === 0) return '';
-                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-arrows-left-right me-1"></i>Pares Despacho × Inspección</h6>' +
-                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">' +
-                        '<thead class="table-light"><tr>' +
-                        '<th style="width: 80px;">N°Sif</th><th style="width: 110px;">N°Folio</th><th style="width: 160px;">Planta</th><th style="width: 90px;">F. Insp.</th><th style="width: 90px;">F. Desp.</th>' +
-                        '<th style="width: 110px;">Especie</th><th style="width: 110px;">Mercado</th><th style="width: 70px;" class="text-end">Cajas</th>' +
-                        '<th style="width: 35px;" class="text-center">C</th><th style="width: 35px;" class="text-center">M</th><th style="width: 35px;" class="text-center">F</th><th style="width: 35px;" class="text-center">S</th></tr></thead><tbody>';
-                rows.forEach(function (r) {
-                    var available = r.kind === 'pair';
-                    // Calcular clase: error rojo (table-danger) solo para flags C, M, F
-                    // Warning amarillo (table-warning) para flag S o para sin par
-                    var criticalFlags = r.n_flags > 0;
-                    var isWarning = r.kind !== 'pair' || r.flag_m_sec;
-                    var cls = '';
-                    if (criticalFlags) {
-                        cls = 'table-danger';
-                    } else if (isWarning) {
-                        cls = 'table-warning';
-                    }
-                    var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
-                    h += '<tr class="' + cls + '">';
-                    h += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
-                    h += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
-                    h += '<td style="width: 160px;">' + esc(r.planta_display) + '</td>';
-                    h += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
-                    h += '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>';
-                    h += '<td style="width: 110px;">' + esc(r.especie_display) + '</td>';
-                    h += '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>';
-                    h += '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>';
-                    h += '<td style="width: 35px;" class="text-center">' + cb(r.flag_c, available) + '</td>';
-                    h += '<td style="width: 35px;" class="text-center">' + cb(r.flag_m, available) + '</td>';
-                    h += '<td style="width: 35px;" class="text-center">' + cb(r.flag_f, available) + '</td>';
-                    h += '<td style="width: 35px;" class="text-center">' + cb(r.flag_m_sec || false, available) + '</td>';
-                    h += '</tr>';
-                });
-                h += '</tbody></table></div>';
-                return h;
-            }
-
-            function repTable(rows) {
-                if (!rows || rows.length === 0) return '';
-                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-box-arrow-up-left me-1"></i>Repaletizaciones (.REP)</h6>' +
-                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">' +
-                        '<thead class="table-light"><tr>' +
-                        '<th style="width: 120px;">Archivo</th><th style="width: 50px;">Marca</th><th style="width: 80px;">N°Sif</th><th style="width: 120px;">N°Folio</th>' +
-                        '<th style="width: 70px;" class="text-end">Cajas</th><th style="width: 120px;">Especie</th></tr></thead><tbody>';
-                rows.forEach(function (r) {
-                    var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
-                    h += '<tr>';
-                    h += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
-                    h += '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>';
-                    h += '<td style="width: 80px;">' + esc(r.solicitud) + '</td>';
-                    h += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
-                    h += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
-                    h += '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>';
-                    h += '</tr>';
-                });
-                h += '</tbody></table></div>';
-                return h;
-            }
-
-            function intTable(rows) {
-                if (!rows || rows.length === 0) return '';
-                var h = '<h6 class="mt-2 mb-1 text-secondary"><i class="bi bi-arrow-left-right me-1"></i>Despachos Interplanta (.INT)</h6>' +
-                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">' +
-                        '<thead class="table-light"><tr>' +
-                        '<th style="width: 120px;">Archivo</th><th style="width: 120px;">N°Folio</th><th style="width: 70px;" class="text-end">Cajas</th>' +
-                        '<th style="width: 120px;">Especie</th><th style="width: 80px;">País</th></tr></thead><tbody>';
-                rows.forEach(function (r) {
-                    h += '<tr>';
-                    h += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
-                    h += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
-                    h += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
-                    h += '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>';
-                    h += '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
-                    h += '</tr>';
-                });
-                h += '</tbody></table></div>';
-                return h;
-            }
-
-            function detTable(rows) {
-                if (!rows || rows.length === 0) return '';
-                var h = '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>' +
-                        '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">' +
-                        '<thead class="table-light"><tr>' +
-                        '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th><th style="width: 180px;" class="text-start">Folios Anulados</th></tr></thead><tbody>';
-                rows.forEach(function (r) {
-                    var foliosStr = r.folios && r.folios.length > 0 
-                        ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
-                        : '—';
-                    h += '<tr class="table-warning">';
-                    h += '<td style="width: 100px;">' + esc(r.correlativo) + '</td>';
-                    h += '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>';
-                    h += '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>';
-                    h += '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
-                    h += '</tr>';
-                });
-                h += '</tbody></table></div>';
-                return h;
-            }
-
-            // Renderizar resumen de plantas (sin filas detalladas para ahorrar memoria)
-            plantCodes.forEach(function (code) {
-                var p = plants[code];
-                var fc = p.file_count || {};
-                var hasRows = (p.rows || []).length > 0;
-                var hasRepRows = (p.rep_rows || []).length > 0;
-                var hasIntRows = (p.int_rows || []).length > 0;
-                var hasDetRows = (p.det_rows || []).length > 0;
-                var hasContent = hasRows || hasRepRows || hasIntRows;
-                var okStatus = p.ok_status !== undefined ? p.ok_status : true;
-
-                html += '<div class="border rounded p-3 mb-3 plant-row-section" data-plant-code="' + esc(code) + '">';
-                html += '<div class="d-flex align-items-center mb-2 flex-wrap justify-content-between">';
-                html += '<h5 class="mb-0 me-2"><i class="bi bi-factory me-1"></i>Planta ' + esc(code) + '</h5>';
-                html += '</div>';
-                
-                // Badges de resumen
-                html += '<div class="d-flex flex-wrap gap-2 mb-2">';
-                html += '<span class="badge text-bg-secondary">' + (fc.des || 0) + ' DES</span>';
-                html += '<span class="badge text-bg-secondary">' + (fc.ins || 0) + ' INS</span>';
-                html += '<span class="badge text-bg-success">' + (fc.rep || 0) + ' REP</span>';
-                html += '<span class="badge text-bg-info">' + (fc.int || 0) + ' INT</span>';
-                if (fc.det && fc.det > 0) {
-                    html += '<span class="badge text-bg-warning">' + (fc.det || 0) + ' DET</span>';
-                }
-                html += '</div>';
-                
-                // Mensaje de estado
-                if (!hasContent) {
-                    html += '<div class="text-muted small">Sin archivos cargados.</div>';
-                } else if (okStatus) {
-                    html += '<div class="alert alert-success small mb-2"><i class="bi bi-check-circle me-1"></i>Planta sin errores críticos</div>';
-                }
-                
-                // Contenedor para detalles (se cargan bajo demanda)
-                html += '<div class="plant-detail-container" style="display:none; margin-top: 1rem;"></div>';
-                
-                // Botón ver detalle
-                html += '<div class="d-flex gap-2 mt-2">';
-                html += '<button class="btn btn-outline-primary btn-sm view-btn" data-code="' + esc(code) + '">';
-                html += '<i class="bi bi-eye me-1"></i>Ver detalle</button>';
-                html += '<button class="btn btn-outline-success btn-sm download-plant-pdf" data-code="' + esc(code) + '">';
-                html += '<i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</button>';
-                html += '</div>';
-                
-                html += '</div>';
-            });
-
-            wrap.innerHTML = html;
-
-            if (d.errors && d.errors.length) {
-                var lines = d.errors.map(function (e) {
-                    return '<li><code>' + esc(e.name) + '</code>: ' + esc(e.error) + '</li>';
-                }).join('');
-                errBox.innerHTML = '<div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudieron leer ' +
-                    d.errors.length + ' archivo(s):<ul class="mb-0 ms-3 mt-1">' + lines + '</ul></div>';
-            }
-            
-            // Event delegation para botones Ver detalle, Descargar PDF y Ver más filas
-            wrap.addEventListener('click', function(e) {
-                var viewBtn = e.target.closest('.view-btn');
-                if (viewBtn) {
-                    var code = viewBtn.dataset.code;
-                    window.togglePlantDetail(viewBtn, code);
-                }
-                
-                var downloadBtn = e.target.closest('.download-plant-pdf');
-                if (downloadBtn) {
-                    var code = downloadBtn.dataset.code;
-                    // Descargar PDF de la planta
-                    window.open('/api/verify/plant/' + encodeURIComponent(code) + '.pdf', '_blank');
-                }
-                
-                var showMoreBtn = e.target.closest('.show-more-rows');
-                if (showMoreBtn) {
-                    var planta = showMoreBtn.dataset.planta;
-                    var tipo = showMoreBtn.dataset.tipo;
-                    var total = parseInt(showMoreBtn.dataset.total, 10);
-                    window.showMoreRows(showMoreBtn, planta, tipo, total);
-                }
-            });
-            
-            // Click en una planta muestra su detalle automáticamente (si no es "Todas")
-            document.querySelectorAll('.pill-btn').forEach(function(pill) {
-                pill.addEventListener('click', function() {
-                    setTimeout(function() {
-                        var activePlant = document.querySelector('.pill-btn.active');
-                        if (activePlant && activePlant.dataset.plant !== 'all') {
-                            var section = document.querySelector('.plant-row-section[data-plant-code="' + activePlant.dataset.plant + '"]');
-                            if (section) {
-                                var btn = section.querySelector('.view-btn');
-                                if (btn) {
-                                    window.togglePlantDetail(btn, activePlant.dataset.plant);
-                                }
-                            }
-                        }
-                    }, 50);
-                });
-            });
-        }
-
-        // Función para cargar detalle de planta bajo demanda
-        window.togglePlantDetail = function(btn, code) {
-            var section = btn.closest('.plant-row-section');
-            var detailContainer = section.querySelector('.plant-detail-container');
-            
-            if (detailContainer.style.display === 'block') {
-                detailContainer.style.display = 'none';
-                btn.innerHTML = '<i class="bi bi-eye me-1"></i>Ver detalle';
-                return;
-            }
-            
-            // Mostrar loading
-            detailContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>';
-            detailContainer.style.display = 'block';
-            btn.innerHTML = '<i class="bi bi-dash-circle me-1"></i>Cargando...';
-            
-            // Cargar datos de la planta
-            fetch('/api/verify/pairs/' + encodeURIComponent(code))
-                .then(function (r) {
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return r.json();
-                })
-                .then(function (d) {
-                    var html = '';
-                    // El endpoint retorna {plant: {...}, totals: {...}, errors: [...]}
-                    var p = d.plant;
-                    if (!p) {
-                        detailContainer.innerHTML = '<div class="text-muted">No hay datos disponibles.</div>';
-                        return;
-                    }
-                    
-                    var rows = p.rows || [];
-                    var repRows = p.rep_rows || [];
-                    var intRows = p.int_rows || [];
-                    var detRows = p.det_rows || [];
-                    
-                    if (rows.length > 0) {
-                        html += '<h6 class="mt-2 mb-1"><i class="bi bi-arrow-left-right me-1"></i>Pares DES × INS</h6>';
-                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
-                        html += '<thead class="table-light"><tr>';
-                        html += '<th style="width: 80px;">N°Sif</th><th style="width: 110px;">N°Folio</th><th style="width: 90px;">F. Insp.</th><th style="width: 90px;">F. Desp.</th>';
-                        html += '<th style="width: 110px;">Especie</th><th style="width: 110px;">Mercado</th><th style="width: 70px;" class="text-end">Cajas</th>';
-                        html += '<th style="width: 35px;" class="text-center">C</th><th style="width: 35px;" class="text-center">M</th><th style="width: 35px;" class="text-center">F</th></tr></thead><tbody>';
-                        
-                        rows.slice(0, 100).forEach(function (r) {
-                            var available = r.kind === 'pair';
-                            var criticalFlags = r.n_flags > 0;
-                            var isWarning = r.kind !== 'pair' || r.flag_m_sec;
-                            var cls = criticalFlags ? 'table-danger' : (isWarning ? 'table-warning' : '');
-                            var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
-                            html += '<tr class="' + cls + '">';
-                            html += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
-                            html += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
-                            html += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
-                            html += '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>';
-                            html += '<td style="width: 110px;">' + esc(r.especie_display) + '</td>';
-                            html += '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>';
-                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>';
-                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
-                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
-                            html += '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
-                            html += '</tr>';
-                        });
-                        if (rows.length > 100) {
-                            html += '<tr><td colspan="10" class="text-center py-2">';
-                            html += '<button class="btn btn-outline-primary btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="desins" data-total="' + rows.length + '">';
-                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (rows.length - 100) + ' restantes)';
-                            html += '</button></td></tr>';
-                        }
-                        html += '</tbody></table></div>';
-                    }
-                    
-                    if (repRows.length > 0) {
-                        html += '<h6 class="mt-2 mb-1 text-success"><i class="bi bi-box-arrow-up-left me-1"></i>Repaletizaciones (.REP)</h6>';
-                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
-                        html += '<thead class="table-light"><tr>';
-                        html += '<th style="width: 120px;">Archivo</th><th style="width: 50px;">Marca</th><th style="width: 80px;">N°Sif</th><th style="width: 120px;">N°Folio</th>';
-                        html += '<th style="width: 70px;" class="text-end">Cajas</th></tr></thead><tbody>';
-                        repRows.slice(0, 10).forEach(function (r) {
-                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
-                            html += '<tr>';
-                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
-                            html += '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>';
-                            html += '<td style="width: 80px;">' + esc(r.solicitud) + '</td>';
-                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
-                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
-                            html += '</tr>';
-                        });
-                        if (repRows.length > 10) {
-                            html += '<tr><td colspan="5" class="text-center py-2">';
-                            html += '<button class="btn btn-outline-success btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="rep" data-total="' + repRows.length + '">';
-                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (repRows.length - 10) + ' restantes)';
-                            html += '</button></td></tr>';
-                        }
-                        html += '</tbody></table></div>';
-                    }
-                    
-                    if (intRows.length > 0) {
-                        html += '<h6 class="mt-2 mb-1 text-info"><i class="bi bi-arrow-left-right me-1"></i>Despachos Interplanta (.INT)</h6>';
-                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
-                        html += '<thead class="table-light"><tr>';
-                        html += '<th style="width: 120px;">Archivo</th><th style="width: 120px;">N°Folio</th><th style="width: 70px;" class="text-end">Cajas</th>';
-                        html += '<th style="width: 120px;">Especie</th><th style="width: 80px;">País</th></tr></thead><tbody>';
-                        intRows.slice(0, 100).forEach(function (r) {
-                            html += '<tr>';
-                            html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
-                            html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
-                            html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
-                            html += '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>';
-                            html += '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
-                            html += '</tr>';
-                        });
-                        if (intRows.length > 100) {
-                            html += '<tr><td colspan="5" class="text-center py-2">';
-                            html += '<button class="btn btn-outline-info btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="int" data-total="' + intRows.length + '">';
-                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (intRows.length - 100) + ' restantes)';
-                            html += '</button></td></tr>';
-                        }
-                        html += '</tbody></table></div>';
-                    }
-                    
-                    if (detRows.length > 0) {
-                        html += '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>';
-                        html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
-                        html += '<thead class="table-light"><tr>';
-                        html += '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th>';
-                        html += '<th style="width: 150px;" class="text-start">Folios Anulados</th><th style="width: 140px;" class="text-start">Con Inspección</th><th style="width: 140px;" class="text-start">Sin Inspección</th></tr></thead><tbody>';
-                        detRows.forEach(function (r) {
-                            var foliosStr = r.folios && r.folios.length > 0 
-                                ? r.folios.join(', ')
-                                : '—';
-                            var withInsStr = (r.folios_with_ins && r.folios_with_ins.length > 0)
-                                ? '<span class="text-success"><em>' + r.folios_with_ins.join(', ') + '</em></span>'
-                                : '—';
-                            var notCountStr = (r.not_counted && r.not_counted.length > 0)
-                                ? '<span class="text-warning"><em>' + r.not_counted.join(', ') + '</em></span>'
-                                : '—';
-                            html += '<tr class="table-warning">';
-                            html += '<td style="width: 100px;">' + esc(r.correlativo) + '</td>';
-                            html += '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>';
-                            html += '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>';
-                            html += '<td style="width: 150px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
-                            html += '<td style="width: 140px;" class="text-start">' + withInsStr + '</td>';
-                            html += '<td style="width: 140px;" class="text-start">' + notCountStr + '</td>';
-                            html += '</tr>';
-                        });
-                        html += '</tbody></table></div>';
-                    }
-                    
-                    detailContainer.innerHTML = html;
-                    btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Cerrar';
-                })
-                .catch(function (e) {
-                    detailContainer.innerHTML = '<div class="alert alert-danger small">Error: ' + esc(e.message || e) + '</div>';
-                });
-        }
-        
-        // Mostrar más filas cuando se hace click en el botón "Ver más"
-        window.showMoreRows = function(btn, planta, tipo, total) {
-            var section = btn.closest('.plant-row-section');
-            var detailContainer = section.querySelector('.plant-detail-container');
-            
-            // Si el detalle está cerrado, abrirlo primero
-            if (detailContainer.style.display !== 'block') {
-                var viewBtn = section.querySelector('.view-btn');
-                if (viewBtn) {
-                    window.togglePlantDetail(viewBtn, planta);
-                    setTimeout(function() {
-                        appendMoreRows(btn, planta, tipo, total);
-                    }, 100);
-                    return;
-                }
-            }
-            
-            appendMoreRows(btn, planta, tipo, total);
-        };
-        
-        function appendMoreRows(btn, planta, tipo, total) {
-            var table;
-            var rows = [];
-            
-            // Obtener las filas desde el endpoint
-            fetch('/api/verify/pairs/' + encodeURIComponent(planta))
-                .then(function(r) {
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return r.json();
-                })
-                .then(function(d) {
-                    var p = d.plant;
-                    if (!p) return;
-                    
-                    // Determinar qué tipo de filas pedimos
-                    if (tipo === 'desins') rows = p.rows || [];
-                    else if (tipo === 'rep') rows = p.rep_rows || [];
-                    else if (tipo === 'int') rows = p.int_rows || [];
-                    else if (tipo === 'det') rows = p.det_rows || [];
-                    else return;
-                    
-                    // REP inicia mostrando 10 filas; el resto usa 100
-                    // DET muestra todas las filas (no tiene "más filas")
-                    // INS mantiene el comportamiento actual
-                    var start = (tipo === 'rep') ? 10 : 100;
-                    if (tipo === 'det') {
-                        // DET siempre muestra todas las filas, no hay más filas que cargar
-                        var emptyRow = btn.closest('tr');
-                        if (emptyRow) emptyRow.style.display = 'none';
-                        return;
-                    }
-                    if (rows.length <= start) {
-                        var emptyRow = btn.closest('tr');
-                        if (emptyRow) emptyRow.style.display = 'none';
-                        return;
-                    }
-                    
-                    // Buscar la tabla que contiene el botón (cada sección tiene sus propias tablas)
-                    table = btn.closest('table');
-                    if (!table) return;
-                    
-                    var tbody = table.querySelector('tbody');
-                    if (!tbody) return;
-                    
-                    // Agregar las filas restantes
-                    rows.slice(start).forEach(function(r) {
-                        var tr;
-                        if (tipo === 'desins') {
-                            var available = r.kind === 'pair';
-                            tr = document.createElement('tr');
-                            tr.innerHTML = 
-                                '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + 
-                                (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '') + '</td>' +
-                                '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>' +
-                                '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>' +
-                                '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>' +
-                                '<td style="width: 110px;">' + esc(r.especie_display) + '</td>' +
-                                '<td style="width: 110px;">' + esc(r.mercado_display) + '</td>' +
-                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas_folio) + '</td>' +
-                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_c ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
-                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_m ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>' +
-                                '<td style="width: 35px;" class="text-center">' + (available ? (r.flag_f ? '<code class="text-danger fw-bold">[X]</code>' : '<code class="text-muted">[ ]</code>') : '—') + '</td>';
-                        } else if (tipo === 'rep') {
-                            var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
-                            tr = document.createElement('tr');
-                            tr.innerHTML = 
-                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
-                                '<td style="width: 50px;"><span class="badge ' + mb + '">' + esc(r.marca) + '</span></td>' +
-                                '<td style="width: 80px;">' + esc(r.solicitud) + '</td>' +
-                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
-                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
-                        } else if (tipo === 'int') {
-                            tr = document.createElement('tr');
-                            tr.innerHTML = 
-                                '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>' +
-                                '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>' +
-                                '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>' +
-                                '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>' +
-                                '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
-                        } else if (tipo === 'det') {
-                            var foliosStr = r.folios && r.folios.length > 0
-                                ? r.folios.join(', ')
-                                : '—';
-                            var withInsStr = (r.folios_with_ins && r.folios_with_ins.length > 0)
-                                ? '<em class="text-success">' + r.folios_with_ins.join(', ') + '</em>'
-                                : '—';
-                            var notCountStr = (r.not_counted && r.not_counted.length > 0)
-                                ? '<em class="text-warning">' + r.not_counted.join(', ') + '</em>'
-                                : '—';
-                            tr = document.createElement('tr');
-                            tr.className = 'table-warning';
-                            tr.innerHTML = 
-                                '<td style="width: 100px;">' + esc(r.correlativo) + '</td>' +
-                                '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>' +
-                                '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>' +
-                                '<td style="width: 150px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>' +
-                                '<td style="width: 140px;" class="text-start">' + withInsStr + '</td>' +
-                                '<td style="width: 140px;" class="text-start">' + notCountStr + '</td>';
-                        }
-                        
-                        if (tr) tbody.appendChild(tr);
-                    });
-                    
-                    // Reemplazar botón por mensaje de "cargado"
-                    var placeholderTr = btn.closest('tr');
-                    if (placeholderTr) {
-                        placeholderTr.style.display = 'none';
-                    }
-                })
-                .catch(function(e) {
-                    alert('Error al cargar más filas: ' + (e.message || e));
-                });
-        }
-        
-        window.loadVerifyData = function () {
-            document.getElementById('verify-content').style.display = 'none';
-            document.getElementById('verify-loading').style.display = 'block';
-            fetch('/api/verify/pairs')
-                .then(function (r) {
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return r.json();
-                })
-                .then(renderVerify)
-                .catch(function (e) {
-                    document.getElementById('verify-loading').style.display = 'none';
-                    document.getElementById('verify-content').style.display = 'block';
-                    document.getElementById('v-summary').innerHTML =
-                        '<div class="alert alert-danger">Error al obtener la verificación: ' + esc(e.message || e) + '</div>';
-                });
-        };
-        
-        // === Generar PDFs por planta en una ruta local ===
-        window.openGenPdfsModal = function () {
-            // Restaurar la vista de entrada (por si quedó visible el resultado de una corrida anterior)
-            document.getElementById('genpdfs-input-box').style.display = 'block';
-            document.getElementById('genpdfs-progress').style.display = 'none';
-            document.getElementById('genpdfs-result').style.display = 'none';
-            document.getElementById('genpdfs-result').innerHTML = '';
-            document.getElementById('genpdfs-go').disabled = false;
-            var destInput = document.getElementById('genpdfs-dest');
-            destInput.value = localStorage.getItem('svd_genpdfs_dest') || '';
-            destInput.focus();
-        };
-
-        window.generateAllPdfs = function () {
-            var dest = document.getElementById('genpdfs-dest').value.trim();
-            if (!dest) {
-                var input = document.getElementById('genpdfs-dest');
-                input.classList.add('is-invalid');
-                input.focus();
-                setTimeout(function () { input.classList.remove('is-invalid'); }, 2000);
-                return;
-            }
-            localStorage.setItem('svd_genpdfs_dest', dest);
-
-            document.getElementById('genpdfs-input-box').style.display = 'none';
-            document.getElementById('genpdfs-progress').style.display = 'block';
-            document.getElementById('genpdfs-result').style.display = 'none';
-            document.getElementById('genpdfs-go').disabled = true;
-
-            fetch('/api/verify/generate-pdfs', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({destination: dest})
-            })
-            .then(function (r) {
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                return r.json();
-            })
-            .then(function (d) {
-                document.getElementById('genpdfs-progress').style.display = 'none';
-                var box = document.getElementById('genpdfs-result');
-                if (!d.files || d.files.length === 0) {
-                    box.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle me-1"></i>'
-                        + esc(d.error || 'No se generó ningún PDF') + '</div>';
-                } else {
-                    var lines = d.files.map(function (f) {
-                        return '<li><code>' + esc(f.path) + '</code></li>';
-                    }).join('');
-                    var errs = (d.errors && d.errors.length)
-                        ? '<div class="alert alert-warning small mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudo generar '
-                          + d.errors.length + ' PDF(s): '
-                          + d.errors.map(function (e) { return esc(e.planta + ' (' + e.error + ')'); }).join(', ')
-                          + '</div>'
-                        : '';
-                    box.innerHTML = '<div class="alert alert-success mb-2"><i class="bi bi-check-circle me-1"></i>'
-                        + d.count + ' PDF(s) guardados en <code>' + esc(d.destination) + '</code></div>'
-                        + '<ul class="small mb-0" style="max-height:200px;overflow:auto">' + lines + '</ul>' + errs;
-                }
-                box.style.display = 'block';
-                document.getElementById('genpdfs-go').disabled = false;
-            })
-            .catch(function (e) {
-                document.getElementById('genpdfs-progress').style.display = 'none';
-                var box = document.getElementById('genpdfs-result');
-                box.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle me-1"></i>Error al generar los PDFs: '
-                    + esc(e.message || e) + '</div>';
-                box.style.display = 'block';
-                document.getElementById('genpdfs-go').disabled = false;
-            });
-        };
-        
-        // === Historial de consultas ===
-        window.loadHistory = function () {
-            var content = document.getElementById('history-content');
-            fetch('/api/verify/history')
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (!data.entries || data.entries.length === 0) {
-                        content.innerHTML = '<div class="text-muted py-4">No hay historial disponible.</div>';
-                        return;
-                    }
-                    var html = '<div class="list-group">';
-                    data.entries.forEach(function (entry) {
-                        var fecha = new Date(entry.timestamp).toLocaleString('es-CL');
-                        var errorsBadge = entry.hasErrors 
-                            ? '<span class="badge text-bg-warning ms-2">Errores</span>' 
-                            : '';
-                        var totals = entry.totals || {};
-                        html += '<div class="list-group-item">';
-                        html += '<div class="d-flex justify-content-between align-items-start">';
-                        html += '<div class="ms-2 flex-grow-1">';
-                        html += '<div class="fw-medium">Planta <code>' + esc(entry.planta) + '</code></div>';
-                        html += '<small class="text-muted">' + esc(fecha) + '</small>';
-                        html += '<div class="small text-muted mt-1">';
-                        html += '<span class="me-2">' + (totals.des || 0) + ' DES</span>';
-                        html += '<span class="me-2">' + (totals.ins || 0) + ' INS</span>';
-                        html += '<span class="me-2">' + (totals.rep || 0) + ' REP</span>';
-                        html += '<span class="me-2">' + (totals.int || 0) + ' INT</span>';
-                        html += '<span>' + (totals.det_files || 0) + ' DET</span>';
-                        html += '</div>';
-                        html += '</div>';
-                        html += errorsBadge;
-                        html += '</div>';
-                        html += '</div>';
-                    });
-                    html += '</div>';
-                    content.innerHTML = html;
-                })
-                .catch(function (e) {
-                    content.innerHTML = '<div class="alert alert-danger">Error al cargar historial: ' + esc(e.message || e) + '</div>';
-                });
-        };
-        
-        window.clearHistory = function () {
-            if (!confirm('¿Estás seguro de borrar todo el historial de consultas?')) return;
-            fetch('/api/verify/history/clear', { method: 'POST' })
-                .then(function (r) { return r.json(); })
-                .then(function () {
-                    loadHistory();
-                })
-                .catch(function (e) {
-                    alert('Error al borrar historial: ' + (e.message || e));
-                });
-        };
-        
-        // Cargar historial cuando se abre el modal
-        document.addEventListener('shown.bs.modal', function (e) {
-            if (e.target.id === 'history-modal') {
-                loadHistory();
-            }
-        });
-    })();
-    </script>
-
-    <footer class="bg-white text-center py-4 mt-5">
-        <div class="container">
-            <p class="mb-0 text-muted">
-                <i class="bi bi-c-circle"></i> {{ config.authority }} | 
-                {{ config.date }}
-            </p>
+    <!-- Modal Limpiar (consume despachos verificados) -->
+    <div class="modal fade" id="cleanModal" tabindex="-1" aria-labelledby="cleanModal-label" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content modal-content-custom">
+                <div class="modal-header-custom">
+                    <h5 class="modal-title" id="cleanModal-label">
+                        <i class="bi bi-gear text-primary me-2"></i>Limpiar: Consumir despachos verificados
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="clean-preview" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-2 text-muted mb-0">Calculando plan de limpieza…</p>
+                    </div>
+                    <div id="clean-progress" style="display:none" class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-3 text-muted">Procesando…</p>
+                    </div>
+                    <div id="clean-result" style="display:none"></div>
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-success" id="clean-apply" onclick="applyCleanup()">
+                        <i class="bi bi-gear me-1"></i>Limpiar
+                    </button>
+                </div>
+            </div>
         </div>
-    </footer>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/flxapp.js') }}"></script>
     {% block extra_js %}{% endblock %}
-
-    <!-- Aviso de actualización (solo si el auto-updater detecta versión nueva) -->
-    <div id="update-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:1090;background:#2c3e50;color:#fff;padding:10px 16px;text-align:center;font-size:.9rem;box-shadow:0 -2px 8px rgba(0,0,0,.15)">
-        <i class="bi bi-arrow-down-circle me-1"></i><span id="update-text"></span>
-        <a id="update-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light ms-2">Actualizar</a>
-        <button type="button" class="btn btn-sm btn-outline-light ms-1" onclick="dismissUpdateBanner()">&times;</button>
-    </div>
-    <script>
-    (function () {
-        function dismissUpdateBanner() {
-            document.getElementById('update-banner').style.display = 'none';
-            try { sessionStorage.setItem('svd-update-dismissed', '1'); } catch (e) {}
-        }
-        function showUpdateBanner(d) {
-            if (d.update_available && !sessionStorage.getItem('svd-update-dismissed')) {
-                document.getElementById('update-text').textContent =
-                    'Nueva versión disponible: ' + d.latest_version + '. Tu versión: ' + d.current_version + '.';
-                document.getElementById('update-link').href = d.url;
-                document.getElementById('update-banner').style.display = 'block';
-            }
-        }
-        // El check se ejecuta en background al iniciar; reintenta unas veces
-        // si aún no está disponible.
-        var attempts = 0;
-        function poll() {
-            attempts++;
-            fetch('/api/update')
-                .then(function (r) { return r.json(); })
-                .then(function (d) {
-                    showUpdateBanner(d);
-                    if (d.pending && attempts < 5) setTimeout(poll, 2000);
-                })
-                .catch(function () {
-                    if (attempts < 5) setTimeout(poll, 2000);
-                });
-        }
-        poll();
-    })();
-    </script>
 </body>
 </html>

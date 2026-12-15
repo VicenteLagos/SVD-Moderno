@@ -298,7 +298,7 @@ def build_verify_pairs(des_folder, ins_folder):
 
     # Orden: errores críticos primero, luego por (sif, des_corr, folio), luego sin par (INS primero, DES después)
     def _sort_key(r):
-        kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2}
+        kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2, 'despachado_previo': 3}
         # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
         # Invertir para orden descendente: errores críticos primero
         severity = r.get('severity', 0)
@@ -542,6 +542,13 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
             })
 
     # --- DES sin par -------------------------------------------------------
+    # Ledger de limpiezas: un DES sin INS que ya fue consumido en una
+    # limpieza previa se clasifica como 'despachado_previo' (info), no error.
+    try:
+        import cleanup as _cleanup
+        _consumidos_previos = _cleanup.ledger_consumidos(planta_code)
+    except Exception:
+        _consumidos_previos = set()
     for des_fn, des in des_docs.items():
         d_fol = des_folios[des_fn]
         for folio in [f for f in d_fol if f not in paired_folios]:
@@ -550,8 +557,9 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
             p = next((p for p in des.pallets if p.folio_pallet == folio), None)
             if not p:
                 continue
+            previo = folio in _consumidos_previos
             rows.append({
-                'kind': 'unpaired_des',
+                'kind': 'despachado_previo' if previo else 'unpaired_des',
                 'sif': '—',
                 'des_corr': des.correlativo,
                 'folio': folio,
@@ -575,15 +583,16 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 'flag_m_sec': False,
                 'flags': [],
                 'n_flags': 0,
-                'severity': 3,  # Sin par es crítico (igual que M)
-                'error_summary': [f'Folio {folio} despachado sin inspección'],
+                'severity': 0 if previo else 3,  # previo = info; huérfano = crítico
+                'error_summary': ([f'Folio {folio} despachado en limpieza previa (consumido)']
+                                  if previo else [f'Folio {folio} despachado sin inspección']),
                 'des_name': des_fn,
                 'ins_name': '—',
             })
 
     # Orden: errores críticos primero, luego por (sif, des_corr, folio), luego sin par (INS primero, DES después)
     def _sort_key(r):
-        kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2}
+        kind_order = {'pair': 0, 'unpaired_ins': 1, 'unpaired_des': 2, 'despachado_previo': 3}
         # Severity: C=4 (muy crítico), M=3 (crítico), F=2, S=1 (warning), OK=0
         # Invertir para orden descendente: errores críticos primero
         severity = r.get('severity', 0)
@@ -799,7 +808,8 @@ def build_verify_pairs_by_plant(data_dir):
     all_det_rows = [r for p in plants.values() for r in p.get('det_rows', [])]
     n_pairs = sum(1 for r in all_rows if r['kind'] == 'pair')
     n_flagged = sum(1 for r in all_rows if r['n_flags'] > 0)
-    n_unpaired = sum(1 for r in all_rows if r['kind'] != 'pair')
+    n_unpaired = sum(1 for r in all_rows if r['kind'] in ('unpaired_ins', 'unpaired_des'))
+    n_previo = sum(1 for r in all_rows if r['kind'] == 'despachado_previo')
     n_det = len(all_det_rows)
 
     return {
@@ -809,14 +819,12 @@ def build_verify_pairs_by_plant(data_dir):
             'ins': sum(p['file_count']['ins'] for p in plants.values()),
             'rep': sum(p['file_count']['rep'] for p in plants.values()),
             'int': sum(p['file_count']['int'] for p in plants.values()),
-            # det/det_files = nº de ARCHIVOS DET (como des/ins/rep/int).
-            # det_folios = nº de FOLIOS anulados (antes se duplicaba bajo 'det').
-            'det_files': sum(p['file_count']['det'] for p in plants.values()),
             'det': sum(p['file_count']['det'] for p in plants.values()),
-            'det_folios': n_det,
             'pairs': n_pairs,
             'unpaired': n_unpaired,
+            'previo': n_previo,
             'flagged': n_flagged,
+            'det_folios': n_det,
             'rep_entries': sum(len(p['rep_rows']) for p in plants.values()),
             'int_entries': sum(len(p['int_rows']) for p in plants.values()),
             'n_plants': len(plants),
