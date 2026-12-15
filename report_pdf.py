@@ -48,9 +48,9 @@ def _group_consecutive_folios(rows):
     - Un dict con 'type': 'single' y 'row' para filas individuales
     - Un dict con 'type': 'range', 'start', 'end', 'count', 'row', 'folios' para rangos
     
-    Solo agrupa folios de tipo 'pair' que sean numéricos, consecutivos, y tienen
-    el mismo severity y mismas flags críticos (C, M, F). Esto asegura que los
-    errores de severity diferente se muestren por separado.
+    Agrupa folios consecutivos de tipo 'pair' con el mismo severity y flags críticos.
+    Las filas 'unpaired_ins' y 'unpaired_des' se agregan como filas sueltas al final,
+    manteniendo el orden por severity.
     
     NOTA: El orden de las filas debe estar previamente por severity (descendente)
     para que los errores críticos aparezcan primero en el PDF.
@@ -58,54 +58,53 @@ def _group_consecutive_folios(rows):
     if not rows:
         return []
     
-    # Filtrar solo filas con folio numérico válido
+    # Separar por tipo de fila
     pairs = []
+    other_rows = []  # unpaired_ins, unpaired_des
+    
     for r in rows:
-        if r.get('kind') == 'pair' and r.get('folio'):
+        kind = r.get('kind')
+        if kind == 'pair' and r.get('folio'):
             try:
                 folio_num = int(str(r['folio']).replace('.', '').replace(',', ''))
-                # Incluir severity y flags para comparación de compatibilidad
                 severity = r.get('severity', 0)
                 flags = set(r.get('flags', []))
                 pairs.append((folio_num, r, severity, flags))
             except (ValueError, TypeError):
-                continue
-    
-    if not pairs:
-        return [{'type': 'single', 'row': r} for r in rows if r.get('kind') != 'pair' or 'folio' not in r]
+                # Si el folio no es numérico, tratarlo como fila suelta
+                other_rows.append(r)
+        else:
+            other_rows.append(r)
     
     # Agrupar consecutivos con mismas flags críticos
     groups = []
-    current_group = [pairs[0]]
-    
-    for i in range(1, len(pairs)):
-        prev_folio, prev_r, prev_sev, prev_flags = current_group[-1]
-        curr_folio, curr_r, curr_sev, curr_flags = pairs[i]
+    if pairs:
+        current_group = [pairs[0]]
         
-        # Agrupar solo si son consecutivos Y tienen el mismo severity y flags
-        # Esto asegura que los diferentes tipos de error no se mezclen
-        are_consecutive = curr_folio == prev_folio + 1
-        same_severity = prev_sev == curr_sev
-        same_flags = prev_flags == curr_flags  # Compara conjuntos completos
+        for i in range(1, len(pairs)):
+            prev_folio, prev_r, prev_sev, prev_flags = current_group[-1]
+            curr_folio, curr_r, curr_sev, curr_flags = pairs[i]
+            
+            are_consecutive = curr_folio == prev_folio + 1
+            same_severity = prev_sev == curr_sev
+            same_flags = prev_flags == curr_flags
+            
+            if are_consecutive and same_severity and same_flags:
+                current_group.append(pairs[i])
+            else:
+                groups.append(current_group)
+                current_group = [pairs[i]]
         
-        if are_consecutive and same_severity and same_flags:
-            current_group.append(pairs[i])
-        else:
-            groups.append(current_group)
-            current_group = [pairs[i]]
+        groups.append(current_group)
     
-    groups.append(current_group)
-    
-    # Convertir a formato para uso en PDF
+    # Convertir grupos a formato para PDF
     result = []
     for group in groups:
         if len(group) == 1:
-            # Folio individual
             result.append({'type': 'single', 'row': group[0][1]})
         else:
-            # Folios consecutivos con mismo severity y flags
             folios = [g[0] for g in group]
-            r = group[0][1]  # Usar primer registro como referencia (todos tienen iguales flags)
+            r = group[0][1]
             result.append({
                 'type': 'range',
                 'start': min(folios),
@@ -114,6 +113,10 @@ def _group_consecutive_folios(rows):
                 'row': r,
                 'folios': folios
             })
+    
+    # Agregar filas no emparejadas al final (manteniendo su orden)
+    for r in other_rows:
+        result.append({'type': 'single', 'row': r})
     
     return result
 
@@ -154,9 +157,9 @@ def _row_cells(r, folio_style, cell_style, head_style):
         _name_code_cell(r.get('especie_display', _NA), cell_style),
         _name_code_cell(r.get('mercado_display', _NA), cell_style),
         r.get('cajas_folio', 0) if available else _NA,
-        _cb(r['flag_c'], available),
-        _cb(r['flag_m'], available),
-        _cb(r['flag_f'], available),
+        _cb(r.get('flag_c', False), available),
+        _cb(r.get('flag_m', False), available),
+        _cb(r.get('flag_f', False), available),
         _cb(r.get('flag_m_sec', False), available),  # S flag: mercado secundario
     ]
 
@@ -361,7 +364,7 @@ def build_report_pdf_by_plant(verify_result, output_or_path):
             story.append(Paragraph('Repaletizaciones (.REP)', sec_head_style))
             story.append(_rep_table(rep_rows, folio_style, cell_style, head_style))
             story.append(Spacer(1, 1 * mm))
-            # Agregar resumen de repaletizaciones
+            # Agregar resumen de repaletizaciones (siempre si hay rep_rows)
             rep_summary = plant.get('rep_summary')
             if rep_summary:
                 summary_tbl = _rep_summary_section(rep_summary, cell_style)
@@ -502,13 +505,19 @@ def _des_ins_table(rows, folio_style, cell_style, head_style):
 
 
 def _det_table(det_rows, folio_style, cell_style, head_style):
-    """Tabla de folios anulados (DET) para una planta."""
+    """Tabla de folios anulados (DET) para una planta.
+    
+    Muestra historial de folios anulados:
+    - Folios Anulados: TODOS los folios anulados (columna principal)
+    - Con Inspección: Folios que estaban inspeccionados antes de anularse
+    - Sin Inspección: Folios que estaban despachados pero no inspeccionados
+    """
     if not det_rows:
         return None
 
     header = [
         Paragraph(t, head_style) for t in
-        ['Correlativo', 'Planta', 'N°Folios', 'Folios Anulados']
+        ['Correlativo', 'Planta', 'N°Folios', 'Folios Anulados', 'Con Inspección', 'Sin Inspección']
     ]
     data = [header]
     for r in det_rows:
@@ -526,18 +535,28 @@ def _det_table(det_rows, folio_style, cell_style, head_style):
             else:
                 folio_strings.append(str(getattr(f, 'folio_pallet', f)))
 
-        folios_str = ', '.join(folio_strings[:5])
-        if len(folio_strings) > 5:
-            folios_str += f" (+{len(folio_strings) - 5})"
+        # Mostrar todos los folios sin truncar
+        folios_str = ', '.join(folio_strings) if folio_strings else '—'
+        
+        # Campo folios_with_ins: folios que estaban inspeccionados antes de anularse
+        with_ins_list = r.get('folios_with_ins', [])
+        with_ins_str = ', '.join(with_ins_list) if with_ins_list else '—'
+        
+        # Campo not_counted: folios eliminados sin tener inspección previa
+        not_counted_list = r.get('not_counted', [])
+        not_counted_str = ', '.join(not_counted_list) if not_counted_list else '—'
+
         data.append([
             r.get('correlativo', '—'),
             _name_code_cell(r.get('planta_display', '—'), cell_style),
             str(r.get('folio_count', 0)),
             Paragraph(f"<code>{escape(folios_str)}</code>", folio_style),
+            Paragraph(f"<em>{escape(with_ins_str)}</em>", folio_style) if with_ins_str != '—' else '—',
+            Paragraph(f"<em>{escape(not_counted_str)}</em>", folio_style) if not_counted_str != '—' else '—',
         ])
 
-    col_widths = [25 * mm, 16 * mm, 12 * mm, 80 * mm]
-    # Total: 133 mm (tabla compacta para DET)
+    col_widths = [25 * mm, 16 * mm, 12 * mm, 45 * mm, 40 * mm, 30 * mm]
+    # Total: 168 mm (tabla compacta para DET con 6 columnas)
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(TableStyle([
         ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#999999')),
@@ -559,7 +578,11 @@ def _rep_table(rep_rows, folio_style, cell_style, head_style):
         ['Archivo', 'Marca', 'N°Sif', 'N°Folio', 'Cajas', 'Especie']
     ]
     data = [header]
-    for r in rep_rows:
+    
+    # Limitar a las primeras 10 filas para que no sea muy largo, 
+    # el resto se ve en el resumen de cajas.
+    display_rows = rep_rows[:10]
+    for r in display_rows:
         data.append([
             r.get('file_name', '—'),
             r.get('marca', '—'),
@@ -567,6 +590,12 @@ def _rep_table(rep_rows, folio_style, cell_style, head_style):
             Paragraph(f"<code>{escape(r.get('folio_pallet', '—'))}</code>", folio_style),
             r.get('cajas', 0),
             _name_code_cell(r.get('especie', '—'), cell_style),
+        ])
+    
+    if len(rep_rows) > 10:
+        data.append([
+            f"(... {len(rep_rows) - 10} filas más omitidas, ver resumen abajo)", 
+            '', '', '', '', ''
         ])
 
     col_widths = [25 * mm, 12 * mm, 22 * mm, 30 * mm, 16 * mm, 38 * mm]

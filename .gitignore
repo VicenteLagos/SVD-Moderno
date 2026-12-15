@@ -19,11 +19,11 @@ static/videos/*.avi
 
 # Datos que no queremos versionar pero que existen en el sistema
 # (los archivos .mdb son plantillas que el sistema genera/carga)
-# data/sagmod.mdb  # <-- descomentar si se quiere versionar
+# .data/sagmod.mdb  # <-- descomentar si se quiere versionar
 
 # Archivos de datos de test no versionados
-data/.meta/*.json
-data/.meta/*.pdf
+.data/.meta/*.json
+.data/.meta/*.pdf
 data/planta_*/
 
 # Entorno virtual
