@@ -1,0 +1,10 @@
+[
+    {
+        "folio_pallet": "EXAMPLE-001",
+        "planta_code": "010300012",
+        "especie": "POMEGRANATE",
+        "fecha": "2024-01-15",
+        "cajas": 15,
+        "created_at": "2024-01-15T10:00:00Z"
+    }
+]
