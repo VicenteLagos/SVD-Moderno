@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlxApp - Gestión Fitosanitaria Alternativa</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/flxapp.css">
+</head>
+<body>
+    <!-- Header/Navegación -->
+    <header class="navbar navbar-expand-lg navbar-translucent" id="main-navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <div class="brand-icon">🌿</div>
+                <span class="brand-text">FlxApp</span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" aria-label="Alternar menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <nav class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link active" href="#"><i class="bi bi-house-door me-1"></i>Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#"><i class="bi bi-box-seam me-1"></i>Despachos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#"><i class="bi bi-arrow-up-right-circle me-1"></i>Interplanta</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#"><i class="bi bi-bar-chart me-1"></i>Reportes</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#"><i class="bi bi-graph-up me-1"></i>Análisis</a></li>
+                </ul>
+                
+                <div class="d-flex gap-2 mb-2 mb-lg-0">
+                    <button class="btn btn-outline-accent btn-sm" id="theme-toggle" aria-label="Cambiar tema">
+                        <i class="bi bi-moon"></i>
+                    </button>
+                    <button class="btn btn-primary btn-sm">Iniciar sesión</button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="container hero-content">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <h1 class="hero-title">Gestión fitosanitaria, sin complicaciones</h1>
+                    <p class="hero-subtitle">
+                        FlxApp es una alternativa ligera y moderna para el Programa Origen del SAG. 
+                        Sin burocracia, sin esperas.
+                    </p>
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-primary btn-lg">Empezar gratis</button>
+                        <button class="btn btn-outline-accent btn-lg">Ver demo</button>
+                    </div>
+                </div>
+                <div class="col-lg-6 d-none d-lg-block">
+                    <div class="hero-illustration">
+                        <div class="device-mockup">
+                            <div class="device-notch"></div>
+                            <div class="device-screen">
+                                <div class="app-mockup">
+                                    <div class="mockup-header">FlxApp</div>
+                                    <div class="mockup-content">
+                                        <div class="mockup-row"></div>
+                                        <div class="mockup-row"></div>
+                                        <div class="mockup-row full"></div>
+                                        <div class="mockup-row"></div>
+                                        <div class="mockup-row"></div>
+                                    </div>
+                                    <div class="mockup-footer">✓ Verificado</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Todo en un solo lugar</h2>
+                <p class="section-description">Herramientas intuitivas para tu trabajo diario</p>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">📦</div>
+                        <h3>Subir archivos</h3>
+                        <p>Soporte para DES, INS, REP, INT y DET con arrastrar y soltar.</p>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">🔍</div>
+                        <h3>Verificar rápido</h3>
+                        <p>Comprobación instantánea de pares entre despachos e inspecciones.</p>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">📊</div>
+                        <h3>Generar PDFs</h3>
+                        <p>Exporta informes profesionales con un clic.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-3 col-6">
+                    <div class="stat-item">
+                        <div class="stat-value">1.2k</div>
+                        <div class="stat-label">Archivo(s) procesados</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-item">
+                        <div class="stat-value success">98%</div>
+                        <div class="stat-label">Sin errores</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-item">
+                        <div class="stat-value">24h</div>
+                        <div class="stat-label">Actualización automática</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-item">
+                        <div class="stat-value">⚡</div>
+                        <div class="stat-label">Sin conexión</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container text-center">
+            <h2>¿Listo para empezar?</h2>
+            <p>FlxApp está listo para usar. Sin configuración adicional.</p>
+            <button class="btn btn-primary btn-lg">Descargar aplicación</button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="footer-brand">FlxApp © 2026</p>
+                    <p class="footer-note">Alternativa independiente al SAG - Software libre para uso personal</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <nav class="footer-nav">
+                        <a href="#" class="footer-link">Acerca de</a>
+                        <a href="#" class="footer-link">Documentación</a>
+                        <a href="#" class="footer-link">Contacto</a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/flxapp.js"></script>
+</body>
+</html>
