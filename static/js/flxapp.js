@@ -71,10 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
-            const files = e.dataTransfer.files;
+            const files = Array.from(e.dataTransfer.files);
             if (files.length > 0) {
                 handleFiles(files);
             }
+            dropzone.style.borderColor = '';
         });
     }
     
@@ -232,11 +233,20 @@ function escapeHtml(unsafe) {
 }
 
 // Handle file upload
-function handleFiles(files) {
-    if (!files || files.length === 0) return;
+function handleFiles(fileList) {
+    if (!fileList || !fileList.length || fileList.length === 0) {
+        const uploadStatus = document.getElementById('upload-status');
+        if (uploadStatus) {
+            showUploadStatus('warning', 0, uploadStatus, 'No se seleccionaron archivos');
+        }
+        return;
+    }
     
     const uploadStatus = document.getElementById('upload-status');
     const formData = new FormData();
+    
+    // Convert FileList to Array if needed
+    const files = Array.from ? Array.from(fileList) : (fileList instanceof Array ? fileList : Array.prototype.slice.call(fileList));
     
     files.forEach(file => {
         formData.append('files', file);
@@ -253,15 +263,16 @@ function handleFiles(files) {
         if (data.error) {
             showUploadStatus('error', 0, uploadStatus, data.error);
         } else {
-            showUploadStatus('success', data.total, uploadStatus, 
-                data.uploaded ? data.uploaded.length + ' archivos subidos' : 
-                data.errors ? data.errors.length + ' errores' : 'Procesado');
+            const uploaded = data.uploaded ? data.uploaded.length : 0;
+            const errors = data.errors ? data.errors.length : 0;
+            showUploadStatus('success', uploaded, uploadStatus, 
+                data.message || (errors > 0 ? `${uploaded} subidos, ${errors} con errores` : `${uploaded} archivos procesados`));
             loadFiles();
             loadStats();
         }
     })
     .catch(err => {
-        showUploadStatus('error', 0, uploadStatus, err.message);
+        showUploadStatus('error', 0, uploadStatus, 'Error: ' + err.message);
     });
 }
 
@@ -269,22 +280,24 @@ function handleFiles(files) {
 function showUploadStatus(status, count, container, message) {
     if (!container) return;
     
-    const icon = status === 'success' ? 'bi-check-circle text-success' : 
-                 status === 'error' ? 'bi-exclamation-triangle text-danger' : 
-                 'bi-arrow-clockwise text-primary';
+    const statusClass = status === 'success' ? 'success' : status === 'error' ? 'danger' : status === 'warning' ? 'warning' : 'info';
+    const iconClass = status === 'success' ? 'bi-check-circle text-success' : 
+                      status === 'error' ? 'bi-exclamation-triangle text-danger' : 
+                      status === 'warning' ? 'bi-exclamation-triangle text-warning' :
+                      'bi-arrow-clockwise text-primary';
     
     container.innerHTML = `
-        <div class="alert alert-${status === 'success' ? 'success' : status === 'error' ? 'danger' : 'info'} d-flex align-items-center">
-            <i class="${icon} me-2"></i>
-            <span>${message || (status === 'subiendo' ? `Subiendo ${count} archivos...` : '')}</span>
+        <div class="alert alert-${statusClass} d-flex align-items-center mb-3" role="alert">
+            <i class="${iconClass} me-2"></i>
+            <span>${message || (status === 'subiendo' ? `Subiendo ${count} archivos...` : message || '')}</span>
         </div>
     `;
     
     // Clear status after 5 seconds on success
-    if (status === 'success') {
+    if (status === 'success' || status === 'warning') {
         setTimeout(() => {
             container.innerHTML = '';
-        }, 5000);
+        }, 3000);
     }
 }
 
