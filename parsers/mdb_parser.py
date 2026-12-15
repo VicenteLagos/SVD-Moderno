@@ -280,7 +280,7 @@ def enrich_pallet_info(especie_codigo='', pais_codigo=''):
 
 
 if __name__ == '__main__':
-    db_path = 'db/sagmod.mdb'
+    db_path = '.data/sagmod.mdb'
     if os.path.exists(db_path):
         print("=== Database Summary ===")
         summary = get_database_summary(db_path)

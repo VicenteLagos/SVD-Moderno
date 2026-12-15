@@ -1,4 +1,4 @@
-"""Genera db/especies.json, db/paises.json y db/plantas.json desde data/sagmod.mdb usando access_parser.
+"""Genera db/especies.json, db/paises.json y db/plantas.json desde .data/sagmod.mdb usando access_parser.
 
 Uso: python scripts/generate_reference_data.py [path_to_mdb]
 Salida: db/especies.json, db/paises.json, db/plantas.json
@@ -151,5 +151,5 @@ def main(mdb_path):
 
 if __name__ == '__main__':
     mdb = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'sagmod.mdb')
+        os.path.dirname(os.path.abspath(__file__)), '..', '.data', 'sagmod.mdb')
     main(mdb)
