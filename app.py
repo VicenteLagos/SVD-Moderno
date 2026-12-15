@@ -24,7 +24,7 @@ from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.det_parser import parse_det_file, det_to_dataframe, extract_det_planta_code
 from parsers.mdb_parser import MDBParser, get_database_summary
 from parsers.planta_helper import extract_planta_code, planta_dirname
-from parsers.flat_io import detect_content_type, read_flat_file
+from parsers.flat_io import detect_content_type, read_flat_file, detect_flat_type, txt_to_native_name
 import verify_pairs
 try:
     import report_pdf
@@ -45,7 +45,7 @@ BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / 'data'
 IMPORT_DIR = BASE_DIR / 'imports'
 STATIC_DIR = BASE_DIR / 'static'
-META_DIR = DATA_DIR / '.meta'  # Directorio para almacenar metadatos
+META_DIR = BASE_DIR / '.data' / '.meta'  # Directorio para almacenar metadatos
 
 # Historial de consultas - usa el home del usuario
 HISTORY_DIR = Path.home() / '.svd-history'
@@ -54,7 +54,7 @@ HISTORY_FILE = HISTORY_DIR / 'verify_history.json'
 # Crear estructura de directorios
 DATA_DIR.mkdir(exist_ok=True)
 IMPORT_DIR.mkdir(exist_ok=True)
-META_DIR.mkdir(exist_ok=True)
+META_DIR.mkdir(parents=True, exist_ok=True)
 for folder in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
     (DATA_DIR / folder).mkdir(exist_ok=True)
 STATIC_DIR.mkdir(exist_ok=True)
@@ -100,6 +100,57 @@ def _planta_code_for(ext, name, path=None):
         except Exception:
             pass
     return extract_planta_code(name)
+
+
+def transform_txt_file(txt_file, original_name: str):
+    """Intenta convertir un archivo .txt a su tipo nativo (DES/INS/REP/INT/DET).
+
+    Lee el contenido, detecta el tipo con huellas de nombre+contenido y
+    renueva el archivo a data/planta_{code}/{tipo}/NOMBRE.TIPO.
+
+    Devuelve dict {type, new_name, planta, path} si se transformó,
+    o None si el tipo no se pudo determinar (queda como .txt).
+    """
+    try:
+        content = read_flat_file(str(txt_file))
+        ttype = detect_flat_type(content, original_name)
+    except Exception:
+        return None
+    if not ttype:
+        return None
+    new_name = txt_to_native_name(original_name, ttype)
+    planta_code = extract_planta_code(new_name)
+    dest = DATA_DIR / planta_dirname(planta_code) / ttype / new_name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        # Ya existe el archivo nativo: no lo pisan, el .txt se queda
+        return None
+    shutil.move(str(txt_file), str(dest))  # copy+delete si cambia de dispositivo
+    update_file_meta(dest, 'nuevo')
+    # Quitar metadatos del .txt original si existían
+    old_meta = META_DIR / f'{Path(txt_file).name}.json'
+    if old_meta.exists():
+        old_meta.unlink()
+    return {'type': ttype, 'new_name': new_name, 'planta': planta_code, 'path': str(dest)}
+
+
+def transform_existing_txts() -> int:
+    """Convierte los .txt ya almacenados (estructura por planta y legacy) a su tipo nativo.
+
+    Idempotente: los .txt que ya se transformaron desaparecen de los
+    directorios txt/ y no se procesan dos veces. Devuelve cuántos se convirtieron.
+    """
+    count = 0
+    targets = [d for d in DATA_DIR.glob('planta_*/txt') if d.is_dir()]
+    flat = DATA_DIR / 'txt'
+    if flat.is_dir():
+        targets.append(flat)
+    for d in targets:
+        for f in sorted(d.iterdir()):
+            if f.is_file() and f.name.lower().endswith('.txt'):
+                if transform_txt_file(f, f.name):
+                    count += 1
+    return count
 
 
 def migrate_to_plant_structure():
@@ -474,7 +525,7 @@ def read_txt_file(filename):
 @app.route('/api/database/metadata')
 def database_metadata():
     """Metadatos de la base de datos"""
-    mdb_path = DATA_DIR / 'sagmod.mdb'
+    mdb_path = BASE_DIR / '.data' / 'sagmod.mdb'
     
     if not mdb_path.exists():
         return jsonify({'error': 'Base de datos no encontrada en ' + str(mdb_path)}), 404
@@ -489,7 +540,7 @@ def database_metadata():
 @app.route('/api/database/table/<table_name>')
 def database_table(table_name):
     """Obtiene los registros de una tabla"""
-    mdb_path = DATA_DIR / 'sagmod.mdb'
+    mdb_path = BASE_DIR / '.data' / 'sagmod.mdb'
     
     if not mdb_path.exists():
         return jsonify({'error': 'Base de datos no encontrada'}), 404
@@ -568,6 +619,9 @@ def organize_files():
                     shutil.move(str(f), str(dest))
                     update_file_meta(dest, 'nuevo')
                     count += 1
+                    # Si es .txt, intentar convertirlo a su tipo nativo
+                    if ext == 'txt':
+                        transform_txt_file(dest, f.name)
     return jsonify({'message': f'Organizados {count} archivos'})
 
 
@@ -590,10 +644,24 @@ def upload_file():
         with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
             _tmp = _tf.name
         file.save(_tmp)
-        planta_code = _planta_code_for(ext, filename, _tmp)
-        dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(_tmp, str(dest))
+        transformed = transform_txt_file(_tmp, filename) if ext == 'txt' else None
+        if transformed:
+            # El .txt se convirtió a su tipo nativo (p. ej. 10100014.REP)
+            planta_code = transformed['planta']
+            dest = Path(transformed['path'])
+        else:
+            planta_code = _planta_code_for(ext, filename, _tmp)
+            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(_tmp, str(dest))
+        update_file_meta(dest, 'nuevo')
+        resp = {'message': 'Archivo subido y organizado', 'filename': filename,
+                'status': 'nuevo', 'planta': planta_code}
+        if transformed:
+            resp.update({'transformed': True,
+                         'transformed_as': transformed['type'].upper(),
+                         'new_filename': transformed['new_name']})
+        return jsonify(resp)
     else:
         planta_code = extract_planta_code(filename)
         dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
@@ -628,17 +696,24 @@ def upload_folder():
             with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
                 _tmp = _tf.name
             file.save(_tmp)
-            planta_code = _planta_code_for(ext, filename, _tmp)
-            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if not dest.exists():  # Solo subir si no existe
-                shutil.move(_tmp, str(dest))
-                update_file_meta(dest, 'nuevo')
-                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+            transformed = transform_txt_file(_tmp, filename) if ext == 'txt' else None
+            if transformed:
+                # transform_txt_file ya movió el archivo a su carpeta nativa
+                planta_code = transformed['planta']
+                uploaded.append({'filename': transformed['new_name'], 'type': transformed['type'],
+                                 'status': 'nuevo', 'planta': planta_code, 'transformed': True})
             else:
-                if os.path.exists(_tmp):
-                    os.unlink(_tmp)
-                uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+                planta_code = _planta_code_for(ext, filename, _tmp)
+                dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if not dest.exists():  # Solo subir si no existe
+                    shutil.move(_tmp, str(dest))
+                    update_file_meta(dest, 'nuevo')
+                    uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+                else:
+                    if os.path.exists(_tmp):
+                        os.unlink(_tmp)
+                    uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
         else:
             planta_code = extract_planta_code(filename)
             dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
@@ -876,6 +951,79 @@ def verify_plant_pdf(plant_code):
         )
     except Exception as e:
         return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
+
+
+@app.route('/api/verify/generate-pdfs', methods=['POST'])
+def verify_generate_pdfs():
+    """Genera un PDF por planta y los guarda en una ruta elegida por el usuario.
+
+    Body: {"destination": "<ruta>"}.  Estructura que crea:
+        <destination>/<codigo_planta>/reporte_<codigo_planta>.pdf
+
+    Ejemplo: con destino /home/usuario/reportes y plantas 014 y 029:
+        /home/usuario/reportes/014/reporte_014.pdf
+        /home/usuario/reportes/029/reporte_029.pdf
+
+    Devuelve la lista de archivos generados (y cualquier error parcial).
+    """
+    if report_pdf is None:
+        return jsonify({
+            'error': 'reportlab no está disponible en este build; '
+                     'no se puede generar el PDF.'
+        }), 500
+
+    data = request.get_json(silent=True) or {}
+    dest = (data.get('destination') or '').strip()
+    if not dest:
+        return jsonify({'error': 'Falta indicar la ruta donde guardar los PDFs'}), 400
+
+    # Validar / crear el directorio destino (admite ~ y rutas relativas)
+    try:
+        dest_path = Path(dest).expanduser()
+        dest_path = dest_path.resolve()
+        dest_path.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        return jsonify({'error': f'No se pudo usar la ruta "{dest}": {e}'}), 400
+
+    try:
+        # Datos frescos: los PDFs deben reflejar el estado actual de los archivos
+        res = _get_verify_data(force_refresh=True)
+        plants = res.get('plants', {})
+        if not plants:
+            return jsonify({'error': 'No hay plantas con datos para generar los PDFs'}), 400
+
+        generated, gen_errors = [], []
+        for plant_code in sorted(plants.keys()):
+            plant_data = plants[plant_code]
+            fc = plant_data.get('file_count', {})
+            verify_result = {
+                'plants': {plant_code: plant_data},
+                'totals': {
+                    'des': fc.get('des', 0),
+                    'ins': fc.get('ins', 0),
+                    'rep': fc.get('rep', 0),
+                    'int': fc.get('int', 0),
+                    'det_files': fc.get('det', 0),
+                    'n_plants': 1,
+                },
+                'errors': res.get('errors', []),
+            }
+            out_file = dest_path / plant_code / f'reporte_{plant_code}.pdf'
+            try:
+                out_file.parent.mkdir(parents=True, exist_ok=True)
+                report_pdf.build_report_pdf_by_plant(verify_result, str(out_file))
+                generated.append({'plant': plant_code, 'path': str(out_file)})
+            except Exception as e:
+                gen_errors.append({'plant': plant_code, 'error': str(e)})
+
+        return jsonify({
+            'destination': str(dest_path),
+            'files': generated,
+            'errors': gen_errors,
+            'count': len(generated),
+        })
+    except Exception as e:
+        return jsonify({'error': f'No se pudieron generar los PDFs: {e}'}), 500
 
 
 @app.route('/api/verify/pairs/<plant_code>')
@@ -1162,6 +1310,11 @@ if __name__ == '__main__':
     _moved = migrate_to_plant_structure()
     if _moved:
         print(f'[Migración] {_moved} archivo(s) movido(s) a estructura por planta')
+
+    # Convertir .txt a su tipo nativo (DES/INS/REP/INT/DET) si se detecta
+    _n_txt = transform_existing_txts()
+    if _n_txt:
+        print(f'[TXT] {_n_txt} archivo(s) .txt convertido(s) a su tipo nativo')
     
     # Copiar archivos de datos si existen
     import shutil
@@ -1169,7 +1322,8 @@ if __name__ == '__main__':
     # Copiar sagmod.mdb
     source_mdb = '/home/vichop/Descargas/InstaladorSVD/Instalador SVD/sagmod.mdb'
     if os.path.exists(source_mdb):
-        dest_mdb = DATA_DIR / 'sagmod.mdb'
+        dest_mdb = BASE_DIR / '.data' / 'sagmod.mdb'
+        dest_mdb.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_mdb, dest_mdb)
     
     
