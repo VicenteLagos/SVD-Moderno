@@ -1083,10 +1083,10 @@ def verify_generate_pdfs():
             """Filtra filas según los tipos de error solicitados.
             
             Tipos de filtro:
-            - 'despachos_sin_ins': Solo filas sin par (kind != 'pair')
-            - 'error_fechas': Solo filas con flag_f = True
-            - 'error_cajas': Solo filas con flag_c = True
-            - 'error_mercados': Sólo filas con flag_m = True
+            - 'despachos_sin_ins': Solo filas DES sin inspección previa (kind == 'unpaired_des')
+            - 'error_fechas': Solo folios con error de fechas (flag_f = True)
+            - 'error_cajas': Solo folios con error de cajas (flag_c = True)
+            - 'error_mercados': Sólo filas con error de mercado (flag_m = True)
             """
             if not filters:
                 return rows  # Sin filtros, devolver todo
@@ -1138,6 +1138,10 @@ def verify_generate_pdfs():
             # Calcular totales actualizados
             fc = plant_data.get('file_count', {})
             n_rows = len(filtered_rows)
+            
+            # Saltear plantas sin filas después de aplicar filtros
+            if filters and n_rows == 0:
+                continue
             
             verify_result = {
                 'plants': {plant_code: plant_data},
