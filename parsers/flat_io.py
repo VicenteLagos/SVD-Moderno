@@ -142,6 +142,80 @@ def detect_content_type(text: str, filename: str = '') -> str:
     return ''
 
 
+def detect_flat_type(content: str, filename: str = '') -> str:
+    """Detecta el tipo real (des/ins/rep/int/det) de un archivo plano.
+
+    Diferente de detect_content_type (que solo mira el header), esta función
+    prioriza:
+      1. Token de tipo en el nombre: '07700010.DES.txt' -> des.
+      2. Huellas de header/contenido (longitud del prefijo numérico y forma
+         de los datos), lo que permite clasificar TXT planos como
+         '10100014.txt' -> rep (header 8 dígitos + entradas con prefijo E/M/A).
+
+    Reglas de huella (prefijo numérico del cuerpo, sin contar '&&'):
+      - >=31 dígitos y con fecha 20xxxxxx -> ins
+      -  19 dígitos y con fecha           -> des
+      -  13 dígitos: folios de 10        -> det; folios largos/con fecha -> int
+      -   8 dígitos y entradas E/M/A     -> rep; con fecha              -> des
+
+    Devuelve 'des', 'ins', 'rep', 'int', 'det' o '' (no determinable).
+    """
+    import re as _re
+
+    # 1) Token explícito en el nombre (antes o después del .txt)
+    m = _re.search(r'\.(ins|des|rep|int|det)(\.txt)?$', filename, _re.IGNORECASE)
+    if m:
+        return m.group(1).lower()
+
+    if not content or not content.strip():
+        return ''
+
+    # Cuerpo hasta el marcador de fin
+    body = content.split('&&')[0].strip()
+    if not body:
+        return ''
+
+    # Prefijo numérico (funciona si el header va en su línea o pegado a los datos)
+    m_head = _re.match(r'^(\d+)', body)
+    hlen = len(m_head.group(1)) if m_head else 0
+
+    # Entradas con prefijo de letra (E/M/A): huella fuerte de REP
+    prefixed = _re.findall(r'(?<!\d)[EMA]\d{4,}', body)
+    has_date = bool(_re.search(r'20\d{6}', body))
+    folios = [f for f in _re.findall(r'\d{5,}', body[hlen:]) if len(f) <= 30]
+
+    if hlen >= 31:
+        return 'ins' if has_date else ''
+    if hlen == 19:
+        return 'des' if has_date else ''
+    if hlen == 13:
+        # DET: folios de 10 dígitos | INT: folios largos, suelen llevar fecha
+        if folios and all(len(f) == 10 for f in folios):
+            return 'det'
+        if has_date or (folios and all(len(f) >= 14 for f in folios)):
+            return 'int'
+        return 'det'
+    if hlen == 8:
+        if prefixed:
+            return 'rep'
+        if has_date:
+            return 'des'
+    return ''
+
+
+def txt_to_native_name(filename: str, type_: str) -> str:
+    """Calcula el nombre nativo de un .txt: '07700010.DES.txt' -> '07700010.DES',
+    '10100014.txt' -> '10100014.REP' (extensión mayúscula)."""
+    import re as _re
+    base = _re.sub(r'\.txt$', '', filename, flags=_re.IGNORECASE)
+    m = _re.search(r'\.(INS|DES|REP|INT|DET)$', base, _re.IGNORECASE)
+    if m:
+        if m.group(1).lower() == type_.lower():
+            return base[:m.start()] + '.' + type_.upper()
+        base = base[:m.start()]  # el nombre decía otro tipo; se gana el detectado
+    return base + '.' + type_.upper()
+
+
 def load_flat_file(path: str) -> tuple:
     """Load a flat file and return (content, detected_type).
     

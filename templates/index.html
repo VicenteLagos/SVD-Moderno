@@ -45,7 +45,7 @@
                     </label>
                 </div>
 
-                <input type="file" id="file-input" accept=".des,.rep,.ins,.int" multiple class="d-none">
+                <input type="file" id="file-input" accept=".des,.rep,.ins,.int,.txt" multiple class="d-none">
                 <input type="file" id="folder-input" webkitdirectory directory multiple class="d-none">
             </div>
 
@@ -218,7 +218,7 @@ const BATCH_SIZE = 300;  // 300 archivos por lote, ~24 lotes para 6977 archivos
 
 // Sube una lista de archivos al endpoint de carpeta (filtra por extensión en el servidor)
 function sendFiles(files, source) {
-    const accepted = files.filter(function (f) { return /\.(des|ins|rep|int)$/i.test(f.name); });
+    const accepted = files.filter(function (f) { return /\.(des|ins|rep|int|txt)$/i.test(f.name); });
     const rejected = files.length - accepted.length;
     if (!accepted.length) {
         showStatus('No se encontraron archivos soportados en ' + source +
