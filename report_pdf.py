@@ -514,9 +514,18 @@ def _det_table(det_rows, folio_style, cell_style, head_style):
     for r in det_rows:
         if r.get('kind') != 'det' or not r.get('file_name'):
             continue
-        # folios is a list of dicts with 'folio_pallet' key
+        # folios is a list of strings (folio pallet numbers)
         folios_list = r.get('folios', [])
-        folio_strings = [str(f.get('folio_pallet', '')) for f in folios_list if f.get('folio_pallet')]
+        folio_strings = []
+        for f in folios_list:
+            if not f: continue
+            if isinstance(f, str):
+                folio_strings.append(f)
+            elif isinstance(f, dict):
+                folio_strings.append(str(f.get('folio_pallet', '')))
+            else:
+                folio_strings.append(str(getattr(f, 'folio_pallet', f)))
+
         folios_str = ', '.join(folio_strings[:5])
         if len(folio_strings) > 5:
             folios_str += f" (+{len(folio_strings) - 5})"
