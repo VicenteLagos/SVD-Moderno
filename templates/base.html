@@ -310,7 +310,7 @@
 
     <!-- Modal Generar PDFs por planta en una ruta local -->
     <div class="modal fade" id="genpdfs-modal" tabindex="-1" aria-labelledby="genpdfs-modal-label" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="genpdfs-modal-label">
@@ -320,16 +320,54 @@
                 </div>
                 <div class="modal-body">
                     <div id="genpdfs-input-box">
-                        <label for="genpdfs-dest" class="form-label">¿Dónde quieres guardarlos?</label>
-                        <input type="text" class="form-control" id="genpdfs-dest"
-                               placeholder="Ej.: C:\Users\tu\Documentos\reportes  o  /home/usuario/reportes"
-                               autocomplete="off">
+                        <label for="genpdfs-dest" class="form-label">¿Dónde quieres guardar los PDFs?</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <input type="text" class="form-control" id="genpdfs-dest"
+                                   placeholder="Selecciona una carpeta o escribe la ruta..."
+                                   autocomplete="off" style="flex-grow: 1;">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="genpdfs-select-folder" title="Seleccionar carpeta">
+                                <i class="bi bi-folder"></i>
+                            </button>
+                        </div>
                         <div class="form-text">
                             Se generará un PDF por planta dentro de la ruta indicada:
                             <code>014/reporte_014.pdf</code>, <code>029/reporte_029.pdf</code>, …
                             (carpeta con el código de cada planta)
                         </div>
                     </div>
+                    
+                    <!-- Opciones de filtrado por tipo de error -->
+                    <div class="mt-3">
+                        <h6 class="mb-2"><i class="bi bi-funnel me-1"></i>Filtrar por tipo de error</h6>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filter-despachos-sin-ins" value="despachos_sin_ins">
+                            <label class="form-check-label" for="filter-despachos-sin-ins">
+                                <strong>Despachos sin inspección</strong> (DES sin par con INS)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filter-error-fechas" value="error_fechas">
+                            <label class="form-check-label" for="filter-error-fechas">
+                                <strong>Error de fechas</strong> (F: fecha de despacho muy posterior a inspección)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filter-error-cajas" value="error_cajas">
+                            <label class="form-check-label" for="filter-error-cajas">
+                                <strong>Error de cajas</strong> (C: cantidad de cajas no coinciden)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filter-error-mercados" value="error_mercados">
+                            <label class="form-check-label" for="filter-error-mercados">
+                                <strong>Error de mercados</strong> (M: mercado no coincide entre inspección y despacho)
+                            </label>
+                        </div>
+                        <div class="form-text mt-1">
+                            <small class="text-muted">Si no se selecciona ningún filtro, se generará un PDF con TODOS los folios</small>
+                        </div>
+                    </div>
+                    
                     <div id="genpdfs-progress" style="display:none" class="text-center py-4">
                         <div class="spinner-border text-success"></div>
                         <p class="mt-3 text-muted small">Generando los PDFs por planta…</p>
@@ -339,7 +377,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
                     <button type="button" class="btn btn-success btn-sm" id="genpdfs-go" onclick="generateAllPdfs()">
-                        <i class="bi bi-download me-1"></i>Generar
+                        <i class="bi bi-download me-1"></i>Generar PDFs
                     </button>
                 </div>
             </div>
@@ -1102,6 +1140,21 @@
             }
             localStorage.setItem('svd_genpdfs_dest', dest);
 
+            // Recopilar filtros seleccionados
+            var filters = [];
+            if (document.getElementById('filter-despachos-sin-ins').checked) {
+                filters.push('despachos_sin_ins');
+            }
+            if (document.getElementById('filter-error-fechas').checked) {
+                filters.push('error_fechas');
+            }
+            if (document.getElementById('filter-error-cajas').checked) {
+                filters.push('error_cajas');
+            }
+            if (document.getElementById('filter-error-mercados').checked) {
+                filters.push('error_mercados');
+            }
+
             document.getElementById('genpdfs-input-box').style.display = 'none';
             document.getElementById('genpdfs-progress').style.display = 'block';
             document.getElementById('genpdfs-result').style.display = 'none';
@@ -1110,7 +1163,7 @@
             fetch('/api/verify/generate-pdfs', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({destination: dest})
+                body: JSON.stringify({destination: dest, filters: filters})
             })
             .then(function (r) {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1119,12 +1172,23 @@
             .then(function (d) {
                 document.getElementById('genpdfs-progress').style.display = 'none';
                 var box = document.getElementById('genpdfs-result');
+                
+                // Mensaje informativo si se aplicaron filtros pero no hay resultados
+                if (d.message) {
+                    box.innerHTML = '<div class="alert alert-warning mb-0"><i class="bi bi-info-circle me-1"></i>'
+                        + esc(d.message) + '</div>';
+                    box.style.display = 'block';
+                    document.getElementById('genpdfs-go').disabled = false;
+                    return;
+                }
+                
                 if (!d.files || d.files.length === 0) {
                     box.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle me-1"></i>'
                         + esc(d.error || 'No se generó ningún PDF') + '</div>';
                 } else {
                     var lines = d.files.map(function (f) {
-                        return '<li><code>' + esc(f.path) + '</code></li>';
+                        var rowsInfo = f.rows ? ' (' + f.rows + ' filas)' : '';
+                        return '<li><code>' + esc(f.path) + '</code>' + rowsInfo + '</li>';
                     }).join('');
                     var errs = (d.errors && d.errors.length)
                         ? '<div class="alert alert-warning small mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudo generar '
@@ -1132,8 +1196,13 @@
                           + d.errors.map(function (e) { return esc(e.planta + ' (' + e.error + ')'); }).join(', ')
                           + '</div>'
                         : '';
+                    var filtersInfo = d.filters_applied && d.filters_applied.length
+                        ? '<div class="alert alert-info small mb-2"><i class="bi bi-funnel me-1"></i>'
+                          + 'Filtros aplicados: ' + d.filters_applied.join(', ') + '</div>'
+                        : '';
                     box.innerHTML = '<div class="alert alert-success mb-2"><i class="bi bi-check-circle me-1"></i>'
                         + d.count + ' PDF(s) guardados en <code>' + esc(d.destination) + '</code></div>'
+                        + filtersInfo
                         + '<ul class="small mb-0" style="max-height:200px;overflow:auto">' + lines + '</ul>' + errs;
                 }
                 box.style.display = 'block';
@@ -1203,13 +1272,33 @@
                 });
         };
         
-        // Cargar historial cuando se abre el modal
+        // Escuchar cuando se abre un modal
         document.addEventListener('shown.bs.modal', function (e) {
+            if (e.target.id === 'genpdfs-modal') {
+                // Configurar el botón de selección de carpeta
+                var selectFolderBtn = document.getElementById('genpdfs-select-folder');
+                if (selectFolderBtn) {
+                    selectFolderBtn.addEventListener('click', function() {
+                        var destInput = document.getElementById('genpdfs-dest');
+                        destInput.focus();
+                        var helpText = 'Ejemplos de rutas:\n' +
+                                      '• Windows: C:\\Users\\TuUsuario\\Documentos\\reportes\n' +
+                                      '• Mac/Linux: /home/tu_usuario/reportes\n' +
+                                      '\nIntroduce la ruta y pulsa "Generar PDFs"';
+                        destInput.title = helpText;
+                        setTimeout(function() { destInput.removeAttribute('title'); }, 10000);
+                        destInput.placeholder = 'Ej: /home/tu_usuario/reportes o C:\\Users\\TuUsuario\\Documentos\\reportes';
+                        setTimeout(function() {
+                            destInput.placeholder = 'Selecciona una carpeta o escribe la ruta...';
+                        }, 15000);
+                    });
+                }
+            }
             if (e.target.id === 'history-modal') {
                 loadHistory();
             }
         });
-    })();
+        })();
     </script>
 
     <footer class="bg-white text-center py-4 mt-5">
