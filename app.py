@@ -276,6 +276,77 @@ def clear_verify_history():
         HISTORY_FILE.unlink()
     return {'success': True, 'message': 'Historial borrado'}
 
+
+# === Almacenamiento persistente de inspecciones ===
+
+INSPECCIONES_FILE = BASE_DIR / '.data' / 'inspecciones.json'
+
+def load_inspecciones():
+    """Carga las inspecciones desde el archivo JSON persistente"""
+    if INSPECCIONES_FILE.exists():
+        try:
+            with open(INSPECCIONES_FILE, 'r') as f:
+                return json.load(f)
+        except (json.JSONDecodeError, IOError):
+            pass
+    return {'version': '1.0.0', 'inspecciones': [], 'metas': {}}
+
+
+def save_inspecciones(data):
+    """Guarda las inspecciones en el archivo JSON persistente"""
+    data['metas']['ultima_actualizacion'] = datetime.now().isoformat()
+    INSPECCIONES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(INSPECCIONES_FILE, 'w') as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def add_inspeccion(inspeccion_data):
+    """Agrega una nueva inspección al almacenamiento persistente"""
+    data = load_inspecciones()
+    
+    entry = {
+        'id': f"ins_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
+        'sif': inspeccion_data.get('sif', ''),
+        'planta': inspeccion_data.get('planta', ''),
+        'folio_pallet': inspeccion_data.get('folio_pallet', ''),
+        'cajas': inspeccion_data.get('cajas', 0),
+        'mercado': inspeccion_data.get('mercado', ''),
+        'especie': inspeccion_data.get('especie', ''),
+        'fecha_tentativa': inspeccion_data.get('fecha_tentativa', ''),
+        'fecha_carga': datetime.now().isoformat(),
+        'archivo': inspeccion_data.get('archivo', '')
+    }
+    
+    if 'inspecciones' not in data:
+        data['inspecciones'] = []
+    data['inspecciones'].append(entry)
+    
+    # Actualizar metadatos
+    if 'metas' not in data:
+        data['metas'] = {}
+    data['metas']['total_cargadas'] = data['metas'].get('total_cargadas', 0) + 1
+    
+    save_inspecciones(data)
+    return entry
+
+
+def get_inspecciones(limit=100):
+    """Obtiene las últimas N inspecciones"""
+    data = load_inspecciones()
+    return {
+        'inspecciones': data.get('inspecciones', [])[-limit:],
+        'total': len(data.get('inspecciones', [])),
+        'metas': data.get('metas', {})
+    }
+
+
+def clear_inspecciones():
+    """Borra todas las inspecciones del almacenamiento persistente"""
+    if INSPECCIONES_FILE.exists():
+        INSPECCIONES_FILE.unlink()
+    return {'success': True, 'message': 'Inspecciones borradas'}
+
+
 def list_files_with_meta():
     """Lista los archivos con sus estados, organizados por planta y tipo."""
     files = {'des': [], 'rep': [], 'ins': [], 'int': [], 'det': [], 'txt': []}
@@ -1053,6 +1124,224 @@ def get_verify_history_api():
 def clear_verify_history_api():
     """Borra el historial de consultas"""
     return jsonify(clear_verify_history())
+
+
+# === API Limpiar folios coincidentes ===
+
+@app.route('/api/limpiar/coincidencias', methods=['POST'])
+def limpiar_coincidencias():
+    """Elimina folios que tienen coincidencia entre inspecciones (.INS) y despachos (.DES).
+    
+    También elimina archivos de repaletizaciones (.REP) y anulaciones (.DET) 
+    asociados a esos mismos folios.
+    
+    Reglas:
+    - Un folio se considera coincidente si está en un archivo .INS Y en un archivo .DES
+    - Se eliminan los archivos completos (.INS, .DES, .REP, .DET) que contienen folios coincidentes
+    - Si un archivo queda vacío después de la eliminación, se borra
+    
+    Devuelve: {ins_removed, des_removed, rep_removed, det_removed, message}
+    """
+    import shutil
+    from parsers.ins_parser import parse_ins_file
+    from parsers.des_parser import parse_des_file
+    from parsers.rep_parser import parse_rep_file
+    from parsers.det_parser import parse_det_file
+    
+    result = {
+        'ins_removed': 0,
+        'des_removed': 0,
+        'rep_removed': 0,
+        'det_removed': 0,
+        'message': ''
+    }
+    
+    try:
+        # Obtener la lista de archivos con sus folios
+        files = list_files_with_meta()
+        
+        # Construir mapas de folio -> archivos
+        ins_folios_to_file = {}  # folio -> [(filename, path)]
+        des_folios_to_file = {}
+        rep_folios_to_file = {}
+        det_folios_to_file = {}
+        
+        # Procesar inspecciones
+        for ins_file in files.get('ins', []):
+            try:
+                filepath = BASE_DIR / ins_file['path']
+                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+                    content = f.read()
+                doc = parse_ins_file(str(filepath))
+                for p in doc.pallets:
+                    if p.folio_pallet:
+                        folio = str(p.folio_pallet)
+                        if folio not in ins_folios_to_file:
+                            ins_folios_to_file[folio] = []
+                        ins_folios_to_file[folio].append((ins_file['name'], ins_file['path']))
+            except Exception as e:
+                continue
+        
+        # Procesar despachos
+        for des_file in files.get('des', []):
+            try:
+                filepath = BASE_DIR / des_file['path']
+                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+                    content = f.read()
+                doc = parse_des_file(str(filepath))
+                for p in doc.pallets:
+                    if p.folio_pallet:
+                        folio = str(p.folio_pallet)
+                        if folio not in des_folios_to_file:
+                            des_folios_to_file[folio] = []
+                        des_folios_to_file[folio].append((des_file['name'], des_file['path']))
+            except Exception as e:
+                continue
+        
+        # Procesar repaletizaciones
+        for rep_file in files.get('rep', []):
+            try:
+                filepath = BASE_DIR / rep_file['path']
+                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+                    content = f.read()
+                doc = parse_rep_file(str(filepath))
+                for entry in doc.operaciones:
+                    if entry.folio_pallet:
+                        folio = str(entry.folio_pallet)
+                        if folio not in rep_folios_to_file:
+                            rep_folios_to_file[folio] = []
+                        rep_folios_to_file[folio].append((rep_file['name'], rep_file['path']))
+            except Exception as e:
+                continue
+        
+        # Procesar anulaciones (DET)
+        for det_file in files.get('det', []):
+            try:
+                filepath = BASE_DIR / det_file['path']
+                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+                    content = f.read()
+                doc = parse_det_file(str(filepath))
+                if hasattr(doc, 'folios') and doc.folios:
+                    for folio_obj in doc.folios:
+                        folio = str(folio_obj.folio_pallet) if hasattr(folio_obj, 'folio_pallet') else str(folio_obj)
+                        if folio not in det_folios_to_file:
+                            det_folios_to_file[folio] = []
+                        det_folios_to_file[folio].append((det_file['name'], det_file['path']))
+            except Exception as e:
+                continue
+        
+        # Encontrar folios coincidentes (INS + DES)
+        matched_folios = set(ins_folios_to_file.keys()) & set(des_folios_to_file.keys())
+        
+        # Construir conjuntos de archivos a eliminar
+        ins_files_to_delete = set(ins_folios_to_file[folio][0][1] for folio in matched_folios 
+                                   if folio in ins_folios_to_file)
+        des_files_to_delete = set(des_folios_to_file[folio][0][1] for folio in matched_folios 
+                                   if folio in des_folios_to_file)
+        rep_files_to_delete = set(
+            path for folio in matched_folios 
+            if folio in rep_folios_to_file 
+            for (_, path) in rep_folios_to_file[folio]
+        )
+        det_files_to_delete = set(
+            path for folio in matched_folios 
+            if folio in det_folios_to_file 
+            for (_, path) in det_folios_to_file[folio]
+        )
+        
+        # Eliminar archivos .INS
+        for path in ins_files_to_delete:
+            filepath = BASE_DIR / path
+            if filepath.exists():
+                try:
+                    filepath.unlink()
+                    # Eliminar metadatos si existe
+                    meta_file = META_DIR / f'{filepath.name}.json'
+                    if meta_file.exists():
+                        meta_file.unlink()
+                    result['ins_removed'] += 1
+                except Exception:
+                    pass
+        
+        # Eliminar archivos .DES
+        for path in des_files_to_delete:
+            filepath = BASE_DIR / path
+            if filepath.exists():
+                try:
+                    filepath.unlink()
+                    # Eliminar metadatos si existe
+                    meta_file = META_DIR / f'{filepath.name}.json'
+                    if meta_file.exists():
+                        meta_file.unlink()
+                    result['des_removed'] += 1
+                except Exception:
+                    pass
+        
+        # Eliminar archivos .REP
+        for path in rep_files_to_delete:
+            filepath = BASE_DIR / path
+            if filepath.exists():
+                try:
+                    filepath.unlink()
+                    # Eliminar metadatos si existe
+                    meta_file = META_DIR / f'{filepath.name}.json'
+                    if meta_file.exists():
+                        meta_file.unlink()
+                    result['rep_removed'] += 1
+                except Exception:
+                    pass
+        
+        # Eliminar archivos .DET
+        for path in det_files_to_delete:
+            filepath = BASE_DIR / path
+            if filepath.exists():
+                try:
+                    filepath.unlink()
+                    # Eliminar metadatos si existe
+                    meta_file = META_DIR / f'{filepath.name}.json'
+                    if meta_file.exists():
+                        meta_file.unlink()
+                    result['det_removed'] += 1
+                except Exception:
+                    pass
+        
+        total = (result['ins_removed'] + result['des_removed'] + 
+                 result['rep_removed'] + result['det_removed'])
+        result['message'] = f'Se eliminaron {total} archivo(s) de {len(matched_folios)} folio(s) coincidentes'
+        
+        # Invalidar cache de verificación
+        VERIFY_CACHE['data'] = None
+        VERIFY_CACHE['timestamp'] = 0
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# === API Inspecciones persistentes ===
+
+@app.route('/api/inspecciones')
+def get_inspecciones_api():
+    """Obtiene las inspecciones desde el almacenamiento persistente"""
+    return jsonify(get_inspecciones(limit=100))
+
+
+@app.route('/api/inspecciones', methods=['POST'])
+def add_inspeccion_api():
+    """Agrega una nueva inspección al almacenamiento persistente"""
+    data = request.get_json() or {}
+    if not data.get('folio_pallet'):
+        return jsonify({'error': 'Folio pallet requerido'}), 400
+    
+    entry = add_inspeccion(data)
+    return jsonify({'success': True, 'inspeccion': entry})
+
+
+@app.route('/api/inspecciones/clear', methods=['POST'])
+def clear_inspecciones_api():
+    """Borra todas las inspecciones del almacenamiento persistente"""
+    return jsonify(clear_inspecciones())
 
 
 # Páginas principales
