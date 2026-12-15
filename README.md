@@ -132,6 +132,6 @@ python3 app.py
 
 Desarrollado siguiendo el **Manual para Externos del Programa Origen - SAG Chile** para garantizar compatibilidad total con los sistemas oficiales.
 
-**Desarrollado por:** [Tu Nombre/Organización]  
+**Desarrollado por:** Vicente Lagos 
 **Versión actual:** v1.0+  
 **Licencia:** Para uso interno
