@@ -207,6 +207,11 @@
                         </button>
                     </li>
                     <li class="nav-item ms-2 align-self-center">
+                        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>Generar PDFs
+                        </button>
+                    </li>
+                    <li class="nav-item ms-2 align-self-center">
                         <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
                             <i class="bi bi-clock"></i> Historial
                         </button>
@@ -300,6 +305,44 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Generar PDFs por planta en una ruta local -->
+    <div class="modal fade" id="genpdfs-modal" tabindex="-1" aria-labelledby="genpdfs-modal-label" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="genpdfs-modal-label">
+                        <i class="bi bi-file-earmark-pdf text-success me-2"></i>Generar PDFs por planta
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="genpdfs-input-box">
+                        <label for="genpdfs-dest" class="form-label">¿Dónde quieres guardarlos?</label>
+                        <input type="text" class="form-control" id="genpdfs-dest"
+                               placeholder="Ej.: C:\Users\tu\Documentos\reportes  o  /home/usuario/reportes"
+                               autocomplete="off">
+                        <div class="form-text">
+                            Se generará un PDF por planta dentro de la ruta indicada:
+                            <code>014/reporte_014.pdf</code>, <code>029/reporte_029.pdf</code>, …
+                            (carpeta con el código de cada planta)
+                        </div>
+                    </div>
+                    <div id="genpdfs-progress" style="display:none" class="text-center py-4">
+                        <div class="spinner-border text-success"></div>
+                        <p class="mt-3 text-muted small">Generando los PDFs por planta…</p>
+                    </div>
+                    <div id="genpdfs-result" style="display:none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-success btn-sm" id="genpdfs-go" onclick="generateAllPdfs()">
+                        <i class="bi bi-download me-1"></i>Generar
+                    </button>
                 </div>
             </div>
         </div>
@@ -750,7 +793,7 @@
                         html += '<thead class="table-light"><tr>';
                         html += '<th style="width: 120px;">Archivo</th><th style="width: 50px;">Marca</th><th style="width: 80px;">N°Sif</th><th style="width: 120px;">N°Folio</th>';
                         html += '<th style="width: 70px;" class="text-end">Cajas</th></tr></thead><tbody>';
-                        repRows.forEach(function (r) {
+                        repRows.slice(0, 10).forEach(function (r) {
                             var mb = r.marca === 'A' ? 'text-bg-success' : (r.marca === 'E' ? 'text-bg-danger' : 'text-bg-warning');
                             html += '<tr>';
                             html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
@@ -760,10 +803,10 @@
                             html += '<td style="width: 70px;" class="text-end">' + esc(r.cajas) + '</td>';
                             html += '</tr>';
                         });
-                        if (repRows.length > 100) {
+                        if (repRows.length > 10) {
                             html += '<tr><td colspan="5" class="text-center py-2">';
                             html += '<button class="btn btn-outline-success btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="rep" data-total="' + repRows.length + '">';
-                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (repRows.length - 100) + ' restantes)';
+                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (repRows.length - 10) + ' restantes)';
                             html += '</button></td></tr>';
                         }
                         html += '</tbody></table></div>';
@@ -775,7 +818,7 @@
                         html += '<thead class="table-light"><tr>';
                         html += '<th style="width: 120px;">Archivo</th><th style="width: 120px;">N°Folio</th><th style="width: 70px;" class="text-end">Cajas</th>';
                         html += '<th style="width: 120px;">Especie</th><th style="width: 80px;">País</th></tr></thead><tbody>';
-                        intRows.forEach(function (r) {
+                        intRows.slice(0, 100).forEach(function (r) {
                             html += '<tr>';
                             html += '<td style="width: 120px;"><code>' + esc(r.file_name) + '</code></td>';
                             html += '<td style="width: 120px;"><code>' + esc(r.folio_pallet) + '</code></td>';
@@ -797,24 +840,27 @@
                         html += '<h6 class="mt-2 mb-1 text-warning"><i class="bi bi-file-earmark-x me-1"></i>Folios Anulados (.DET)</h6>';
                         html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle small" style="width: 100%;">';
                         html += '<thead class="table-light"><tr>';
-                        html += '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th><th style="width: 180px;" class="text-start">Folios Anulados</th></tr></thead><tbody>';
+                        html += '<th style="width: 100px;">Correlativo</th><th style="width: 140px;">Planta</th><th style="width: 80px;" class="text-end">N° Folios</th>';
+                        html += '<th style="width: 150px;" class="text-start">Folios Anulados</th><th style="width: 140px;" class="text-start">Con Inspección</th><th style="width: 140px;" class="text-start">Sin Inspección</th></tr></thead><tbody>';
                         detRows.forEach(function (r) {
                             var foliosStr = r.folios && r.folios.length > 0 
-                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                                ? r.folios.join(', ')
+                                : '—';
+                            var withInsStr = (r.folios_with_ins && r.folios_with_ins.length > 0)
+                                ? '<span class="text-success"><em>' + r.folios_with_ins.join(', ') + '</em></span>'
+                                : '—';
+                            var notCountStr = (r.not_counted && r.not_counted.length > 0)
+                                ? '<span class="text-warning"><em>' + r.not_counted.join(', ') + '</em></span>'
                                 : '—';
                             html += '<tr class="table-warning">';
                             html += '<td style="width: 100px;">' + esc(r.correlativo) + '</td>';
                             html += '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>';
                             html += '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>';
-                            html += '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                            html += '<td style="width: 150px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                            html += '<td style="width: 140px;" class="text-start">' + withInsStr + '</td>';
+                            html += '<td style="width: 140px;" class="text-start">' + notCountStr + '</td>';
                             html += '</tr>';
                         });
-                        if (detRows.length > 100) {
-                            html += '<tr><td colspan="4" class="text-center py-2">';
-                            html += '<button class="btn btn-outline-warning btn-sm show-more-rows" data-planta="' + esc(code) + '" data-tipo="det" data-total="' + detRows.length + '">';
-                            html += '<i class="bi bi-plus-lg me-1"></i>Ver más filas (' + (detRows.length - 100) + ' restantes)';
-                            html += '</button></td></tr>';
-                        }
                         html += '</tbody></table></div>';
                     }
                     
@@ -847,8 +893,6 @@
         };
         
         function appendMoreRows(btn, planta, tipo, total) {
-            var section = btn.closest('.plant-row-section');
-            var detailContainer = section.querySelector('.plant-detail-container');
             var table;
             var rows = [];
             
@@ -867,21 +911,33 @@
                     else if (tipo === 'rep') rows = p.rep_rows || [];
                     else if (tipo === 'int') rows = p.int_rows || [];
                     else if (tipo === 'det') rows = p.det_rows || [];
+                    else return;
                     
-                    if (rows.length <= 100) {
-                        btn.style.display = 'none';
+                    // REP inicia mostrando 10 filas; el resto usa 100
+                    // DET muestra todas las filas (no tiene "más filas")
+                    // INS mantiene el comportamiento actual
+                    var start = (tipo === 'rep') ? 10 : 100;
+                    if (tipo === 'det') {
+                        // DET siempre muestra todas las filas, no hay más filas que cargar
+                        var emptyRow = btn.closest('tr');
+                        if (emptyRow) emptyRow.style.display = 'none';
+                        return;
+                    }
+                    if (rows.length <= start) {
+                        var emptyRow = btn.closest('tr');
+                        if (emptyRow) emptyRow.style.display = 'none';
                         return;
                     }
                     
-                    // Buscar la tabla correspondiente
-                    table = detailContainer.querySelector('table');
+                    // Buscar la tabla que contiene el botón (cada sección tiene sus propias tablas)
+                    table = btn.closest('table');
                     if (!table) return;
                     
                     var tbody = table.querySelector('tbody');
                     if (!tbody) return;
                     
-                    // Agregar las filas restantes (desde el índice 100)
-                    rows.slice(100).forEach(function(r) {
+                    // Agregar las filas restantes
+                    rows.slice(start).forEach(function(r) {
                         var tr;
                         if (tipo === 'desins') {
                             var available = r.kind === 'pair';
@@ -916,8 +972,14 @@
                                 '<td style="width: 120px;">' + esc(r.especie || '—') + '</td>' +
                                 '<td style="width: 80px;">' + esc(r.pais || '—') + '</td>';
                         } else if (tipo === 'det') {
-                            var foliosStr = r.folios && r.folios.length > 0 
-                                ? r.folios.slice(0, 3).join(', ') + (r.folios.length > 3 ? ' ...' : '')
+                            var foliosStr = r.folios && r.folios.length > 0
+                                ? r.folios.join(', ')
+                                : '—';
+                            var withInsStr = (r.folios_with_ins && r.folios_with_ins.length > 0)
+                                ? '<em class="text-success">' + r.folios_with_ins.join(', ') + '</em>'
+                                : '—';
+                            var notCountStr = (r.not_counted && r.not_counted.length > 0)
+                                ? '<em class="text-warning">' + r.not_counted.join(', ') + '</em>'
                                 : '—';
                             tr = document.createElement('tr');
                             tr.className = 'table-warning';
@@ -925,7 +987,9 @@
                                 '<td style="width: 100px;">' + esc(r.correlativo) + '</td>' +
                                 '<td style="width: 140px;">' + esc(r.planta_display || r.planta_code || '—') + '</td>' +
                                 '<td style="width: 80px;" class="text-end">' + esc(r.folio_count || 0) + '</td>' +
-                                '<td style="width: 180px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>';
+                                '<td style="width: 150px;" class="text-start"><code>' + esc(foliosStr) + '</code></td>' +
+                                '<td style="width: 140px;" class="text-start">' + withInsStr + '</td>' +
+                                '<td style="width: 140px;" class="text-start">' + notCountStr + '</td>';
                         }
                         
                         if (tr) tbody.appendChild(tr);
@@ -957,6 +1021,77 @@
                     document.getElementById('v-summary').innerHTML =
                         '<div class="alert alert-danger">Error al obtener la verificación: ' + esc(e.message || e) + '</div>';
                 });
+        };
+        
+        // === Generar PDFs por planta en una ruta local ===
+        window.openGenPdfsModal = function () {
+            // Restaurar la vista de entrada (por si quedó visible el resultado de una corrida anterior)
+            document.getElementById('genpdfs-input-box').style.display = 'block';
+            document.getElementById('genpdfs-progress').style.display = 'none';
+            document.getElementById('genpdfs-result').style.display = 'none';
+            document.getElementById('genpdfs-result').innerHTML = '';
+            document.getElementById('genpdfs-go').disabled = false;
+            var destInput = document.getElementById('genpdfs-dest');
+            destInput.value = localStorage.getItem('svd_genpdfs_dest') || '';
+            destInput.focus();
+        };
+
+        window.generateAllPdfs = function () {
+            var dest = document.getElementById('genpdfs-dest').value.trim();
+            if (!dest) {
+                var input = document.getElementById('genpdfs-dest');
+                input.classList.add('is-invalid');
+                input.focus();
+                setTimeout(function () { input.classList.remove('is-invalid'); }, 2000);
+                return;
+            }
+            localStorage.setItem('svd_genpdfs_dest', dest);
+
+            document.getElementById('genpdfs-input-box').style.display = 'none';
+            document.getElementById('genpdfs-progress').style.display = 'block';
+            document.getElementById('genpdfs-result').style.display = 'none';
+            document.getElementById('genpdfs-go').disabled = true;
+
+            fetch('/api/verify/generate-pdfs', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({destination: dest})
+            })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (d) {
+                document.getElementById('genpdfs-progress').style.display = 'none';
+                var box = document.getElementById('genpdfs-result');
+                if (!d.files || d.files.length === 0) {
+                    box.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle me-1"></i>'
+                        + esc(d.error || 'No se generó ningún PDF') + '</div>';
+                } else {
+                    var lines = d.files.map(function (f) {
+                        return '<li><code>' + esc(f.path) + '</code></li>';
+                    }).join('');
+                    var errs = (d.errors && d.errors.length)
+                        ? '<div class="alert alert-warning small mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>No se pudo generar '
+                          + d.errors.length + ' PDF(s): '
+                          + d.errors.map(function (e) { return esc(e.planta + ' (' + e.error + ')'); }).join(', ')
+                          + '</div>'
+                        : '';
+                    box.innerHTML = '<div class="alert alert-success mb-2"><i class="bi bi-check-circle me-1"></i>'
+                        + d.count + ' PDF(s) guardados en <code>' + esc(d.destination) + '</code></div>'
+                        + '<ul class="small mb-0" style="max-height:200px;overflow:auto">' + lines + '</ul>' + errs;
+                }
+                box.style.display = 'block';
+                document.getElementById('genpdfs-go').disabled = false;
+            })
+            .catch(function (e) {
+                document.getElementById('genpdfs-progress').style.display = 'none';
+                var box = document.getElementById('genpdfs-result');
+                box.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle me-1"></i>Error al generar los PDFs: '
+                    + esc(e.message || e) + '</div>';
+                box.style.display = 'block';
+                document.getElementById('genpdfs-go').disabled = false;
+            });
         };
         
         // === Historial de consultas ===

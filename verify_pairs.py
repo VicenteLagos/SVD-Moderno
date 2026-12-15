@@ -339,21 +339,55 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
     ins_folios = {fn: _folios(doc) for fn, doc in ins_docs.items()}
     des_folios = {fn: _folios(doc) for fn, doc in des_docs.items()}
 
-    # Folios cancelados por DET
+    # Precompartir: por cada folio, qué .DES lo despachan (para el "sin par" de INS)
+    des_by_folio = {}
+    for fn, fol in des_folios.items():
+        for f in fol:
+            des_by_folio.setdefault(f, set()).add(fn)
+
+    # Folios cancelados por DET - procesar primero para excluirlos de los unpaired_des
     cancelled_folios = set()
     det_rows = []
     if det_docs:
+        # Identificar todos los folios DES que NO están en INS (unpaired_des potenciales)
+        des_without_ins_folios = set()
+        # Identificar todos los folios que sí están en INS (para el historial de "con inspección")
+        des_with_ins_folios = set()
+        
+        for des_fn, des in des_docs.items():
+            for folio in des_folios[des_fn]:
+                # Verificar si este folio está en algún INS
+                in_any_ins = False
+                for ins_fn, ins in ins_docs.items():
+                    if folio in ins_folios[ins_fn]:
+                        in_any_ins = True
+                        break
+                if in_any_ins:
+                    des_with_ins_folios.add(folio)
+                else:
+                    des_without_ins_folios.add(folio)
+        
         for det_fn, det in det_docs.items():
             if isinstance(det, DETFile):
                 for folio in det.folio_set:
                     cancelled_folios.add(folio)
+                
+                # Calcular folios eliminados por DET
+                det_folios_set = det.folio_set
+                # Folios que están en DET y también en DES sin INSP -> not_counted (eliminados sin inspección)
+                folios_not_counted = [f for f in det_folios_set if f in des_without_ins_folios]
+                # Folios que están en DET y sí estaban inspeccionados -> con_inspeccion
+                folios_with_ins = [f for f in det_folios_set if f in des_with_ins_folios]
+                
                 det_rows.append({
                     'kind': 'det',
                     'correlativo': det.correlativo,
                     'planta_code': det.planta[-3:].zfill(3) if len(det.planta) >= 3 else det.planta,
                     'planta_display': det.planta,
                     'folio_count': len(det.folios),
-                    'folios': [f.folio_pallet for f in det.folios],  # Array de strings
+                    'folios': [f.folio_pallet for f in det.folios],  # Array de strings - todos los folios
+                    'folios_with_ins': folios_with_ins,  # Folios que tenían inspección previa
+                    'not_counted': folios_not_counted,  # Folios eliminados sin tener inspección previa
                     'file_name': det_fn,
                 })
 
@@ -538,6 +572,7 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 'flag_c': False,
                 'flag_m': False,
                 'flag_f': False,
+                'flag_m_sec': False,
                 'flags': [],
                 'n_flags': 0,
                 'severity': 3,  # Sin par es crítico (igual que M)
@@ -690,7 +725,7 @@ def build_verify_pairs_by_plant(data_dir):
                     pass
 
         # Pares DES-INS (excluyendo folios cancelados por DET)
-        pair_result = _pair_des_ins(ins_docs, des_docs, det_docs, pc, include_ok_pairs=False)
+        pair_result = _pair_des_ins(ins_docs, des_docs, det_docs, pc, include_ok_pairs=True)
         rows = pair_result['rows']
         det_rows = pair_result['det_rows']
         n_pairs = pair_result['n_pairs']
