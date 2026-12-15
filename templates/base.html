@@ -67,18 +67,6 @@
                         <span>Análisis</span>
                     </a>
                 </li>
-                <li class="nav-item {% if request.path == '/database' %}active{% endif %}">
-                    <a class="nav-link" href="/database">
-                        <i class="bi bi-database me-2"></i>
-                        <span>Base de Datos</span>
-                    </a>
-                </li>
-                <li class="nav-item {% if request.path == '/videos' %}active{% endif %}">
-                    <a class="nav-link" href="/videos">
-                        <i class="bi bi-play-circle me-2"></i>
-                        <span>Videos</span>
-                    </a>
-                </li>
             </ul>
         </nav>
         
@@ -116,7 +104,7 @@
                     <i class="bi bi-moon" id="theme-icon"></i>
                 </button>
                 {% block header_actions %}
-                <button class="btn-icon" id="verify-btn" aria-label="Verificar despachos">
+                <button class="btn-icon" id="verify-btn" aria-label="Verificar coincidencias entre despachos e inspecciones">
                     <i class="bi bi-clipboard-check"></i>
                 </button>
                 {% endblock %}

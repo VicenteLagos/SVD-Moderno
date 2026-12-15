@@ -489,6 +489,19 @@ body {
     border-radius: var(--radius-lg);
 }
 
+/* Ensure modals are properly visible in both themes */
+body.dark-mode .modal-content-custom {
+    background-color: var(--bg-card);
+}
+
+.modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-backdrop.show {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
 .modal-header-custom {
     padding: 1.25rem 1.5rem;
     border-bottom: 1px solid var(--border);
@@ -568,6 +581,15 @@ body {
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 999;
+}
+
+/* Body with sidebar open (mobile) */
+body.sidebar-open {
+    overflow: hidden;
+}
+
+body.sidebar-open .sidebar {
+    transform: translateX(0);
 }
 
 /* Responsive */
