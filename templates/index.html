@@ -284,8 +284,14 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
                 `<div class="spinner-border spinner-border-sm me-2"></div>${progressText}`;
 
             // Crear FormData para este lote
+            // Usar webkitRelativePath como nombre del archivo si está disponible (mantiene la estructura de carpetas)
             const fd = new FormData();
-            batchFiles.forEach(function (f) { fd.append('folder', f, f.name); });
+            batchFiles.forEach(function (f) {
+                // Si webkitRelativePath está disponible (archivos de carpeta), usarlo para preservar la ruta
+                // Esto permite extraer correctamente el código de planta de nombres con subcarpetas
+                const fileName = f.webkitRelativePath || f.name;
+                fd.append('folder', f, fileName);
+            });
 
             fetch('/api/upload/folder', { method: 'POST', body: fd })
                 .then(function (r) { return r.json(); })

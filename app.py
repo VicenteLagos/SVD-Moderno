@@ -23,7 +23,7 @@ from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.det_parser import parse_det_file, det_to_dataframe, extract_det_planta_code
 from parsers.mdb_parser import MDBParser, get_database_summary
-from parsers.planta_helper import extract_planta_code, planta_dirname
+from parsers.planta_helper import extract_planta_code, planta_dirname, PLANTA_FILE_RE
 from parsers.flat_io import detect_content_type, read_flat_file, detect_flat_type, txt_to_native_name
 import verify_pairs
 try:
@@ -742,6 +742,32 @@ def upload_file():
     return jsonify({'message': 'Archivo subido y organizado', 'filename': filename, 'status': 'nuevo', 'planta': planta_code})
 
 
+def _extract_planta_from_path(filename: str) -> str:
+    """Extrae el código de planta de un nombre de archivo que puede contener subcarpetas.
+    
+    Ejemplos:
+        '10100014.REP' -> '101'
+        'subcarpeta/10100014.REP' -> '101'  (ruta normalizada con /)
+    
+    Args:
+        filename: Nombre del archivo, puede incluir ruta relativa del frontend
+        
+    Returns:
+        Código de planta de 3 dígitos o '000' si no se puede determinar
+    """
+    import re as _re
+    # Primero extraer el nombre del archivo base (sin carpetas)
+    # El frontend envía webkitRelativePath con / como separador
+    basename = filename.split('/')[-1] if '/' in filename else filename
+    clean_name = basename.replace(' ', '')
+    match = PLANTA_FILE_RE.match(clean_name)
+    if match:
+        return match.group(1)
+    # Fallback: los 3 primeros dígitos si son numéricos
+    first3 = clean_name[:3]
+    return first3 if first3.isdigit() else '000'
+
+
 @app.route('/api/upload/folder', methods=['POST'])
 def upload_folder():
     """Sube una carpeta completa de archivos planos"""
@@ -755,38 +781,41 @@ def upload_folder():
     for file in files:
         if file.filename == '':
             continue
-        filename = secure_filename(file.filename)
-        ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+        # Extraer el nombre del archivo base para el código de planta
+        # El frontend envía webkitRelativePath (ej: 'subcarpeta/10100014.REP.txt')
+        basename = file.filename.split('/')[-1] if '/' in file.filename else file.filename
+        ext = basename.rsplit('.', 1)[-1].lower() if '.' in basename else ''
         
         if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
-            errors.append({'file': filename, 'error': 'Formato no soportado'})
+            errors.append({'file': secure_filename(basename), 'error': 'Formato no soportado'})
             continue
+
+        # Extraer código de planta del nombre de archivo base ANTES de secure_filename
+        planta_code = _extract_planta_from_path(basename)
 
         if ext in ('det', 'txt'):
             import tempfile
             with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
                 _tmp = _tf.name
             file.save(_tmp)
-            transformed = transform_txt_file(_tmp, filename) if ext == 'txt' else None
+            transformed = transform_txt_file(_tmp, basename) if ext == 'txt' else None
             if transformed:
                 # transform_txt_file ya movió el archivo a su carpeta nativa
-                planta_code = transformed['planta']
                 uploaded.append({'filename': transformed['new_name'], 'type': transformed['type'],
-                                 'status': 'nuevo', 'planta': planta_code, 'transformed': True})
+                                 'status': 'nuevo', 'planta': transformed['planta'], 'transformed': True})
             else:
-                planta_code = _planta_code_for(ext, filename, _tmp)
-                dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+                dest = DATA_DIR / planta_dirname(planta_code) / ext / basename
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 if not dest.exists():  # Solo subir si no existe
                     shutil.move(_tmp, str(dest))
                     update_file_meta(dest, 'nuevo')
-                    uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+                    uploaded.append({'filename': basename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
                 else:
                     if os.path.exists(_tmp):
                         os.unlink(_tmp)
-                    uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+                    uploaded.append({'filename': basename, 'type': ext, 'status': 'existent'})
         else:
-            planta_code = extract_planta_code(filename)
+            filename = secure_filename(basename)  # Solo secure_filename el nombre base
             dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
             dest.parent.mkdir(parents=True, exist_ok=True)
             if not dest.exists():  # Solo subir si no existe
