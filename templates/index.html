@@ -221,8 +221,10 @@ function sendFiles(files, source) {
     const accepted = files.filter(function (f) { return /\.(des|ins|rep|int|txt)$/i.test(f.name); });
     const rejected = files.length - accepted.length;
     if (!accepted.length) {
-        showStatus('No se encontraron archivos soportados en ' + source +
-            (rejected ? ' (' + rejected + ' ignorados por formato).' : '.'), 'warning');
+        const msg = rejected
+            ? ` (${rejected} archivos ignorados: formato no soportado (solo .des, .ins, .rep, .int, .txt son aceptados).)`
+            : '.';
+        showStatus('No se encontraron archivos soportados en ' + source + msg, 'warning');
         return;
     }
 
@@ -246,7 +248,7 @@ function sendFiles(files, source) {
             uploadedTotal = result.uploaded;
             errors = result.errors;
             let msg = 'Subidos ' + uploadedTotal + ' archivos desde ' + source + '.';
-            if (rejected) msg += ' ' + rejected + ' archivo(s) ignorados por formato.';
+            if (rejected) msg += ` ${rejected} archivo(s) ignorados (formato no soportado: .des, .ins, .rep, .int, .txt).`;
             if (errors.length > 0) msg += ` ${errors.length} error(es).`;
             showStatus(msg, uploadedTotal > 0 ? 'success' : 'danger');
             refreshStats();
