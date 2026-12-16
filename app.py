@@ -777,68 +777,127 @@ def _extract_planta_from_path(filename: str) -> str:
     return first3 if first3.isdigit() else '000'
 
 
+# Extensiones consideradas como comprimidos (constante global para reutilizar)
+COMPRESSED_EXTS = {'zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'exe', 'bin'}
+SUPPORTED_EXTS = {'des', 'rep', 'ins', 'int', 'det', 'txt'}
+
+
+def _get_basename(filename: str) -> str:
+    """Extrae el nombre del archivo base de una ruta (maneja webkitRelativePath)."""
+    return filename.split('/')[-1] if '/' in filename else filename
+
+
+def _get_extension(filename: str) -> str:
+    """Obtiene la extensión de un archivo en minúsculas."""
+    return filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+
+
+def _process_native_file(file, basename: str, ext: str, planta_code: str, uploaded: list):
+    """Procesa archivos nativos (DES, REP, INS, INT) y los guarda en su carpeta."""
+    filename = secure_filename(basename)
+    dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    
+    if not dest.exists():
+        file.save(str(dest))
+        update_file_meta(dest, 'nuevo')
+        uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+    else:
+        uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+
+
+def _process_det_txt_file(file, basename: str, ext: str, planta_code: str, uploaded: list, errors: list):
+    """Procesa archivos DET o TXT (puede transformarse)."""
+    import tempfile
+    
+    with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
+        _tmp = _tf.name
+    file.save(_tmp)
+    
+    # Intentar transformar si es .txt
+    if ext == 'txt':
+        transformed = transform_txt_file(_tmp, basename)
+    else:
+        transformed = None
+    
+    if transformed:
+        # El archivo se transformó y ya fue movido a su destino nativo
+        uploaded.append({
+            'filename': transformed['new_name'],
+            'type': transformed['type'],
+            'status': 'nuevo',
+            'planta': transformed['planta'],
+            'transformed': True
+        })
+    else:
+        # No se pudo transformar o es DET - guardar como det/txt
+        dest = DATA_DIR / planta_dirname(planta_code) / ext / basename
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists():
+            shutil.move(_tmp, str(dest))
+            update_file_meta(dest, 'nuevo')
+            uploaded.append({'filename': basename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+        else:
+            if os.path.exists(_tmp):
+                os.unlink(_tmp)
+            uploaded.append({'filename': basename, 'type': ext, 'status': 'existent'})
+
+
 @app.route('/api/upload/folder', methods=['POST'])
 def upload_folder():
-    """Sube una carpeta completa de archivos planos"""
+    """Sube una carpeta completa de archivos planos.
+    
+    Maneja archivos en subdirectorios (webkitRelativePath) y organiza
+    los archivos en la estructura data/planta_{code}/{ext}/.
+    
+    Retorna información detallada sobre archivos procesados, rechazados
+    y transformados.
+    """
     if 'folder' not in request.files:
         return jsonify({'error': 'No folder provided'}), 400
     
     files = request.files.getlist('folder')
     uploaded = []
     errors = []
+    compressed_rejected = []
+    unsupported_rejected = []
     
     for file in files:
         if file.filename == '':
             continue
-        # Extraer el nombre del archivo base para el código de planta
-        # El frontend envía webkitRelativePath (ej: 'subcarpeta/10100014.REP.txt')
-        basename = file.filename.split('/')[-1] if '/' in file.filename else file.filename
-        ext = basename.rsplit('.', 1)[-1].lower() if '.' in basename else ''
         
-        if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
-            errors.append({'file': secure_filename(basename), 'error': 'Formato no soportado'})
+        # Extraer el nombre y extensión del archivo
+        basename = _get_basename(file.filename)
+        ext = _get_extension(basename)
+        
+        # Clasificar el archivo según su extensión
+        if ext in COMPRESSED_EXTS:
+            compressed_rejected.append(secure_filename(basename))
             continue
-
-        # Extraer código de planta del nombre de archivo base ANTES de secure_filename
+        
+        if ext not in SUPPORTED_EXTS:
+            unsupported_rejected.append({
+                'file': secure_filename(basename),
+                'error': 'Formato no soportado'
+            })
+            continue
+        
+        # Extraer código de planta del nombre del archivo base
         planta_code = _extract_planta_from_path(basename)
-
-        if ext in ('det', 'txt'):
-            import tempfile
-            with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
-                _tmp = _tf.name
-            file.save(_tmp)
-            transformed = transform_txt_file(_tmp, basename) if ext == 'txt' else None
-            if transformed:
-                # transform_txt_file ya movió el archivo a su carpeta nativa
-                uploaded.append({'filename': transformed['new_name'], 'type': transformed['type'],
-                                 'status': 'nuevo', 'planta': transformed['planta'], 'transformed': True})
-            else:
-                dest = DATA_DIR / planta_dirname(planta_code) / ext / basename
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                if not dest.exists():  # Solo subir si no existe
-                    shutil.move(_tmp, str(dest))
-                    update_file_meta(dest, 'nuevo')
-                    uploaded.append({'filename': basename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
-                else:
-                    if os.path.exists(_tmp):
-                        os.unlink(_tmp)
-                    uploaded.append({'filename': basename, 'type': ext, 'status': 'existent'})
-        else:
-            filename = secure_filename(basename)  # Solo secure_filename el nombre base
-            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if not dest.exists():  # Solo subir si no existe
-                file.save(str(dest))
-                # Crear metadato como nuevo
-                update_file_meta(dest, 'nuevo')
-                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
-            else:
-                uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+        
+        # Procesar según tipo de archivo
+        if ext in ('des', 'rep', 'ins', 'int'):
+            _process_native_file(file, basename, ext, planta_code, uploaded)
+        elif ext in ('det', 'txt'):
+            _process_det_txt_file(file, basename, ext, planta_code, uploaded, errors)
     
     return jsonify({
         'uploaded': uploaded,
+        'total': len(uploaded),
+        'transformed_count': sum(1 for u in uploaded if u.get('transformed')),
         'errors': errors,
-        'total': len(uploaded)
+        'compressed_rejected': compressed_rejected,
+        'unsupported_rejected': unsupported_rejected
     })
 
 
@@ -1158,15 +1217,10 @@ def verify_generate_pdfs():
         for plant_code in sorted(plants.keys()):
             plant_data = plants[plant_code].copy()
             rows = plant_data.get('rows', [])
-            det_rows = plant_data.get('det_rows', [])
-            rep_rows = plant_data.get('rep_rows', [])
-            int_rows = plant_data.get('int_rows', [])
             
             # Aplicar filtros si se especificaron
             if filters:
                 filtered_rows = filter_rows_by_error(rows, filters)
-                # También filtrar contenido de folios en REP e INT
-                # (estos son archivos, no filas de tabla)
             else:
                 filtered_rows = rows
             
@@ -1535,7 +1589,7 @@ def upload_multiple_files():
         filename = secure_filename(file.filename)
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
         
-        if ext not in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
+        if ext not in SUPPORTED_EXTS:
             errors.append({'file': filename, 'error': 'Formato no soportado'})
             continue
 
@@ -1544,23 +1598,39 @@ def upload_multiple_files():
             with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as _tf:
                 _tmp = _tf.name
             file.save(_tmp)
-            planta_code = _planta_code_for(ext, filename, _tmp)
-            dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(_tmp, str(dest))
+            transformed = transform_txt_file(_tmp, filename) if ext == 'txt' else None
+            if transformed:
+                uploaded.append({
+                    'filename': transformed['new_name'],
+                    'type': transformed['type'],
+                    'status': 'nuevo',
+                    'planta': transformed['planta'],
+                    'transformed': True
+                })
+            else:
+                planta_code = _extract_planta_from_path(filename)
+                dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if not dest.exists():
+                    shutil.move(_tmp, str(dest))
+                    update_file_meta(dest, 'nuevo')
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
         else:
             planta_code = extract_planta_code(filename)
             dest = DATA_DIR / planta_dirname(planta_code) / ext / filename
             dest.parent.mkdir(parents=True, exist_ok=True)
-            file.save(str(dest))
-        # Marcar como nuevo
-        update_file_meta(dest, 'nuevo')
-        uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+            if not dest.exists():
+                file.save(str(dest))
+                update_file_meta(dest, 'nuevo')
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+            else:
+                uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
     
     return jsonify({
         'uploaded': uploaded,
-        'errors': errors,
-        'total': len(uploaded)
+        'total': len(uploaded),
+        'transformed_count': sum(1 for u in uploaded if u.get('transformed')),
+        'errors': errors
     })
 
 

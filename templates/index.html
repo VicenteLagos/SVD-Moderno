@@ -218,13 +218,18 @@ const BATCH_SIZE = 300;  // 300 archivos por lote, ~24 lotes para 6977 archivos
 
 // Sube una lista de archivos al endpoint de carpeta (filtra por extensión en el servidor)
 function sendFiles(files, source) {
-    const accepted = files.filter(function (f) { return /\.(des|ins|rep|int|txt)$/i.test(f.name); });
+    // Aceptar todos los archivos - el filtro por extensión lo hace el backend
+    // El backend separa:
+    //   - .txt -> Transforma a su tipo correspondiente (.INS, .DES, .REP, etc.)
+    //   - .des, .ins, .rep, .int, .det -> Copia directamente
+    //   - .zip, .rar, .7z, etc. -> Ignorados como comprimidos
+    const accepted = files.filter(function (f) { return f.name && f.name.length > 0; });
     const rejected = files.length - accepted.length;
     if (!accepted.length) {
         const msg = rejected
-            ? ` (${rejected} archivos ignorados: formato no soportado (solo .des, .ins, .rep, .int, .txt son aceptados).)`
+            ? ` (${rejected} archivos sin nombre válido).`
             : '.';
-        showStatus('No se encontraron archivos soportados en ' + source + msg, 'warning');
+        showStatus('No se encontraron archivos válidos en ' + source + msg, 'warning');
         return;
     }
 
@@ -240,17 +245,25 @@ function sendFiles(files, source) {
     // Dividir en lotes y procesar secuencialmente
     const totalFiles = accepted.length;
     const batchCount = Math.ceil(totalFiles / BATCH_SIZE);
-    let uploadedTotal = 0;
-    let errors = [];
 
     uploadBatches(accepted, 0, batchCount, totalFiles)
         .then(function (result) {
-            uploadedTotal = result.uploaded;
-            errors = result.errors;
-            let msg = 'Subidos ' + uploadedTotal + ' archivos desde ' + source + '.';
-            if (rejected) msg += ` ${rejected} archivo(s) ignorados (formato no soportado: .des, .ins, .rep, .int, .txt).`;
-            if (errors.length > 0) msg += ` ${errors.length} error(es).`;
-            showStatus(msg, uploadedTotal > 0 ? 'success' : 'danger');
+            const uploadedList = result.uploaded || [];
+            const uploadedCount = result.total || 0;
+            const transformedCount = result.transformed_count || 0;
+            const notTransformedCount = uploadedCount - transformedCount;
+            const errors = result.errors || [];
+            const compressed = result.compressed_rejected || [];
+            const unsupported = result.unsupported_rejected || [];
+            
+            // Construir mensaje con diferenciación clara
+            let msg = '✓ ';
+            if (transformedCount > 0) msg += `Se transformaron ${transformedCount} archivo(s) de TXT a su extensión correspondiente. `;
+            if (notTransformedCount > 0) msg += `Se cargaron ${notTransformedCount} archivo(s) al sistema.`;
+            if (compressed.length > 0) msg += `\n✓ ${compressed.length} archivo(s) ignorados (comprimidos: .zip, .rar, .7z).`;
+            if (errors.length > 0) msg += `\n⚠ ${errors.length} error(es).`;
+            
+            showStatus(msg, uploadedCount > 0 || compressed.length > 0 ? 'success' : 'danger');
             refreshStats();
         })
         .catch(function (err) {
@@ -264,11 +277,18 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
     return new Promise(function (resolve, reject) {
         let uploaded = 0;
         let allErrors = [];
+        let allCompressedRejected = [];
+        let allUnsupportedRejected = [];
 
         function processNextBatch() {
             if (batchIndex >= batchCount) {
                 // Todos los lotes completados
-                resolve({ uploaded: uploaded, errors: allErrors });
+                resolve({ 
+                    uploaded: uploaded, 
+                    errors: allErrors,
+                    compressed_rejected: allCompressedRejected,
+                    unsupported_rejected: allUnsupportedRejected
+                });
                 return;
             }
 
@@ -301,6 +321,12 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
                     uploaded += data.total || 0;
                     if (data.errors && data.errors.length) {
                         data.errors.forEach(function (e) { allErrors.push(e); });
+                    }
+                    if (data.compressed_rejected && data.compressed_rejected.length) {
+                        data.compressed_rejected.forEach(function (f) { allCompressedRejected.push(f); });
+                    }
+                    if (data.unsupported_rejected && data.unsupported_rejected.length) {
+                        data.unsupported_rejected.forEach(function (f) { allUnsupportedRejected.push(f); });
                     }
                     batchIndex++;
                     // Pequeña pausa para no saturar el servidor
