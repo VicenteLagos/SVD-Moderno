@@ -59,13 +59,18 @@ def detect_content_type(text: str, filename: str = '') -> str:
     
     Args:
         text: The decoded file content
-        filename: Original filename (used as fallback hint)
+        filename: Original filename (used as fallback hint and for explicit type)
         
     Returns:
         One of: 'des', 'ins', 'rep', 'int', 'det', or '' (unknown)
     """
     if not text or len(text) < 13:
         return ''
+    
+    # 1) Check filename extension FIRST - use explicit type from name if present
+    ext = os.path.splitext(filename)[1].lower().replace('.', '')
+    if ext in ['des', 'ins', 'rep', 'int', 'det']:
+        return ext
     
     # Get first non-empty line
     lines = [l for l in text.strip().split('\n') if l.strip()]
@@ -74,39 +79,22 @@ def detect_content_type(text: str, filename: str = '') -> str:
     
     header = lines[0].strip()
     
-    # Check for DET (anulaciones) - terminated by &&
-    if '&&' in text:
-        return 'det'
-    
-    # Check DET header pattern: correlativo(5) + planta(4) + total(4) = 13 chars
-    # DET folio lines are 10 chars: folio(10)
-    if len(header) >= 13:
-        # Check if it looks like a DET header
-        first_part = header[:13]
-        if (len(first_part) == 13 and 
-            first_part[:5].isdigit() and  # correlativo
-            first_part[5:9].isdigit() and  # planta
-            first_part[9:13].isdigit()):  # total
-            # Check if rest of header is folio lines (10 chars each)
-            remaining = header[13:]
-            if not remaining or all(len(l) == 10 for l in remaining.split() if l):
-                return 'det'
-    
-    # Check for INS header: 35 chars
+    # 2) Check for INS header FIRST (35 chars) - before && check since INS can have && at end
     # solicitud(5) + planta(4) + especie(8) + mercado_pais_1(3) + mercado_pais_2(3) + date(8) + total(4)
     if len(header) >= 35:
         first_35 = header[:35]
         if (len(first_35) == 35 and
             first_35[:5].isdigit() and  # solicitud
             first_35[5:9].isdigit() and  # planta
-            first_35[9:17].isalpha() and  # especie (letters)
+            (first_35[9:17].isalpha() or first_35[9:17].isdigit()) and  # especie (letters or digits)
             first_35[17:20].isdigit() and  # mercado_pais_1
             first_35[20:23].isdigit() and  # mercado_pais_2
             first_35[23:31].isdigit() and  # date
             first_35[31:].isdigit()):  # total
             return 'ins'
     
-    # Check for DES header: 19 chars
+    # 3) Check for DES header: 19 chars - before && check since DES can have && at end
+    # planta(4) + mercado(3) + date(8) + total(4)
     if len(header) >= 19:
         first_19 = header[:19]
         if (len(first_19) == 19 and
@@ -116,17 +104,29 @@ def detect_content_type(text: str, filename: str = '') -> str:
             first_19[15:].isdigit()):  # total
             return 'des'
     
-    # Check for REP header: 22 chars typically
+    # 4) Check for DET header pattern: correlativo(5) + planta(4) + total(4) = 13 chars
+    # DET folio lines are 10 chars: folio(10)
+    if len(header) >= 13:
+        first_13 = header[:13]
+        if (len(first_13) == 13 and 
+            first_13[:5].isdigit() and  # correlativo
+            first_13[5:9].isdigit() and  # planta
+            first_13[9:13].isdigit()):  # total
+            # Check if rest of header is folio lines (10 chars each) or empty
+            remaining = header[13:]
+            if not remaining or all(len(l) == 10 for l in remaining.split() if l):
+                return 'det'
+    
+    # 5) Check for DET (anulaciones) - terminated by && (fallback)
+    if '&&' in text:
+        return 'det'
+    
+    # 6) Check for REP header: 22 chars typically
     if len(header) >= 22:
         first_22 = header[:22]
         if (first_22[:5].isdigit() and  # correlativo
             first_22[5:9].isdigit()):  # planta
             return 'rep'
-    
-    # Check filename extension as last resort
-    ext = os.path.splitext(filename)[1].lower().replace('.', '')
-    if ext in ['des', 'ins', 'rep', 'int', 'det']:
-        return ext
     
     # Check filename stem patterns
     name = os.path.basename(filename).lower()
