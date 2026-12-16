@@ -107,18 +107,27 @@ def transform_txt_file(txt_file, original_name: str):
 
     Lee el contenido, detecta el tipo con huellas de nombre+contenido y
     renueva el archivo a data/planta_{code}/{tipo}/NOMBRE.TIPO.
+    
+    El original_name puede incluir ruta (webkitRelativePath). Se extrae el 
+    basename para la conversión del nombre y la detección del código de planta.
 
     Devuelve dict {type, new_name, planta, path} si se transformó,
     o None si el tipo no se pudo determinar (queda como .txt).
     """
+    import re as _re
+    # Extraer solo el nombre del archivo (sin ruta) para la conversión
+    # El frontend puede enviar webkitRelativePath con / como separador
+    basename = original_name.split('/')[-1] if '/' in original_name else original_name
+    
     try:
         content = read_flat_file(str(txt_file))
-        ttype = detect_flat_type(content, original_name)
+        # detect_flat_type puede usar el token del nombre si existe (ej: archivo.DES.txt)
+        ttype = detect_flat_type(content, basename)
     except Exception:
         return None
     if not ttype:
         return None
-    new_name = txt_to_native_name(original_name, ttype)
+    new_name = txt_to_native_name(basename, ttype)
     planta_code = extract_planta_code(new_name)
     dest = DATA_DIR / planta_dirname(planta_code) / ttype / new_name
     dest.parent.mkdir(parents=True, exist_ok=True)
