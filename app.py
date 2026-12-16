@@ -801,9 +801,9 @@ def _process_native_file(file, basename: str, ext: str, planta_code: str, upload
     if not dest.exists():
         file.save(str(dest))
         update_file_meta(dest, 'nuevo')
-        uploaded.append({'filename': filename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
+        uploaded.append({'filename': basename, 'type': ext, 'status': 'nuevo', 'planta': planta_code})
     else:
-        uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
+        uploaded.append({'filename': basename, 'type': ext, 'status': 'existent', 'planta': planta_code})
 
 
 def _process_det_txt_file(file, basename: str, ext: str, planta_code: str, uploaded: list, errors: list):
@@ -840,7 +840,7 @@ def _process_det_txt_file(file, basename: str, ext: str, planta_code: str, uploa
         else:
             if os.path.exists(_tmp):
                 os.unlink(_tmp)
-            uploaded.append({'filename': basename, 'type': ext, 'status': 'existent'})
+            uploaded.append({'filename': basename, 'type': ext, 'status': 'existent', 'planta': planta_code})
 
 
 @app.route('/api/upload/folder', methods=['POST'])

@@ -276,6 +276,7 @@ function sendFiles(files, source) {
 function uploadBatches(files, batchIndex, batchCount, totalFiles) {
     return new Promise(function (resolve, reject) {
         let uploaded = 0;
+        let transformed = 0;
         let allErrors = [];
         let allCompressedRejected = [];
         let allUnsupportedRejected = [];
@@ -284,7 +285,8 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
             if (batchIndex >= batchCount) {
                 // Todos los lotes completados
                 resolve({ 
-                    uploaded: uploaded, 
+                    total: uploaded, 
+                    transformed_count: transformed,
                     errors: allErrors,
                     compressed_rejected: allCompressedRejected,
                     unsupported_rejected: allUnsupportedRejected
@@ -319,6 +321,7 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     uploaded += data.total || 0;
+                    transformed += data.transformed_count || 0;
                     if (data.errors && data.errors.length) {
                         data.errors.forEach(function (e) { allErrors.push(e); });
                     }
