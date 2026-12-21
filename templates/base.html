@@ -325,20 +325,20 @@
                     <li class="nav-item"><a class="nav-link" href="/reportes"><i class="ri ri-bar-chart-line"></i> Repaletizajes</a></li>
                     <li class="nav-item"><a class="nav-link" href="/instalaciones"><i class="ri ri-building-line"></i> Inspecciones</a></li>
                     <li class="nav-item"><a class="nav-link" href="/anulaciones"><i class="ri ri-stop-circle-line"></i> Anulaciones</a></li>
+                    <!-- Los 3 botones van en un solo li (fila flex con gap) para que en
+                         móvil, con el menú hamburguesa, aparezcan de lado en vez de apilados -->
                     <li class="nav-item ms-lg-3 align-self-center">
-                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#verify-modal" onclick="loadVerifyData()">
-                            <i class="ri ri-clipboard-line me-1"></i>Verificar
-                        </button>
-                    </li>
-                    <li class="nav-item ms-2 align-self-center">
-                        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()">
-                            <i class="ri ri-file-pdf-2-line me-1"></i>Generar PDFs
-                        </button>
-                    </li>
-                    <li class="nav-item ms-2 align-self-center">
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
-                            <i class="ri ri-time-line"></i> Historial
-                        </button>
+                        <div class="d-flex gap-2 flex-wrap align-items-center">
+                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#verify-modal" onclick="loadVerifyData()">
+                                <i class="ri ri-clipboard-line me-1"></i>Verificar
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()">
+                                <i class="ri ri-file-pdf-2-line me-1"></i>Generar PDFs
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
+                                <i class="ri ri-time-line me-1"></i> Historial
+                            </button>
+                        </div>
                     </li>
                 </ul>
             <div class="d-flex gap-2 align-items-center">
