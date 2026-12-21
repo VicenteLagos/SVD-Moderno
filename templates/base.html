@@ -640,9 +640,11 @@
                     } else if (isWarning) {
                         cls = 'table-warning';
                     }
-                    var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
+                    var sifLabel = r.kind === 'unpaired_des'
+                        ? ' <span style="color:#666; font-size:.7em;">SIN INS</span>'
+                        : (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '');
                     h += '<tr class="' + cls + '">';
-                    h += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
+                    h += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + sifLabel + '</td>';
                     h += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
                     h += '<td style="width: 160px;">' + esc(r.planta_display) + '</td>';
                     h += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
@@ -873,9 +875,11 @@
                             var criticalFlags = r.n_flags > 0;
                             var isWarning = r.kind !== 'pair' || r.flag_m_sec;
                             var cls = criticalFlags ? 'table-danger' : (isWarning ? 'table-warning' : '');
-                            var badge = r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '';
+                            var sifLabel = r.kind === 'unpaired_des'
+                                ? ' <span style="color:#666; font-size:.7em;">SIN INS</span>'
+                                : (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '');
                             html += '<tr class="' + cls + '">';
-                            html += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + badge + '</td>';
+                            html += '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + sifLabel + '</td>';
                             html += '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>';
                             html += '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>';
                             html += '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>';
@@ -1053,7 +1057,8 @@
                             tr = document.createElement('tr');
                             tr.innerHTML = 
                                 '<td class="fw-medium" style="width: 80px;">' + esc(r.sif) + 
-                                (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '') + '</td>' +
+                                (r.kind === 'unpaired_des' ? ' <span style="color:#666; font-size:.7em;">SIN INS</span>'
+    : (r.kind !== 'pair' ? ' <span class="badge text-bg-warning">SIN PAR</span>' : '')) + '</td>' +
                                 '<td style="width: 110px;"><code>' + esc(r.folio) + '</code></td>' +
                                 '<td style="width: 90px;">' + esc(r.fecha_ins_display) + '</td>' +
                                 '<td style="width: 90px;">' + esc(r.fecha_des_display) + '</td>' +

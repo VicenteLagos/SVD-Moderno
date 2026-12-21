@@ -144,12 +144,23 @@ def _name_code_cell(display, cell_style):
     return Paragraph(html, cell_style)
 
 
+def _sif_cell(r, style):
+    """Celda N°Sif: para filas 'unpaired_des' muestra el correlativo del
+    despacho con la marca 'SIN INS' (no existe SIF porque no hay inspección);
+    para el resto muestra el SIF tal cual."""
+    sif = r.get('sif', _NA)
+    if r.get('kind') == 'unpaired_des':
+        html = f'{escape(str(sif))}<br/><font size="6.5" color="#666666">SIN INS</font>'
+        return Paragraph(html, style)
+    return Paragraph(sif, style) if isinstance(sif, str) else sif
+
+
 def _row_cells(r, folio_style, cell_style, head_style):
     """Devuelve la lista de celdas de una fila (para el Table de reportlab)."""
     available = r['kind'] == 'pair'
     folio_text = f"<code>{r.get('folio', '—')}</code>" if available else r.get('folio', '—')
     return [
-        Paragraph(r['sif'], head_style) if isinstance(r['sif'], str) else r['sif'],
+        _sif_cell(r, head_style),
         Paragraph(folio_text, folio_style),
         _name_code_cell(r.get('planta_display', _NA), cell_style),
         _escape_in_cbox(r.get('fecha_ins_display', _NA), cell_style),
@@ -262,7 +273,8 @@ def build_report_pdf(rows, out_path, totals=None):
         Paragraph(
             'Casillas: C = cajas no coinciden · M = mercado no coincide · F = fechas no coinciden · S = mercado secundario. '
             'Una casilla [X] indica que ese folio tiene el error correspondiente. '
-            'Fila amarilla = folio "sin par" (sin contraparte). Fila roja = folio con error.',
+            'Fila amarilla = folio "sin par" (sin contraparte). Fila roja = folio con error. '
+            'En N°Sif, el número con la marca "SIN INS" es el correlativo del despacho: no existe SIF porque no hay inspección.',
             ParagraphStyle('rp_leg', parent=styles['Normal'], fontSize=7.5, leading=10, textColor=colors.HexColor('#666666')),
         ),
     ]
@@ -419,7 +431,8 @@ def build_report_pdf_by_plant(verify_result, output_or_path):
         'Casillas: C = cajas no coinciden · M = mercado no coincide · F = fechas no coinciden · S = mercado secundario. '
         'Una casilla [X] indica que ese folio tiene el error correspondiente. '
         'Fila amarilla (#FFF3D6) = folio "sin par". Fila roja (#FDE2E2) = folio con error. '
-        'Marca REP: A=Agregar, M=Modificar, E=Eliminar.',
+        'Marca REP: A=Agregar, M=Modificar, E=Eliminar. '
+        'En N°Sif, el número con la marca "SIN INS" es el correlativo del despacho: no existe SIF porque no hay inspección.',
         ParagraphStyle('rp_leg', parent=styles['Normal'], fontSize=7, leading=9,
                        textColor=colors.HexColor('#666666')),
     ))

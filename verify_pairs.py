@@ -269,7 +269,8 @@ def build_verify_pairs(des_folder, ins_folder):
                 continue
             rows.append({
                 'kind': 'unpaired_des',
-                'sif': '—',
+                'sif': des.correlativo,
+                'sif_is_corr': True,
                 'des_corr': des.correlativo,
                 'folio': folio,
                 'cajas_folio': p.cajas,
@@ -291,7 +292,7 @@ def build_verify_pairs(des_folder, ins_folder):
                 'flags': [],
                 'n_flags': 0,
                 'severity': 3,  # Sin par es crítico (igual que M)
-                'error_summary': [f'Folio {folio} despachado sin inspección'],
+                'error_summary': [f'Folio {folio} despachado sin inspección (correlativo {des.correlativo})'],
                 'des_name': des_fn,
                 'ins_name': '—',
             })
@@ -552,7 +553,8 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 continue
             rows.append({
                 'kind': 'unpaired_des',
-                'sif': '—',
+                'sif': des.correlativo,
+                'sif_is_corr': True,
                 'des_corr': des.correlativo,
                 'folio': folio,
                 'cajas_folio': p.cajas,
@@ -576,7 +578,7 @@ def _pair_des_ins(ins_docs, des_docs, det_docs=None, planta_code='', include_ok_
                 'flags': [],
                 'n_flags': 0,
                 'severity': 3,  # Sin par es crítico (igual que M)
-                'error_summary': [f'Folio {folio} despachado sin inspección'],
+                'error_summary': [f'Folio {folio} despachado sin inspección (correlativo {des.correlativo})'],
                 'des_name': des_fn,
                 'ins_name': '—',
             })
