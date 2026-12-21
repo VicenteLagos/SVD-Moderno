@@ -7,6 +7,8 @@ import os
 import sys
 import json
 import shutil
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from werkzeug.utils import secure_filename
@@ -1541,6 +1543,193 @@ def clear_verify_history_api():
 
 # === API Limpiar folios coincidentes ===
 
+# --- Caché incremental de folios (evita re-parsear todos los archivos en cada análisis)
+# Guarda .data/.meta/limpiar_folios_cache.json: {path -> {mtime, size, kind, folios}}.
+# Solo se reparsan archivos nuevos o modificados (validados por mtime+size).
+
+LIMPIAR_CACHE_FILE = META_DIR / 'limpiar_folios_cache.json'
+_LIMPIAR_LOCK = threading.Lock()
+_LIMPIAR_KINDS = ('ins', 'des', 'rep', 'det')
+
+
+def _limpiar_extract_folios(kind, doc):
+    """Extrae el conjunto de folio_pallet del documento parseado de cada tipo."""
+    folios = set()
+    if kind in ('ins', 'des'):
+        for p in getattr(doc, 'pallets', None) or []:
+            if getattr(p, 'folio_pallet', None):
+                folios.add(str(p.folio_pallet))
+    elif kind == 'rep':
+        for e in getattr(doc, 'operaciones', None) or []:
+            if getattr(e, 'folio_pallet', None):
+                folios.add(str(e.folio_pallet))
+    else:  # det
+        for f in getattr(doc, 'folios', None) or []:
+            folio = getattr(f, 'folio_pallet', None) or f
+            if folio:
+                folios.add(str(folio))
+    return folios
+
+
+def _limpiar_current_files():
+    """Lista actual de archivos por tipo en data/planta_*/{ext}/ (misma estructura
+    que list_files_with_meta), sin leer metadatos."""
+    result = {k: [] for k in _LIMPIAR_KINDS}
+    for plant_dir in sorted(DATA_DIR.glob('planta_*')):
+        if not plant_dir.is_dir():
+            continue
+        for kind in _LIMPIAR_KINDS:
+            ext_dir = plant_dir / kind
+            if not ext_dir.is_dir():
+                continue
+            for f in sorted(ext_dir.glob('*')):
+                if f.suffix.lower() == f'.{kind}' and f.is_file():
+                    result[kind].append(str(f.relative_to(BASE_DIR)).replace(os.sep, '/'))
+    return result
+
+
+def build_limpiar_cache():
+    """Construye/actualiza la caché incremental de folios por archivo.
+
+    Devuelve (cache_files, stats) donde stats = {'total', 'cached', 'reparsed'}.
+    Thread-safe: toda lectura-escritura del archivo pasa por _LIMPIAR_LOCK.
+    """
+    with _LIMPIAR_LOCK:
+        cache_files = {}
+        if LIMPIAR_CACHE_FILE.exists():
+            try:
+                with open(LIMPIAR_CACHE_FILE, 'r', encoding='utf-8') as fh:
+                    data = json.load(fh)
+                if isinstance(data, dict) and data.get('version') == 1:
+                    cache_files = data.get('files', {})
+            except Exception:
+                cache_files = {}
+
+        parsers = {
+            'ins': parse_ins_file,
+            'des': parse_des_file,
+            'rep': parse_rep_file,
+            'det': parse_det_file,
+        }
+        current = _limpiar_current_files()
+        seen = set()
+        cached_hits = 0
+        reparsed = 0
+
+        for kind in _LIMPIAR_KINDS:
+            parser = parsers[kind]
+            for rel in current[kind]:
+                seen.add(rel)
+                abs_path = BASE_DIR / rel
+                entry = cache_files.get(rel)
+                try:
+                    st = abs_path.stat()
+                except OSError:
+                    continue  # ya no existe; la entrada stale se descarta abajo
+                if entry and entry.get('mtime') == int(st.st_mtime * 1000) and entry.get('size') == st.st_size:
+                    cached_hits += 1
+                    continue
+                try:
+                    folios = sorted(_limpiar_extract_folios(kind, parser(str(abs_path))))
+                except Exception:
+                    folios = []
+                cache_files[rel] = {
+                    'mtime': int(st.st_mtime * 1000),
+                    'size': st.st_size,
+                    'kind': kind,
+                    'folios': folios,
+                }
+                reparsed += 1
+
+        # Descartar entradas de archivos eliminados
+        for stale in list(cache_files):
+            if stale not in seen:
+                del cache_files[stale]
+
+        tmp = LIMPIAR_CACHE_FILE.with_name(LIMPIAR_CACHE_FILE.name + '.tmp')
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump({'version': 1, 'updated_at': datetime.now().isoformat(),
+                       'files': cache_files}, fh)
+        tmp.replace(LIMPIAR_CACHE_FILE)
+
+        return cache_files, {'total': len(seen), 'cached': cached_hits, 'reparsed': reparsed}
+
+
+def _limpiar_compute(cache_files):
+    """De la caché calcula folios coincidentes (INS ∩ DES) y archivos candidatos
+    a eliminar (todos los .INS/.DES/.REP/.DET que contienen folios coincidentes)."""
+    ins_folios = set()
+    des_folios = set()
+    for entry in cache_files.values():
+        fs = set(entry.get('folios') or [])
+        if entry.get('kind') == 'ins':
+            ins_folios |= fs
+        elif entry.get('kind') == 'des':
+            des_folios |= fs
+    matched = sorted(ins_folios & des_folios)
+    matched_set = set(matched)
+    candidates = {k: set() for k in _LIMPIAR_KINDS}
+    for rel, entry in cache_files.items():
+        kind = entry.get('kind')
+        if kind in candidates and (set(entry.get('folios') or []) & matched_set):
+            candidates[kind].add(rel)
+    return matched, {k: sorted(v) for k, v in candidates.items()}
+
+
+def limpiar_purge_cache(paths):
+    """Elimina de la caché las entradas de archivos que ya no existen."""
+    if not paths:
+        return
+    with _LIMPIAR_LOCK:
+        try:
+            if not LIMPIAR_CACHE_FILE.exists():
+                return
+            with open(LIMPIAR_CACHE_FILE, 'r', encoding='utf-8') as fh:
+                data = json.load(fh)
+            files = data.get('files', {})
+            removed_any = False
+            for p in paths:
+                if files.pop(p, None) is not None:
+                    removed_any = True
+            if not removed_any:
+                return
+            tmp = LIMPIAR_CACHE_FILE.with_name(LIMPIAR_CACHE_FILE.name + '.tmp')
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(data, fh)
+            tmp.replace(LIMPIAR_CACHE_FILE)
+        except Exception:
+            pass  # la caché se reconstruye sola en el próximo análisis
+
+
+@app.route('/api/limpiar/analizar', methods=['GET'])
+def limpiar_analizar():
+    """Pre-análisis de folios coincidentes usando la caché incremental.
+
+    Solo se reparsan archivos nuevos o modificados; el resto se lee de la
+    caché persistente. Devuelve los folios coincidentes, los archivos
+    candidatos a eliminar y las estadísticas de caché.
+    """
+    t0 = time.time()
+    try:
+        cache_files, stats = build_limpiar_cache()
+        matched, candidates = _limpiar_compute(cache_files)
+        return jsonify({
+            'ok': True,
+            'matched_folios': matched,
+            'matched_count': len(matched),
+            'candidates': candidates,
+            'files_to_delete': sum(len(candidates[k]) for k in _LIMPIAR_KINDS),
+            'cache': {
+                'total_files': stats['total'],
+                'cached': stats['cached'],
+                'reparsed': stats['reparsed'],
+                'elapsed_ms': int((time.time() - t0) * 1000),
+            },
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @app.route('/api/limpiar/coincidencias', methods=['POST'])
 def limpiar_coincidencias():
     """Elimina folios que tienen coincidencia entre inspecciones (.INS) y despachos (.DES).
@@ -1552,15 +1741,11 @@ def limpiar_coincidencias():
     - Un folio se considera coincidente si está en un archivo .INS Y en un archivo .DES
     - Se eliminan los archivos completos (.INS, .DES, .REP, .DET) que contienen folios coincidentes
     - Si un archivo queda vacío después de la eliminación, se borra
+    - El análisis usa la caché incremental (build_limpiar_cache): solo reparsa
+      archivos nuevos o modificados, por lo que la confirmación es rápida.
     
     Devuelve: {ins_removed, des_removed, rep_removed, det_removed, message}
     """
-    import shutil
-    from parsers.ins_parser import parse_ins_file
-    from parsers.des_parser import parse_des_file
-    from parsers.rep_parser import parse_rep_file
-    from parsers.det_parser import parse_det_file
-    
     result = {
         'ins_removed': 0,
         'des_removed': 0,
@@ -1570,156 +1755,34 @@ def limpiar_coincidencias():
     }
     
     try:
-        # Obtener la lista de archivos con sus folios
-        files = list_files_with_meta()
+        # Construir caché incremental y calcular folios coincidentes
+        cache_files, _stats = build_limpiar_cache()
+        matched_folios, candidates = _limpiar_compute(cache_files)
         
-        # Construir mapas de folio -> archivos
-        ins_folios_to_file = {}  # folio -> [(filename, path)]
-        des_folios_to_file = {}
-        rep_folios_to_file = {}
-        det_folios_to_file = {}
-        
-        # Procesar inspecciones
-        for ins_file in files.get('ins', []):
-            try:
-                filepath = BASE_DIR / ins_file['path']
-                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
-                    content = f.read()
-                doc = parse_ins_file(str(filepath))
-                for p in doc.pallets:
-                    if p.folio_pallet:
-                        folio = str(p.folio_pallet)
-                        if folio not in ins_folios_to_file:
-                            ins_folios_to_file[folio] = []
-                        ins_folios_to_file[folio].append((ins_file['name'], ins_file['path']))
-            except Exception as e:
-                continue
-        
-        # Procesar despachos
-        for des_file in files.get('des', []):
-            try:
-                filepath = BASE_DIR / des_file['path']
-                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
-                    content = f.read()
-                doc = parse_des_file(str(filepath))
-                for p in doc.pallets:
-                    if p.folio_pallet:
-                        folio = str(p.folio_pallet)
-                        if folio not in des_folios_to_file:
-                            des_folios_to_file[folio] = []
-                        des_folios_to_file[folio].append((des_file['name'], des_file['path']))
-            except Exception as e:
-                continue
-        
-        # Procesar repaletizaciones
-        for rep_file in files.get('rep', []):
-            try:
-                filepath = BASE_DIR / rep_file['path']
-                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
-                    content = f.read()
-                doc = parse_rep_file(str(filepath))
-                for entry in doc.operaciones:
-                    if entry.folio_pallet:
-                        folio = str(entry.folio_pallet)
-                        if folio not in rep_folios_to_file:
-                            rep_folios_to_file[folio] = []
-                        rep_folios_to_file[folio].append((rep_file['name'], rep_file['path']))
-            except Exception as e:
-                continue
-        
-        # Procesar anulaciones (DET)
-        for det_file in files.get('det', []):
-            try:
-                filepath = BASE_DIR / det_file['path']
-                with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
-                    content = f.read()
-                doc = parse_det_file(str(filepath))
-                if hasattr(doc, 'folios') and doc.folios:
-                    for folio_obj in doc.folios:
-                        folio = str(folio_obj.folio_pallet) if hasattr(folio_obj, 'folio_pallet') else str(folio_obj)
-                        if folio not in det_folios_to_file:
-                            det_folios_to_file[folio] = []
-                        det_folios_to_file[folio].append((det_file['name'], det_file['path']))
-            except Exception as e:
-                continue
-        
-        # Encontrar folios coincidentes (INS + DES)
-        matched_folios = set(ins_folios_to_file.keys()) & set(des_folios_to_file.keys())
-        
-        # Construir conjuntos de archivos a eliminar
-        ins_files_to_delete = set(ins_folios_to_file[folio][0][1] for folio in matched_folios 
-                                   if folio in ins_folios_to_file)
-        des_files_to_delete = set(des_folios_to_file[folio][0][1] for folio in matched_folios 
-                                   if folio in des_folios_to_file)
-        rep_files_to_delete = set(
-            path for folio in matched_folios 
-            if folio in rep_folios_to_file 
-            for (_, path) in rep_folios_to_file[folio]
-        )
-        det_files_to_delete = set(
-            path for folio in matched_folios 
-            if folio in det_folios_to_file 
-            for (_, path) in det_folios_to_file[folio]
-        )
-        
-        # Eliminar archivos .INS
-        for path in ins_files_to_delete:
-            filepath = BASE_DIR / path
-            if filepath.exists():
+        # Eliminar archivos candidatos (todos los que contienen folios coincidentes)
+        deleted_paths = set()
+        for kind in _LIMPIAR_KINDS:
+            for path in candidates[kind]:
+                filepath = BASE_DIR / path
+                if not filepath.exists():
+                    continue
                 try:
                     filepath.unlink()
                     # Eliminar metadatos si existe
                     meta_file = META_DIR / f'{filepath.name}.json'
                     if meta_file.exists():
                         meta_file.unlink()
-                    result['ins_removed'] += 1
+                    result[f'{kind}_removed'] += 1
+                    deleted_paths.add(path)
                 except Exception:
                     pass
         
-        # Eliminar archivos .DES
-        for path in des_files_to_delete:
-            filepath = BASE_DIR / path
-            if filepath.exists():
-                try:
-                    filepath.unlink()
-                    # Eliminar metadatos si existe
-                    meta_file = META_DIR / f'{filepath.name}.json'
-                    if meta_file.exists():
-                        meta_file.unlink()
-                    result['des_removed'] += 1
-                except Exception:
-                    pass
-        
-        # Eliminar archivos .REP
-        for path in rep_files_to_delete:
-            filepath = BASE_DIR / path
-            if filepath.exists():
-                try:
-                    filepath.unlink()
-                    # Eliminar metadatos si existe
-                    meta_file = META_DIR / f'{filepath.name}.json'
-                    if meta_file.exists():
-                        meta_file.unlink()
-                    result['rep_removed'] += 1
-                except Exception:
-                    pass
-        
-        # Eliminar archivos .DET
-        for path in det_files_to_delete:
-            filepath = BASE_DIR / path
-            if filepath.exists():
-                try:
-                    filepath.unlink()
-                    # Eliminar metadatos si existe
-                    meta_file = META_DIR / f'{filepath.name}.json'
-                    if meta_file.exists():
-                        meta_file.unlink()
-                    result['det_removed'] += 1
-                except Exception:
-                    pass
+        # Mantener la caché coherente con los archivos eliminados
+        limpiar_purge_cache(deleted_paths)
         
         total = (result['ins_removed'] + result['des_removed'] + 
                  result['rep_removed'] + result['det_removed'])
+        
         result['message'] = f'Se eliminaron {total} archivo(s) de {len(matched_folios)} folio(s) coincidentes'
         
         # Invalidar cache de verificación

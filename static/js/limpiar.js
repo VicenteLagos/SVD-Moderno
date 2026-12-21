@@ -3,21 +3,13 @@
  * Elimina folios que tienen coincidencia entre inspecciones (.INS) y despachos (.DES),
  * junto con sus archivos de repaletizaciones (.REP) y anulaciones (.DET) asociados.
  *
- * Incluye barra de progreso real durante el análisis y barra simulada durante la eliminación.
+ * El análisis es server-side y usa caché incremental (solo re-lee archivos nuevos o
+ * modificados); la eliminación muestra una barra simulada mientras el servidor opera.
  * Al terminar la limpieza, cierra el modal y recarga la página.
  */
 
 (function () {
     'use strict';
-
-    // Estado del modal
-    const limpiarState = {
-        matchedFolios: new Set(),
-        insFiles: {},  // folio -> {filename, path, planta}
-        desFiles: {},
-        repFiles: {},
-        detFiles: {}
-    };
 
     /* ----------------------------------------------------------------
      *  Utilidades de progreso
@@ -105,176 +97,62 @@
         infoDiv.style.display = 'block';
         summaryDiv.style.display = 'none';
         confirmBtn.style.display = 'none';
-        setAnalyzeProgress(0, 1, 'Cargando lista de archivos…');
+        setAnalyzeProgress(0, 1, 'Analizando folios (caché incremental)…');
 
         try {
-            // 1. Obtener la lista de archivos por tipo
-            const filesResponse = await fetch('/api/files');
-            const filesData = await filesResponse.json();
+            // El servidor solo parsea archivos nuevos o modificados; el resto
+            // lo toma de la caché persistente (GET /api/limpiar/analizar).
+            const res = await fetch('/api/limpiar/analizar');
+            const data = await res.json();
+            if (!res.ok) throw new Error((data && data.error) || 'Error al analizar');
 
-            const insFiles = filesData.ins || [];
-            const desFiles = filesData.des || [];
-            const repFiles = filesData.rep || [];
-            const detFiles = filesData.det || [];
+            const cand = data.candidates || {};
+            const nIns = (cand.ins || []).length;
+            const nDes = (cand.des || []).length;
+            const nRep = (cand.rep || []).length;
+            const nDet = (cand.det || []).length;
+            const totalDel = nIns + nDes + nRep + nDet;
+            const c = data.cache || {};
 
-            const totalFiles = insFiles.length + desFiles.length + repFiles.length + detFiles.length;
+            setAnalyzeProgress(1, 1, 'Análisis completado.');
 
-            if (totalFiles === 0) {
-                setAnalyzeProgress(0, 1, 'No hay archivos cargados.');
-                summaryDiv.innerHTML =
-                    '<div class="alert alert-info mb-0"><i class="bi bi-info-circle me-1"></i>No hay archivos para analizar.</div>';
-                summaryDiv.style.display = 'block';
-                infoDiv.style.display = 'none';
-                return;
-            }
-
-            let processed = 0;
-            function tick() {
-                processed++;
-                setAnalyzeProgress(processed, totalFiles,
-                    'Analizando ' + processed + ' de ' + totalFiles + ' archivos…');
-            }
-
-            // 2. Reiniciar estado
-            limpiarState.insFiles = {};
-            limpiarState.desFiles = {};
-            limpiarState.repFiles = {};
-            limpiarState.detFiles = {};
-
-            const insFolios = new Set();
-            const desFolios = new Set();
-            const repFolios = new Set();
-            const detFolios = new Set();
-
-            // 3. Procesar INS
-            for (const insFile of insFiles) {
-                try {
-                    const res = await fetch('/api/ins/' + encodeURIComponent(insFile.path));
-                    const data = await res.json();
-                    const pallets = (data.data && data.data.pallets) || [];
-                    for (const p of pallets) {
-                        if (p.folio_pallet) {
-                            insFolios.add(p.folio_pallet);
-                            limpiarState.insFiles[p.folio_pallet] = {
-                                filename: insFile.name, path: insFile.path, planta: insFile.planta
-                            };
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Error leyendo INS:', insFile.name, e);
-                }
-                tick();
-            }
-
-            // 4. Procesar DES
-            for (const desFile of desFiles) {
-                try {
-                    const res = await fetch('/api/des/' + encodeURIComponent(desFile.path));
-                    const data = await res.json();
-                    const pallets = (data.data && data.data.pallets) || [];
-                    for (const p of pallets) {
-                        if (p.folio_pallet) {
-                            desFolios.add(p.folio_pallet);
-                            limpiarState.desFiles[p.folio_pallet] = {
-                                filename: desFile.name, path: desFile.path, planta: desFile.planta
-                            };
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Error leyendo DES:', desFile.name, e);
-                }
-                tick();
-            }
-
-            // 5. Procesar REP
-            for (const repFile of repFiles) {
-                try {
-                    const res = await fetch('/api/rep/' + encodeURIComponent(repFile.path));
-                    const data = await res.json();
-                    const entries = (data.data && data.data.entries) || [];
-                    for (const e of entries) {
-                        if (e.folio_pallet) {
-                            repFolios.add(e.folio_pallet);
-                            limpiarState.repFiles[e.folio_pallet] = {
-                                filename: repFile.name, path: repFile.path, planta: repFile.planta
-                            };
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Error leyendo REP:', repFile.name, e);
-                }
-                tick();
-            }
-
-            // 6. Procesar DET
-            for (const detFile of detFiles) {
-                try {
-                    const res = await fetch('/api/det/' + encodeURIComponent(detFile.path));
-                    const data = await res.json();
-                    const foliosArr = (data.data && data.data.folios) || [];
-                    for (const folio of foliosArr) {
-                        if (folio) {
-                            detFolios.add(folio);
-                            limpiarState.detFiles[folio] = {
-                                filename: detFile.name, path: detFile.path, planta: detFile.planta
-                            };
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Error leyendo DET:', detFile.name, e);
-                }
-                tick();
-            }
-
-            // 7. Buscar folios coincidentes (INS ∩ DES)
-            limpiarState.matchedFolios = new Set(
-                [...insFolios].filter(function (f) { return desFolios.has(f); })
-            );
-
-            setAnalyzeProgress(totalFiles, totalFiles, 'Análisis completado.');
-
-            // 8. Construir resumen
             let summaryHtml =
-                '<div class="alert alert-info mb-3"><i class="bi bi-info-circle me-2"></i>' +
+                '<div class="alert alert-info mb-3"><i class="ri ri-information-line me-2"></i>' +
                 '<strong>Folios a eliminar:</strong></div>';
             summaryHtml += '<ul class="mb-3" style="font-size:0.9rem;">';
-
-            const insToDelete = new Set();
-            const desToDelete = new Set();
-            const repToDelete = new Set();
-            const detToDelete = new Set();
-
-            for (const folio of limpiarState.matchedFolios) {
-                if (limpiarState.insFiles[folio]) insToDelete.add(limpiarState.insFiles[folio].path);
-                if (limpiarState.desFiles[folio]) desToDelete.add(limpiarState.desFiles[folio].path);
-                if (limpiarState.repFiles[folio]) repToDelete.add(limpiarState.repFiles[folio].path);
-                if (limpiarState.detFiles[folio])  detToDelete.add(limpiarState.detFiles[folio].path);
-            }
-
-            if (insToDelete.size) summaryHtml += '<li><strong>INS</strong>: ' + insToDelete.size + ' archivo(s)</li>';
-            if (desToDelete.size) summaryHtml += '<li><strong>DES</strong>: ' + desToDelete.size + ' archivo(s)</li>';
-            if (repToDelete.size) summaryHtml += '<li><strong>REP</strong>: ' + repToDelete.size + ' archivo(s)</li>';
-            if (detToDelete.size) summaryHtml += '<li><strong>DET</strong>: ' + detToDelete.size + ' archivo(s)</li>';
+            if (nIns) summaryHtml += '<li><strong>INS</strong>: ' + nIns + ' archivo(s)</li>';
+            if (nDes) summaryHtml += '<li><strong>DES</strong>: ' + nDes + ' archivo(s)</li>';
+            if (nRep) summaryHtml += '<li><strong>REP</strong>: ' + nRep + ' archivo(s)</li>';
+            if (nDet) summaryHtml += '<li><strong>DET</strong>: ' + nDet + ' archivo(s)</li>';
             summaryHtml += '</ul>';
 
-            if (limpiarState.matchedFolios.size === 0) {
-                summaryHtml += '<div class="alert alert-success mb-0">' +
-                    '<i class="bi bi-check-circle me-1"></i>No hay folios coincidentes que eliminar. ' +
+            // Línea de estadísticas de caché
+            if (c.total_files != null) {
+                summaryHtml +=
+                    '<div class="text-muted small mb-3"><i class="ri ri-speed-line me-1"></i>Caché: ' +
+                    c.cached + ' de ' + c.total_files + ' archivos sin cambios · ' +
+                    c.reparsed + ' analizados · ' + (c.elapsed_ms || 0) + ' ms</div>';
+            }
+
+            if ((data.matched_count || 0) === 0) {
+                summaryHtml +=
+                    '<div class="alert alert-success mb-0">' +
+                    '<i class="ri ri-checkbox-circle-line me-1"></i>No hay folios coincidentes que eliminar. ' +
                     'Todo está limpio.</div>';
             } else {
                 summaryHtml +=
-                    '<div class="alert alert-warning mb-0"><i class="bi bi-exclamation-triangle me-1"></i>' +
-                    'Se eliminarán <strong>' + (insToDelete.size + desToDelete.size + repToDelete.size + detToDelete.size) +
-                    '</strong> archivo(s) asociados a <strong>' + limpiarState.matchedFolios.size +
+                    '<div class="alert alert-warning mb-0"><i class="ri ri-alert-line me-1"></i>' +
+                    'Se eliminarán <strong>' + totalDel +
+                    '</strong> archivo(s) asociados a <strong>' + (data.matched_count || 0) +
                     '</strong> folio(s) coincidente(s).</div>';
             }
 
-            // 9. Mostrar resumen, ocultar barra de progreso
+            // Mostrar resumen, ocultar barra de progreso
             summaryDiv.innerHTML = summaryHtml;
             summaryDiv.style.display = 'block';
             infoDiv.style.display = 'none';
 
-            if (limpiarState.matchedFolios.size > 0) {
+            if ((data.matched_count || 0) > 0) {
                 confirmBtn.style.display = 'inline-block';
             }
 
@@ -282,7 +160,7 @@
             console.error('Error analizando folios:', error);
             infoDiv.innerHTML =
                 '<div class="alert alert-danger">' +
-                '<i class="bi bi-exclamation-triangle me-1"></i>' +
+                '<i class="ri ri-alert-line me-1"></i>' +
                 'Error al analizar los archivos. Por favor, intenta de nuevo.</div>';
             infoDiv.style.display = 'block';
         }
@@ -318,7 +196,7 @@
                                       (result.rep_removed || 0) + (result.det_removed || 0);
                 summaryDiv.innerHTML =
                     '<div class="alert alert-success mb-3">' +
-                    '<i class="bi bi-check-circle me-2"></i>' +
+                    '<i class="ri ri-checkbox-circle-line me-2"></i>' +
                     '<strong>¡Limpieza completada!</strong> ' +
                     (result.message || '') +
                     '</div>' +
@@ -343,12 +221,12 @@
                 hideDeleteProgress();
                 summaryDiv.innerHTML =
                     '<div class="alert alert-danger mb-3">' +
-                    '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                    '<i class="ri ri-alert-line me-2"></i>' +
                     '<strong>Error:</strong> ' + (result.error || 'Error desconocido') +
                     '</div>' +
                     '<div class="d-flex gap-2">' +
                     '<button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmClean()">' +
-                    '<i class="bi bi-arrow-counterclockwise me-1"></i>Reintentar</button>' +
+                    '<i class="ri ri-refresh-line me-1"></i>Reintentar</button>' +
                     '<button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cerrar</button>' +
                     '</div>';
                 summaryDiv.style.display = 'block';
@@ -360,12 +238,12 @@
             hideDeleteProgress();
             summaryDiv.innerHTML =
                 '<div class="alert alert-danger mb-3">' +
-                '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                '<i class="ri ri-alert-line me-2"></i>' +
                 '<strong>Error de red:</strong> ' + (error.message || 'No se pudo conectar al servidor') +
                 '</div>' +
                 '<div class="d-flex gap-2">' +
                 '<button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmClean()">' +
-                '<i class="bi bi-arrow-counterclockwise me-1"></i>Reintentar</button>' +
+                '<i class="ri ri-refresh-line me-1"></i>Reintentar</button>' +
                 '<button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cerrar</button>' +
                 '</div>';
             summaryDiv.style.display = 'block';
