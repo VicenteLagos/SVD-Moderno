@@ -5,6 +5,7 @@ Aplicación web moderna para el Programa Origen del SAG
 """
 import os
 import sys
+import hashlib
 import json
 import shutil
 import threading
@@ -16,7 +17,7 @@ from werkzeug.utils import secure_filename
 # Agregar parsers al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session, redirect, url_for, flash
 from flask_cors import CORS
 from io import BytesIO
 from parsers.des_parser import parse_des_file, des_to_dataframe
@@ -38,6 +39,15 @@ app = Flask(__name__,
             template_folder='templates')
 CORS(app)
 
+# Configuración de sesión y seguridad
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'svd-dev-secret-key-change-in-production')
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SECURE'] = False
+
+# Inicializar base de datos
+from db import _get_conn, create_user, get_user_by_email, hash_password, get_pending_users, get_approved_users, log_action
+_get_conn()
+
 # Configuración para soportar cargas masivas
 # 500MB de máximo para evitar límites de carga masiva
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB
@@ -52,6 +62,126 @@ META_DIR = BASE_DIR / '.data' / '.meta'  # Directorio para almacenar metadatos
 # Historial de consultas - usa el home del usuario
 HISTORY_DIR = Path.home() / '.svd-history'
 HISTORY_FILE = HISTORY_DIR / 'verify_history.json'
+
+# Middleware: protección de rutas por sesión
+@app.before_request
+def require_login():
+    # Rutas públicas que no requieren autenticación
+    public_routes = [
+        'login', 'register', 'static',
+    ]
+    # Permitir recursos estáticos
+    if request.endpoint in public_routes or        request.path.startswith('/static/') or        request.path.startswith('/api/limpiar/analizar'):
+        return None
+    # Verificar sesión activa
+    if 'user_id' not in session:
+        flash('Por favor inicia sesión para acceder a la aplicación.')
+        return redirect(url_for('login', next=request.path))
+    # Cargar info de usuario
+    from db import get_user_by_id
+    user = get_user_by_id(session['user_id'])
+    if not user:
+        session.clear()
+        flash('Sesión inválida. Por favor inicia sesión nuevamente.')
+        return redirect(url_for('login'))
+
+# Rutas de autenticación
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'GET':
+        if 'user_id' in session:
+            return redirect(url_for('index'))
+        return render_template('login.html', title='Iniciar Sesión')
+    email = request.form.get('email', '').strip()
+    password = request.form.get('password', '')
+    if not email or not password:
+        flash('Email y contraseña son obligatorios.')
+        return redirect(url_for('login'))
+    if not email.endswith('@sag.gob.cl'):
+        flash('Solo se aceptan emails institucionales @sag.gob.cl.')
+        return redirect(url_for('login'))
+    user = get_user_by_email(email)
+    if not user:
+        flash('Usuario no encontrado. Regístrate primero.')
+        return redirect(url_for('login'))
+    if user['status'] != 'approved':
+        flash('Tu cuenta está pending. Espera la aprobación del administrador.')
+        return redirect(url_for('login'))
+    stored_hash = user['password_hash']
+    try:
+        import bcrypt
+        if not bcrypt.checkpw(password.encode('utf-8'), stored_hash.encode('utf-8')):
+            flash('Contraseña incorrecta.')
+            return redirect(url_for('login'))
+    except ImportError:
+        if '|' in stored_hash:
+            hash_part, salt = stored_hash.split('|', 1)
+            expected = hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
+            if expected != hash_part:
+                flash('Contraseña incorrecta.')
+                return redirect(url_for('login'))
+        else:
+            flash('Contraseña incorrecta.')
+            return redirect(url_for('login'))
+    session['user_id'] = user['id']
+    session['user_email'] = user['email']
+    log_action(user['id'], 'login', f'Login exitoso para {user["email"]}')
+    flash(f'Bienvenido, {user["email"]}!')
+    next_page = request.args.get('next') or url_for('index')
+    return redirect(next_page)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'GET':
+        if 'user_id' in session:
+            return redirect(url_for('index'))
+        return render_template('register.html', title='Registro')
+    email = request.form.get('email', '').strip()
+    password = request.form.get('password', '')
+    if not email or not password:
+        flash('Email y contraseña son obligatorios.')
+        return redirect(url_for('register'))
+    if not email.endswith('@sag.gob.cl'):
+        flash('Solo se aceptan emails institucionales @sag.gob.cl.')
+        return redirect(url_for('register'))
+    existing = get_user_by_email(email)
+    if existing:
+        flash('Ya existe un usuario con ese email.')
+        return redirect(url_for('register'))
+    try:
+        pw_hash = hash_password(password)
+    except Exception as e:
+        flash(f'Error al crear contraseña: {e}')
+        return redirect(url_for('register'))
+    try:
+        uid = create_user(email, pw_hash, status='pending')
+        log_action(uid, 'register', f'Nuevo usuario registrado: {email} (pending approval)')
+        flash('Registro exitoso. Tu cuenta está pending. Espera la aprobación del administrador.')
+        return redirect(url_for('login'))
+    except ValueError as e:
+        flash(str(e))
+        return redirect(url_for('register'))
+
+@app.route('/logout')
+def logout():
+    uid = session.get('user_id')
+    email = session.get('user_email', 'unknown')
+    session.clear()
+    log_action(uid, 'logout', f'Logout: {email}')
+    flash('Has cerrado sesión correctamente.')
+    return redirect(url_for('login'))
+
+@app.route('/admin/approve/<int:uid>')
+def approve_user(uid):
+    from db import update_user_status, get_user_by_id
+    user = get_user_by_id(uid)
+    if not user:
+        flash('Usuario no encontrado.')
+        return redirect(url_for('login'))
+    update_user_status(uid, 'approved')
+    log_action(user['id'], 'approve', f'Usuario {user["email"]} aprobado por administrador')
+    flash(f'Usuario {user["email"]} aprobado exitosamente.')
+    return redirect(url_for('login'))
 
 # Crear estructura de directorios
 DATA_DIR.mkdir(exist_ok=True)
@@ -729,6 +859,24 @@ def configuracion_page():
     return render_template('configuracion.html')
 
 
+
+@app.route('/perfil')
+def perfil_page():
+    if 'user_id' not in session:
+        flash('Por favor inicia sesión para acceder a tu perfil.')
+        return redirect(url_for('login'))
+    from db import get_user_by_id, log_action
+    user = get_user_by_id(session['user_id'])
+    # Contar logs del usuario
+    from db import _get_conn
+    conn = _get_conn()
+    cur = conn.execute(
+        "SELECT COUNT(*) FROM audit_logs WHERE user_id = ?",
+        (user['id'],)
+    )
+    log_count = cur.fetchone()[0]
+    conn.close()
+    return render_template('perfil.html', title='Mi Perfil', user=user, log_count=log_count)
 @app.route('/api/ref')
 def ref_list():
     """Devuelve las listas completas de plantas, especies y países."""
@@ -2168,3 +2316,14 @@ if __name__ == '__main__':
         else:
             # Modo desarrollo
             app.run(host='0.0.0.0', port=5000, debug=True)
+
+@app.context_processor
+def inject_user():
+    """Inyectar usuario actual en todas las plantillas."""
+    user_id = session.get('user_id')
+    user_email = session.get('user_email')
+    from db import get_user_by_id
+    user = None
+    if user_id:
+        user = get_user_by_id(user_id)
+    return dict(user=user, user_email=user_email, user_id=user_id)

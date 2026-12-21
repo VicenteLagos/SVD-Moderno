@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold"><i class="ri ri-user-line me-2"></i> Mi Perfil</h2>
+        <p class="lead">Configura tus ajustes de cuenta a continuación.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header bg-dark text-white fw-bold">Datos de la cuenta</div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3 fw-bold">Email:</dt>
+                    <dd class="col-sm-9">{{ user.email }}</dd>
+                    <dt class="col-sm-3 fw-bold">Status:</dt>
+                    <dd class="col-sm-9">
+                        {% if user.status == 'approved' %}
+                            <span class="badge bg-success">Aprobado</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        {% endif %}
+                    </dd>
+                    <dt class="col-sm-3 fw-bold">Registrado:</dt>
+                    <dd class="col-sm-9">{{ user.created_at }}</dd>
+                    <dt class="col-sm-3 fw-bold">Logs de auditoría:</dt>
+                    <dd class="col-sm-9">{{ log_count }}</dd>
+                </dl>
+                
+                <hr>
+                
+                <h5 class="fw-bold">Cambiar contraseña</h5>
+                <form method="POST" action="/api/change-password" class="mt-3">
+                    <div class="mb-3">
+                        <label class="form-label small">Nueva contraseña</label>
+                        <input type="password" class="form-control form-control-sm" name="new_password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="ri ri-lock-line me-1"></i>Guardar cambios</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+        <div class="card">
+            <div class="card-header bg-dark text-white fw-bold">Acciones recientes</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped table-dark mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Acción</th>
+                                <th>Detalles</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% if log_count > 0 %}
+                            {% for i in range(10) %}
+                            {% set actual_count = log_count|int - i %}
+                            {% if actual_count > 0 %}
+                            <tr>
+                                <td>{{ i + 1 }}</td>
+                                <td><code>action-{{ actual_count }}</code></td>
+                                <td>details-{{ actual_count }}</td>
+                                <td>timestamp-{{ actual_count }}</td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">No hay registros de auditoría</td>
+                            </tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

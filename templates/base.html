@@ -351,6 +351,11 @@
                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#limpiar-modal">
                     <i class="ri ri-delete-bin-line"></i> Limpiar
                 </button>
+                {% if user_email %}
+                <span class="text-white small me-3">Hola, {{ user_email }}</span>
+                {% else %}
+                <a href="/login" class="btn btn-sm btn-outline-light">Iniciar sesión</a>
+                {% endif %}
             </div>
         </div>
     </nav>
