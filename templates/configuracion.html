@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set cols = ['plantas', 'especies', 'paises'] %}
+<div class="row mb-4">
+    <div class="col-12 text-white">
+        <h2 class="fw-bold"><i class="bi bi-gear"></i> Configuración — Datos de referencia</h2>
+        <p class="lead">Administra las listas de plantas, especies y países/mercados con que se nombran los códigos en reportes, verificaciones y PDFs. Cada cambio se guarda en <code>db/</code> con respaldo automático.</p>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" id="ref-tabs">
+    <li class="nav-item"><button type="button" class="nav-link active" data-tab="plantas"><i class="bi bi-building me-1"></i>Plantas</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-tab="especies"><i class="bi bi-flower me-1"></i>Especies</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-tab="paises"><i class="bi bi-globe-americas me-1"></i>Países / Mercados</button></li>
+</ul>
+
+{% for col in cols %}
+<div id="panel-{{ col }}" class="tab-panel {% if col != 'plantas' %}d-none{% endif %}">
+    <div class="row g-3">
+        <!-- Formulario añadir/editar + archivos -->
+        <div class="col-12 col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header bg-dark text-white fw-bold" id="card-title-{{ col }}">Añadir registro</div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted" id="card-subtitle-{{ col }}">Nuevo</small>
+                        <a href="#" class="small text-danger d-none" id="cancel-edit-{{ col }}">Cancelar edición</a>
+                    </div>
+                    <form id="add-form-{{ col }}" class="mt-2" novalidate>
+                        <div class="mb-2">
+                            <label class="form-label small" for="f-codigo-{{ col }}">Código</label>
+                            <input type="text" class="form-control form-control-sm" id="f-codigo-{{ col }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="f-nombre-{{ col }}">Nombre</label>
+                            <input type="text" class="form-control form-control-sm" id="f-nombre-{{ col }}" required>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary w-100" id="add-btn-{{ col }}">
+                            <i class="bi bi-plus-lg me-1"></i>Añadir
+                        </button>
+                    </form>
+                    <div id="status-{{ col }}" class="mt-2 small d-none"></div>
+                    <hr>
+                    <div class="fw-bold small text-uppercase text-muted mb-2">Archivos</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="downloadRef('{{ col }}')">
+                            <i class="bi bi-download me-1"></i>Descargar
+                        </button>
+                        <label class="btn btn-sm btn-outline-secondary mb-0" title="Reemplaza la lista completa con el JSON subido">
+                            <i class="bi bi-upload me-1"></i>Importar
+                            <input type="file" accept=".json,application/json" id="import-file-{{ col }}" class="d-none" onchange="importRef('{{ col }}', this)">
+                        </label>
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="restoreRef('{{ col }}')">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="col-12 col-lg-8">
+            <div class="card">
+                <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span id="card-count-{{ col }}">—</span>
+                    <div class="input-group" style="max-width: 320px;">
+                        <input type="search" class="form-control form-control-sm" id="search-{{ col }}"
+                               placeholder="Buscar código o nombre…" oninput="renderTable('{{ col }}')">
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th style="width: 120px;">Código</th>
+                                    <th>Nombre</th>
+                                    <th style="width: 130px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-{{ col }}"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    const COLS = {
+        plantas:  { titulo: 'Plantas',           code: 'codigo_planta',  name: 'nombre_planta' },
+        especies: { titulo: 'Especies',          code: 'codigo_especie', name: 'nombre_especie' },
+        paises:   { titulo: 'Países / Mercados', code: 'cod_pais',       name: 'nombre_pais' },
+    };
+    const state = { plantas: [], especies: [], paises: [] };
+    const editing = { plantas: -1, especies: -1, paises: -1 };
+
+    // ---------- Pestañas ----------
+    document.querySelectorAll('#ref-tabs .nav-link').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('#ref-tabs .nav-link').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('d-none'));
+            document.getElementById('panel-' + btn.dataset.tab).classList.remove('d-none');
+        });
+    });
+
+    // ---------- Datos ----------
+    async function refresh() {
+        const res = await fetch('/api/ref');
+        const data = await res.json();
+        state.plantas = data.plantas || [];
+        state.especies = data.especies || [];
+        state.paises = data.paises || [];
+        Object.keys(COLS).forEach(renderTable);
+    }
+
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderTable(col) {
+        const spec = COLS[col];
+        const q = (document.getElementById('search-' + col).value || '').toLowerCase().trim();
+        const rows = state[col];
+        document.getElementById('card-count-' + col).textContent =
+            spec.titulo + ': ' + rows.length + (q ? ' (filtrados: ' + rows.filter(r =>
+                String(r[spec.code] ?? '').toLowerCase().includes(q) ||
+                String(r[spec.name] ?? '').toLowerCase().includes(q)).length + ')' : '');
+
+        const tbody = document.getElementById('tbody-' + col);
+        tbody.innerHTML = '';
+        rows.forEach(function (item, idx) {
+            const code = String(item[spec.code] ?? '').trim();
+            const name = String(item[spec.name] ?? '').trim();
+            if (q && !(code.toLowerCase().includes(q) || name.toLowerCase().includes(q))) return;
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td class="text-muted">' + (idx + 1) + '</td>' +
+                '<td><code>' + esc(code) + '</code></td>' +
+                '<td>' + esc(name) + '</td>' +
+                '<td>' +
+                '<button class="btn btn-sm btn-outline-primary me-1" title="Editar" onclick="startEdit(\'' + col + '\', ' + idx + ')"><i class="bi bi-pencil"></i></button>' +
+                '<button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="deleteRef(\'' + col + '\', ' + idx + ')"><i class="bi bi-trash"></i></button>' +
+                '</td>';
+            tbody.appendChild(tr);
+        });
+        if (!tbody.children.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Sin resultados' + (q ? ' para "' + esc(q) + '"' : '') + '</td></tr>';
+        }
+    }
+
+    // ---------- Estado del panel (mensajes) ----------
+    function showStatus(col, msg, ok) {
+        const el = document.getElementById('status-' + col);
+        el.classList.remove('d-none');
+        el.className = 'mt-2 small ' + (ok ? 'text-success' : 'text-danger');
+        el.textContent = msg;
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.classList.add('d-none'); }, 6000);
+    }
+
+    // ---------- Añadir / editar ----------
+    window.startEdit = function (col, idx) {
+        const spec = COLS[col];
+        const item = state[col][idx];
+        editing[col] = idx;
+        document.getElementById('f-codigo-' + col).value = String(item[spec.code] ?? '');
+        document.getElementById('f-nombre-' + col).value = String(item[spec.name] ?? '');
+        document.getElementById('card-title-' + col).textContent = 'Editar registro #' + (idx + 1);
+        document.getElementById('card-subtitle-' + col).textContent =
+            col === 'especies' ? 'La condición del registro se conserva' : 'En edición';
+        document.getElementById('add-btn-' + col).innerHTML = '<i class="bi bi-check-lg me-1"></i>Guardar cambios';
+        document.getElementById('cancel-edit-' + col).classList.remove('d-none');
+        document.getElementById('panel-' + col).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('f-codigo-' + col).focus();
+    };
+
+    window.cancelEdit = function (col) {
+        editing[col] = -1;
+        const form = document.getElementById('add-form-' + col);
+        form.reset();
+        document.getElementById('card-title-' + col).textContent = 'Añadir registro';
+        document.getElementById('card-subtitle-' + col).textContent = 'Nuevo';
+        document.getElementById('add-btn-' + col).innerHTML = '<i class="bi bi-plus-lg me-1"></i>Añadir';
+        document.getElementById('cancel-edit-' + col).classList.add('d-none');
+    };
+
+    document.querySelectorAll('.tab-panel').forEach(function (panel) {
+        const col = panel.id.replace('panel-', '');
+        const form = document.getElementById('add-form-' + col);
+        document.getElementById('cancel-edit-' + col).addEventListener('click', function (e) {
+            e.preventDefault();
+            cancelEdit(col);
+        });
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const payload = {
+                codigo: document.getElementById('f-codigo-' + col).value.trim(),
+                nombre: document.getElementById('f-nombre-' + col).value.trim(),
+            };
+            const idx = editing[col];
+            try {
+                const res = await fetch(idx >= 0 ? '/api/ref/' + col + '/' + idx : '/api/ref/' + col, {
+                    method: idx >= 0 ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
+                cancelEdit(col);
+                await refresh();
+                showStatus(col, (idx >= 0 ? 'Registro actualizado' : 'Registro añadido') + ' (' + data.items + ' en total).', true);
+            } catch (err) {
+                showStatus(col, err.message, false);
+            }
+        });
+    });
+
+    // ---------- Eliminar ----------
+    window.deleteRef = async function (col, idx) {
+        const spec = COLS[col];
+        const item = state[col][idx];
+        const label = String(item[spec.code] ?? '') + ' ' + String(item[spec.name] ?? '');
+        if (!confirm('¿Eliminar "' + label + '" de ' + spec.titulo.toLowerCase() + '?\nSe puede restaurar con el botón Restaurar.')) return;
+        try {
+            const res = await fetch('/api/ref/' + col + '/' + idx, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
+            if (editing[col] === idx) cancelEdit(col);
+            else if (editing[col] > idx) editing[col]--;
+            await refresh();
+            showStatus(col, 'Registro eliminado (' + data.items + ' en total).', true);
+        } catch (err) {
+            showStatus(col, err.message, false);
+        }
+    };
+
+    // ---------- Archivos ----------
+    window.downloadRef = function (col) {
+        window.location.href = '/api/ref/' + col + '/download';
+    };
+
+    window.importRef = async function (col, input) {
+        const file = input.files && input.files[0];
+        input.value = '';
+        if (!file) return;
+        if (!confirm('¿Reemplazar la lista completa de ' + COLS[col].titulo + ' por el archivo "' + file.name + '"?\nEl estado actual queda respaldado (Restaurar).')) return;
+        const fd = new FormData();
+        fd.append('archivo', file);
+        try {
+            const res = await fetch('/api/ref/' + col + '/import', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
+            cancelEdit(col);
+            await refresh();
+            showStatus(col, 'Importados ' + data.items + ' registros desde ' + file.name + '.', true);
+        } catch (err) {
+            showStatus(col, err.message, false);
+        }
+    };
+
+    window.restoreRef = async function (col) {
+        if (!confirm('¿Restaurar el último respaldo de ' + COLS[col].titulo + '?\nEl estado actual también quedará respaldado.')) return;
+        try {
+            const res = await fetch('/api/ref/restore', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ columna: col }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
+            cancelEdit(col);
+            await refresh();
+            showStatus(col, 'Restaurado ' + data.restaurado + ' (' + data.items + ' registros).', true);
+        } catch (err) {
+            showStatus(col, err.message, false);
+        }
+    };
+
+    refresh();
+})();
+</script>
+{% endblock %}

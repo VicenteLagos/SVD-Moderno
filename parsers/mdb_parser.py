@@ -82,6 +82,20 @@ def _get_mercados():
     return _MERCADOS
 
 
+def reload_ref_data():
+    """Invalida la caché de datos de referencia (JSON de db/).
+
+    Llamarla tras escribir en plantas.json / especies.json / paises.json
+    para que las próximas consultas recarguen los archivos sin reiniciar
+    la app (reportes, verificaciones y PDFs verán los cambios al instante).
+    """
+    global _ESPECIES, _PAISES, _PLANTAS, _MERCADOS
+    _ESPECIES = None
+    _PAISES = None
+    _PLANTAS = None
+    _MERCADOS = None
+
+
 def get_especie_name(codigo):
     """Obtiene el nombre de especie por código"""
     especies = _get_especies()

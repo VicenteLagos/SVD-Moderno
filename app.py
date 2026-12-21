@@ -22,7 +22,7 @@ from parsers.rep_parser import parse_rep_file, rep_to_dataframe
 from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.det_parser import parse_det_file, det_to_dataframe, extract_det_planta_code
-from parsers.mdb_parser import MDBParser, get_database_summary
+from parsers.mdb_parser import MDBParser, get_database_summary, reload_ref_data
 from parsers.planta_helper import extract_planta_code, planta_dirname, PLANTA_FILE_RE
 from parsers.flat_io import detect_content_type, read_flat_file, detect_flat_type, txt_to_native_name
 import verify_pairs
@@ -634,6 +634,242 @@ def database_table(table_name):
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+# === Datos de referencia (plantas / especies / países-mercados) ===
+# Los nombres legibles de códigos vienen de db/*.json. Esta sección permite
+# administrarlos por GUI: añadir, editar, eliminar, backup/restore e
+# import/export. Tras cada escritura se invalida la caché de mdb_parser.
+
+REF_DB_DIR = BASE_DIR / 'db'
+REF_BACKUP_DIR = REF_DB_DIR / 'backups'
+REF_MAX_BACKUPS = 5
+
+REF_CATEGORIES = {
+    'plantas':  {'file': 'plantas.json',  'code': 'codigo_planta',  'name': 'nombre_planta'},
+    'especies': {'file': 'especies.json', 'code': 'codigo_especie', 'name': 'nombre_especie'},
+    'paises':   {'file': 'paises.json',   'code': 'cod_pais',       'name': 'nombre_pais'},
+}
+
+
+def _ref_path(col):
+    return REF_DB_DIR / REF_CATEGORIES[col]['file']
+
+
+def _ref_load(col):
+    """Lee la lista de referencia de una columna (lista de dicts, keys originales)."""
+    p = _ref_path(col)
+    if not p.exists():
+        return []
+    try:
+        with open(p, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (json.JSONDecodeError, IOError):
+        return []
+
+
+def _ref_save(col, data):
+    """Escribe la lista de forma atómica (temp en el mismo dir + rename)."""
+    p = _ref_path(col)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix('.json.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, p)
+
+
+def _ref_backup(col):
+    """Copia el archivo actual a db/backups/ (conserva los últimos REF_MAX_BACKUPS)."""
+    p = _ref_path(col)
+    if not p.exists():
+        return
+    REF_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    dst = REF_BACKUP_DIR / f'{col}_{stamp}.json'
+    shutil.copy2(p, dst)
+    for old in sorted(REF_BACKUP_DIR.glob(f'{col}_*.json'))[:-REF_MAX_BACKUPS]:
+        old.unlink(missing_ok=True)
+
+
+def _ref_find_dup(col, data, codigo, condicion='', idx=-1):
+    """Devuelve el índice del registro duplicado o -1.
+
+    Plantas/países: el código es único. Especies: (código + condición) es
+    la clave, porque el mismo código puede existir con condiciones distintas
+    (fresco / procesado).
+    """
+    spec = REF_CATEGORIES[col]
+    for i, item in enumerate(data):
+        if i == idx:
+            continue
+        if str(item.get(spec['code'], '') or '').strip() != codigo:
+            continue
+        if col == 'especies' and str(item.get('condicion_especie', '') or '').strip() != condicion:
+            continue
+        return i
+    return -1
+
+
+def _ref_validate(codigo, nombre):
+    codigo = str(codigo or '').strip()
+    nombre = str(nombre or '').strip()
+    if not codigo:
+        return None, 'El código es obligatorio'
+    if not nombre:
+        return None, 'El nombre es obligatorio'
+    return codigo, None
+
+
+@app.route('/configuracion')
+def configuracion_page():
+    """Página de administración de datos de referencia."""
+    return render_template('configuracion.html')
+
+
+@app.route('/api/ref')
+def ref_list():
+    """Devuelve las listas completas de plantas, especies y países."""
+    return jsonify({col: _ref_load(col) for col in REF_CATEGORIES})
+
+
+@app.route('/api/ref/backups')
+def ref_backups():
+    """Lista de backups disponibles por columna."""
+    REF_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    return jsonify({
+        col: [p.name for p in sorted(REF_BACKUP_DIR.glob(f'{col}_*.json'))[-REF_MAX_BACKUPS:]]
+        for col in REF_CATEGORIES
+    })
+
+
+@app.route('/api/ref/restore', methods=['POST'])
+def ref_restore():
+    """Restaura el backup más reciente de una columna."""
+    body = request.get_json(silent=True) or {}
+    col = body.get('columna')
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Columna inválida. Use "plantas", "especies" o "paises".'}), 400
+    REF_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    backups = sorted(REF_BACKUP_DIR.glob(f'{col}_*.json'))
+    if not backups:
+        return jsonify({'error': f'No hay backup para {col}'}), 404
+    latest = backups[-1]
+    with open(latest, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+    _ref_backup(col)  # el estado actual también queda respaldado
+    _ref_save(col, data)
+    reload_ref_data()
+    return jsonify({'ok': True, 'columna': col, 'restaurado': latest.name, 'items': len(data)})
+
+
+@app.route('/api/ref/<col>', methods=['POST'])
+def ref_add(col):
+    """Añade un registro (código + nombre, +condición en especies)."""
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Categoría inválida'}), 400
+    spec = REF_CATEGORIES[col]
+    body = request.get_json(silent=True) or {}
+    codigo, err = _ref_validate(body.get('codigo'), body.get('nombre'))
+    if err:
+        return jsonify({'error': err}), 400
+    condicion = str(body.get('condicion', '') or '').strip()
+    data = _ref_load(col)
+    if _ref_find_dup(col, data, codigo, condicion) != -1:
+        msg = f'Ya existe el código {codigo}'
+        if col == 'especies' and condicion:
+            msg += f' con condición "{condicion}"'
+        return jsonify({'error': msg}), 409
+    item = {spec['code']: codigo, spec['name']: str(body.get('nombre', '')).strip()}
+    if col == 'especies':
+        item['condicion_especie'] = condicion
+    data.append(item)
+    _ref_backup(col)
+    _ref_save(col, data)
+    reload_ref_data()
+    return jsonify({'ok': True, 'columna': col, 'items': len(data)})
+
+
+@app.route('/api/ref/<col>/<int:idx>', methods=['PUT'])
+def ref_update(col, idx):
+    """Edita el registro en idx (código y nombre; en especies la condición se conserva)."""
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Categoría inválida'}), 400
+    spec = REF_CATEGORIES[col]
+    body = request.get_json(silent=True) or {}
+    codigo, err = _ref_validate(body.get('codigo'), body.get('nombre'))
+    if err:
+        return jsonify({'error': err}), 400
+    data = _ref_load(col)
+    if idx >= len(data):
+        return jsonify({'error': 'Índice fuera de rango; recargue la lista y vuelva a intentarlo'}), 400
+    item = data[idx]
+    condicion = str(item.get('condicion_especie', '') or '') if col == 'especies' else ''
+    if _ref_find_dup(col, data, codigo, condicion, idx=idx) != -1:
+        return jsonify({'error': f'Ya existe el código {codigo} en otro registro de esta lista'}), 409
+    item[spec['code']] = codigo
+    item[spec['name']] = str(body.get('nombre', '')).strip()
+    _ref_backup(col)
+    _ref_save(col, data)
+    reload_ref_data()
+    return jsonify({'ok': True, 'columna': col, 'items': len(data)})
+
+
+@app.route('/api/ref/<col>/<int:idx>', methods=['DELETE'])
+def ref_delete(col, idx):
+    """Elimina el registro en idx."""
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Categoría inválida'}), 400
+    data = _ref_load(col)
+    if idx >= len(data):
+        return jsonify({'error': 'Índice fuera de rango; recargue la lista y vuelva a intentarlo'}), 400
+    removed = data.pop(idx)
+    _ref_backup(col)
+    _ref_save(col, data)
+    reload_ref_data()
+    return jsonify({'ok': True, 'columna': col, 'eliminado': removed, 'items': len(data)})
+
+
+@app.route('/api/ref/<col>/download')
+def ref_download(col):
+    """Descarga el JSON actual de la columna."""
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Categoría inválida'}), 400
+    p = _ref_path(col)
+    if not p.exists():
+        return jsonify({'error': 'El archivo no existe'}), 404
+    return send_file(str(p), as_attachment=True, download_name=REF_CATEGORIES[col]['file'])
+
+
+@app.route('/api/ref/<col>/import', methods=['POST'])
+def ref_import(col):
+    """Reemplaza la lista completa de la columna con un JSON subido."""
+    if col not in REF_CATEGORIES:
+        return jsonify({'error': 'Categoría inválida'}), 400
+    spec = REF_CATEGORIES[col]
+    f = request.files.get('archivo')
+    if f is None:
+        return jsonify({'error': 'Falta el archivo (campo "archivo")'}), 400
+    try:
+        data = json.loads(f.read().decode('utf-8'))
+    except Exception:
+        return jsonify({'error': 'El archivo no es un JSON válido'}), 400
+    if not isinstance(data, list) or not all(isinstance(i, dict) for i in data):
+        return jsonify({'error': 'El JSON debe ser una lista de objetos con código y nombre'}), 400
+    clean = []
+    for i in data:
+        codigo = str(i.get(spec['code'], '') or '').strip()
+        nombre = str(i.get(spec['name'], '') or '').strip()
+        if not codigo or not nombre:
+            return jsonify({'error': 'Hay registros sin código o sin nombre; corrígalos antes de importar'}), 400
+        item = {spec['code']: codigo, spec['name']: nombre}
+        if col == 'especies':
+            item['condicion_especie'] = str(i.get('condicion_especie', '') or '').strip()
+        clean.append(item)
+    _ref_backup(col)
+    _ref_save(col, clean)
+    reload_ref_data()
+    return jsonify({'ok': True, 'columna': col, 'items': len(clean)})
 
 
 # Rutas para videos
