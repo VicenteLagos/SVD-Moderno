@@ -341,7 +341,10 @@
                         </div>
                     </li>
                 </ul>
-            <div class="d-flex gap-2 align-items-center">
+            <!-- mt-3/justify-content-center solo importan en el menú colapsado (móvil):
+                 separan esta sección de Verificar/Generar PDFs/Historial y la centran.
+                 En ≥lg el div tiene ancho de contenido, así que no cambia nada. -->
+            <div class="d-flex gap-2 align-items-center justify-content-center mt-3 mt-lg-0">
                 <a class="btn btn-sm btn-outline-secondary" href="/configuracion" title="Gestionar plantas, especies y países/mercados">
                     <i class="ri ri-settings-3-line"></i> Configuración
                 </a>
