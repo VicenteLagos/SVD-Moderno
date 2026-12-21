@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row mb-4">
     <div class="col-12">
-        <h2 class="fw-bold"><i class="bi bi-building"></i> Solicitudes de Inspección (.INS)</h2>
+        <h2 class="fw-bold"><i class="ri ri-building-line"></i> Solicitudes de Inspección (.INS)</h2>
         <p class="lead">Programa Origen SAG - Especificación Anexo N°5</p>
     </div>
 </div>
@@ -12,9 +12,9 @@
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-file-earmark-check"></i> Archivos .INS Encontrados</span>
+                <span><i class="ri ri-file-check-line"></i> Archivos .INS Encontrados</span>
                 <button class="btn btn-sm btn-danger d-flex align-items-center gap-1" onclick="deleteAllFiles('ins')" title="Eliminar todos los archivos .INS">
-                    <i class="bi bi-trash3"></i> Eliminar todo
+                    <i class="ri ri-delete-bin-line"></i> Eliminar todo
                 </button>
             </div>
             <div class="list-group list-group-flush" id="ins-files-list">
@@ -28,12 +28,12 @@
     <div class="col-md-8">
         <div class="card h-100">
             <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-file-earmark-code"></i> Detalle de Solicitud .INS</span>
+                <span><i class="ri ri-file-code-line"></i> Detalle de Solicitud .INS</span>
                 <span id="selected-filename" class="badge bg-warning text-dark">Seleccione un archivo</span>
             </div>
             <div class="card-body">
                 <div id="file-error" class="alert alert-danger d-none" role="alert">
-                    <i class="bi bi-exclamation-triangle me-2"></i><span id="file-error-msg"></span>
+                    <i class="ri ri-alert-line me-2"></i><span id="file-error-msg"></span>
                 </div>
                 <div id="file-content-wrapper" style="display: none;">
                     <div class="alert alert-warning">
@@ -51,7 +51,7 @@
                         </div>
                     </div>
 
-                    <h5 class="fw-bold mt-4"><i class="bi bi-box"></i> Detalle de Pallets</h5>
+                    <h5 class="fw-bold mt-4"><i class="ri ri-box-2-line"></i> Detalle de Pallets</h5>
                     <div class="table-responsive">
                         <table class="table table-striped">
                             <thead class="table-dark">
@@ -67,7 +67,7 @@
                 </div>
 
                 <div id="no-file-selected" class="text-center py-5 text-muted">
-                    <i class="bi bi-arrow-left-circle display-1"></i>
+                    <i class="ri ri-arrow-left-circle-line display-1"></i>
                     <p class="mt-3 fs-5">Seleccione un archivo .INS para ver la solicitud de inspección.</p>
                 </div>
             </div>
@@ -108,12 +108,12 @@ function loadFiles() {
                 const statusBadge = getStatusBadge(file.status);
                 const deleteBtn = file.status === 'visto' ? 
                     `<button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick='deleteFile(${JSON.stringify(file.path)})' title="Eliminar archivo visto">
-                        <i class="bi bi-trash"></i>
+                        <i class="ri ri-delete-bin-line"></i>
                     </button>` : '';
                 
                 item.innerHTML = `
                     <div class="d-flex align-items-center overflow-hidden flex-grow-1" onclick='loadFileDetail(${JSON.stringify(file.path)}, ${JSON.stringify(file.name)})' style="cursor: pointer; min-width: 0;" title="${file.name}">
-                        <i class="bi bi-file-earmark-check me-2 text-warning flex-shrink-0"></i>
+                        <i class="ri ri-file-check-line me-2 text-warning flex-shrink-0"></i>
                         <strong class="text-truncate me-2">${file.name}</strong>
                         <span class="flex-shrink-0">${statusBadge}</span>
                     </div>

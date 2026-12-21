@@ -4,15 +4,15 @@
 {% set cols = ['plantas', 'especies', 'paises'] %}
 <div class="row mb-4">
     <div class="col-12">
-        <h2 class="fw-bold"><i class="bi bi-gear"></i> Configuración — Datos de referencia</h2>
+        <h2 class="fw-bold"><i class="ri ri-settings-3-line"></i> Configuración — Datos de referencia</h2>
         <p class="lead">Administra las listas de plantas, especies y países/mercados con que se nombran los códigos en reportes, verificaciones y PDFs. Cada cambio se guarda en <code>db/</code> con respaldo automático.</p>
     </div>
 </div>
 
 <ul class="nav nav-tabs mb-3" id="ref-tabs">
-    <li class="nav-item"><button type="button" class="nav-link active" data-tab="plantas"><i class="bi bi-building me-1"></i>Plantas</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-tab="especies"><i class="bi bi-flower me-1"></i>Especies</button></li>
-    <li class="nav-item"><button type="button" class="nav-link" data-tab="paises"><i class="bi bi-globe-americas me-1"></i>Países / Mercados</button></li>
+    <li class="nav-item"><button type="button" class="nav-link active" data-tab="plantas"><i class="ri ri-building-line me-1"></i>Plantas</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-tab="especies"><i class="ri ri-flower-line me-1"></i>Especies</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-tab="paises"><i class="ri ri-earth-line me-1"></i>Países / Mercados</button></li>
 </ul>
 
 {% for col in cols %}
@@ -37,7 +37,7 @@
                             <input type="text" class="form-control form-control-sm" id="f-nombre-{{ col }}" required>
                         </div>
                         <button type="submit" class="btn btn-sm btn-primary w-100" id="add-btn-{{ col }}">
-                            <i class="bi bi-plus-lg me-1"></i>Añadir
+                            <i class="ri ri-add-line me-1"></i>Añadir
                         </button>
                     </form>
                     <div id="status-{{ col }}" class="mt-2 small d-none"></div>
@@ -45,14 +45,14 @@
                     <div class="fw-bold small text-uppercase text-muted mb-2">Archivos</div>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="downloadRef('{{ col }}')">
-                            <i class="bi bi-download me-1"></i>Descargar
+                            <i class="ri ri-download-cloud-line me-1"></i>Descargar
                         </button>
                         <label class="btn btn-sm btn-outline-secondary mb-0" title="Reemplaza la lista completa con el JSON subido">
-                            <i class="bi bi-upload me-1"></i>Importar
+                            <i class="ri ri-upload-cloud-line me-1"></i>Importar
                             <input type="file" accept=".json,application/json" id="import-file-{{ col }}" class="d-none" onchange="importRef('{{ col }}', this)">
                         </label>
                         <button type="button" class="btn btn-sm btn-outline-warning" onclick="restoreRef('{{ col }}')">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar
+                            <i class="ri ri-refresh-line me-1"></i>Restaurar
                         </button>
                     </div>
                 </div>
@@ -149,8 +149,8 @@
                 '<td><code>' + esc(code) + '</code></td>' +
                 '<td>' + esc(name) + '</td>' +
                 '<td>' +
-                '<button class="btn btn-sm btn-outline-primary me-1" title="Editar" onclick="startEdit(\'' + col + '\', ' + idx + ')"><i class="bi bi-pencil"></i></button>' +
-                '<button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="deleteRef(\'' + col + '\', ' + idx + ')"><i class="bi bi-trash"></i></button>' +
+                '<button class="btn btn-sm btn-outline-primary me-1" title="Editar" onclick="startEdit(\'' + col + '\', ' + idx + ')"><i class="ri ri-pencil-line"></i></button>' +
+                '<button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="deleteRef(\'' + col + '\', ' + idx + ')"><i class="ri ri-delete-bin-line"></i></button>' +
                 '</td>';
             tbody.appendChild(tr);
         });
@@ -179,7 +179,7 @@
         document.getElementById('card-title-' + col).textContent = 'Editar registro #' + (idx + 1);
         document.getElementById('card-subtitle-' + col).textContent =
             col === 'especies' ? 'La condición del registro se conserva' : 'En edición';
-        document.getElementById('add-btn-' + col).innerHTML = '<i class="bi bi-check-lg me-1"></i>Guardar cambios';
+        document.getElementById('add-btn-' + col).innerHTML = '<i class="ri ri-check-line me-1"></i>Guardar cambios';
         document.getElementById('cancel-edit-' + col).classList.remove('d-none');
         document.getElementById('panel-' + col).scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('f-codigo-' + col).focus();
@@ -191,7 +191,7 @@
         form.reset();
         document.getElementById('card-title-' + col).textContent = 'Añadir registro';
         document.getElementById('card-subtitle-' + col).textContent = 'Nuevo';
-        document.getElementById('add-btn-' + col).innerHTML = '<i class="bi bi-plus-lg me-1"></i>Añadir';
+        document.getElementById('add-btn-' + col).innerHTML = '<i class="ri ri-add-line me-1"></i>Añadir';
         document.getElementById('cancel-edit-' + col).classList.add('d-none');
     };
 
