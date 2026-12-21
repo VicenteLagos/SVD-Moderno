@@ -159,6 +159,9 @@
         }
     }
 
+    // expuesto porque el input de búsqueda lo llama desde un atributo oninput
+    window.renderTable = renderTable;
+
     // ---------- Estado del panel (mensajes) ----------
     function showStatus(col, msg, ok) {
         const el = document.getElementById('status-' + col);
