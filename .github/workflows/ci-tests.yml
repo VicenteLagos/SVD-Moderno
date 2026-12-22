@@ -80,12 +80,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Checkout deploy-svd (mirror)
+        if: ${{ secrets.MIRROR_TOKEN != '' }}
         uses: actions/checkout@v4
         with:
           repository: VicenteLagos/deploy-svd
+          ref: main
           path: .mirror
+          token: ${{ secrets.MIRROR_TOKEN }}
 
       - name: Comparar archivos críticos
+        if: ${{ secrets.MIRROR_TOKEN != '' }}
         run: |
           # Arquivos que deben coincidir entre el repo de código y el mirror.
           # (app.py, db.py y los templates de autenticación.)
@@ -113,3 +117,10 @@ jobs:
             exit 1
           fi
           echo "Mirror sincronizado correctamente"
+
+      - name: Aviso si no hay token de mirror
+        if: ${{ secrets.MIRROR_TOKEN == '' }}
+        run: |
+          echo "::warning::No existe el secret MIRROR_TOKEN en SVD-Moderno."
+          echo "::warning::El check de sincronización con deploy-svd quedó OMITIDO."
+          echo "::warning::Crea un PAT con lectura de deploy-svd y guárdalo como secret MIRROR_TOKEN para activarlo."
