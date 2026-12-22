@@ -1,0 +1,115 @@
+name: "CI: Verificación de merge + tests"
+
+# Pipeline de verificación:
+#   1) "tests" (Ubuntu): instala dependencias, comprueba sintaxis y ejecuta
+#      la suite de unittests (autenticación, auditoría, protección de rutas).
+#   2) "mirror-sync" (Ubuntu, tras tests): comprueba que el repositorio de
+#      despliegue (deploy-svd) está sincronizado con SVD-Moderno.
+#
+# Disparadores:
+#   - push a master          -> tests + verificación de sincronización
+#   - pull_request a master  -> lo mismo (bloquea el merge hasta que pase)
+#   - workflow_dispatch      -> manual
+#
+# Nota: este workflow NO publica releases ni compila el .exe; eso lo hace
+# ci-release.yml. Aquí solo se verifica que el merge salió bien.
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. TESTS: sintaxis + suite de unittests
+  # ------------------------------------------------------------------
+  tests:
+    name: "Tests: autenticación y auditoría"
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-test-secret
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install bcrypt
+
+      - name: Comprobar sintaxis
+        run: |
+          python -m py_compile app.py db.py verify_pairs.py
+          python -m py_compile parsers/des_parser.py parsers/rep_parser.py \
+            parsers/ins_parser.py parsers/int_parser.py parsers/det_parser.py \
+            parsers/mdb_parser.py
+          echo "Sintaxis OK"
+
+      - name: Verificar archivos de autenticación presentes
+        run: |
+          for f in app.py db.py templates/base.html templates/login.html templates/register.html templates/perfil.html; do
+            if [ ! -f "$f" ]; then echo "FALTA archivo: $f"; exit 1; fi
+          done
+          echo "Archivos de autenticación presentes"
+
+      - name: Ejecutar suite de tests
+        run: |
+          python -m unittest discover -s tests -t . -v
+          echo "Tests OK"
+
+  # ------------------------------------------------------------------
+  # 2. MIRROR SYNC: verifica que deploy-svd está sincronizado
+  # ------------------------------------------------------------------
+  mirror-sync:
+    name: "Verificación de sincronización (mirror deploy-svd)"
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - name: Checkout SVD-Moderno
+        uses: actions/checkout@v4
+
+      - name: Checkout deploy-svd (mirror)
+        uses: actions/checkout@v4
+        with:
+          repository: VicenteLagos/deploy-svd
+          path: .mirror
+
+      - name: Comparar archivos críticos
+        run: |
+          # Arquivos que deben coincidir entre el repo de código y el mirror.
+          # (app.py, db.py y los templates de autenticación.)
+          ok=1
+          for f in app.py db.py templates/base.html templates/login.html \
+                   templates/register.html templates/perfil.html; do
+            a="$f"
+            b=".mirror/app-srv/svd-modern-app/$f"
+            if [ ! -f "$b" ]; then
+              echo "FALTA en el mirror: $b"
+              ok=0
+              continue
+            fi
+            if ! diff -q "$a" "$b" >/dev/null; then
+              echo "Desincronizado: $f"
+              diff "$a" "$b" | head -30
+              ok=0
+            else
+              echo "OK: $f sincronizado"
+            fi
+          done
+          if [ "$ok" -eq 0 ]; then
+            echo "::error::El mirror deploy-svd está desincronizado con SVD-Moderno."
+            echo "::error::Sincroniza localmente (rsync) y publica el mirror antes de mergear."
+            exit 1
+          fi
+          echo "Mirror sincronizado correctamente"
