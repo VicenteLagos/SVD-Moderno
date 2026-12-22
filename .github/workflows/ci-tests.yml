@@ -23,6 +23,9 @@ on:
 
 env:
   PYTHON_VERSION: "3.12"
+  # secrets no se puede probar en las condicionales de jobs/steps; se expone
+  # a través de env (que sí lo permite) para activar u omitir el mirror-sync.
+  HAS_MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN != '' }}
 
 jobs:
   # ------------------------------------------------------------------
@@ -70,6 +73,9 @@ jobs:
 
   # ------------------------------------------------------------------
   # 2. MIRROR SYNC: verifica que deploy-svd está sincronizado
+  #    (solo si existe el secret MIRROR_TOKEN; las condicionales de job
+  #    solo aceptan github/inputs/needs/vars, así que el switch se expone
+  #    vía env del workflow y se evalúa a nivel de pasos)
   # ------------------------------------------------------------------
   mirror-sync:
     name: "Verificación de sincronización (mirror deploy-svd)"
@@ -80,7 +86,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Checkout deploy-svd (mirror)
-        if: ${{ secrets.MIRROR_TOKEN != '' }}
+        if: ${{ env.HAS_MIRROR_TOKEN == 'true' }}
         uses: actions/checkout@v4
         with:
           repository: VicenteLagos/deploy-svd
@@ -89,7 +95,7 @@ jobs:
           token: ${{ secrets.MIRROR_TOKEN }}
 
       - name: Comparar archivos críticos
-        if: ${{ secrets.MIRROR_TOKEN != '' }}
+        if: ${{ env.HAS_MIRROR_TOKEN == 'true' }}
         run: |
           # Arquivos que deben coincidir entre el repo de código y el mirror.
           # (app.py, db.py y los templates de autenticación.)
@@ -119,7 +125,7 @@ jobs:
           echo "Mirror sincronizado correctamente"
 
       - name: Aviso si no hay token de mirror
-        if: ${{ secrets.MIRROR_TOKEN == '' }}
+        if: ${{ env.HAS_MIRROR_TOKEN == 'false' }}
         run: |
           echo "::warning::No existe el secret MIRROR_TOKEN en SVD-Moderno."
           echo "::warning::El check de sincronización con deploy-svd quedó OMITIDO."
