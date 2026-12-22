@@ -58,6 +58,7 @@ jobs:
         run: |
           python -m py_compile \
             app.py \
+            db.py \
             updater.py \
             verify_pairs.py \
             report_pdf.py \
@@ -65,6 +66,7 @@ jobs:
             parsers/rep_parser.py \
             parsers/ins_parser.py \
             parsers/int_parser.py \
+            parsers/det_parser.py \
             parsers/mdb_parser.py
           echo "Sintaxis OK"
 
@@ -80,16 +82,23 @@ jobs:
 
       - name: Smoke test (arrancar servidor + probar endpoints)
         run: |
+          # Prepárala base de datos con un usuario APROBADO para poder
+          # iniciar sesión: el middleware de auth protege todas las rutas,
+          # así que el smoke test necesita una sesión válida. Se usan
+          # db.create_user/db.hash_password para que el formato del hash
+          # sea coherente con lo que valida la ruta /login.
+          python -c "import db; db.create_user('ci@sag.gob.cl', db.hash_password('ci-pw'), status='approved'); print('Usuario CI creado (approved)')"
+
           # Arranca el servidor en el MISMO modo que lo corre el .exe
           # (sin reloader, sin debug): un solo proceso, sin forks.
           python -c "from app import app; app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)" > server.log 2>&1 &
           SERVER_PID=$!
 
-          # Espera a que /api/status devuelva "online" (máx 30 s)
+          # Espera a que el servidor responda en una ruta pública (/login) (máx 30 s)
           ok=""
           for i in $(seq 1 30); do
-            body=$(curl -s http://127.0.0.1:5000/api/status 2>/dev/null || true)
-            if echo "$body" | grep -q '"online"'; then ok=1; break; fi
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/login 2>/dev/null || true)
+            if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 1
           done
           if [ -z "$ok" ]; then
@@ -100,9 +109,26 @@ jobs:
           fi
           echo "Servidor online."
 
-          # Comprueba los endpoints de archivos y servicios (deben dar 200)
+          # El middleware de auth debe proteger las rutas: sin sesión,
+          # "/" debe redirigir (302) a /login.
+          code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:5000/")
+          loc=$(curl -s -o /dev/null -w "%{redirect_url}" "http://127.0.0.1:5000/")
+          echo "GET / sin sesion -> ${code} (redirect: ${loc})"
+          if [ "$code" != "302" ]; then
+            echo "La ruta protegida no redirige a login. Log:"
+            cat server.log
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+
+          # Inicia sesión con el usuario CI (guarda la cookie de sesion).
+          curl -s -c /tmp/ci-cookies.txt -o /dev/null \
+            -d "email=ci@sag.gob.cl&password=ci-pw" \
+            "http://127.0.0.1:5000/login"
+
+          # Con sesion activa, los endpoints de archivos y servicios deben dar 200
           for ep in "/" "/api/status" "/api/files" "/favicon.ico"; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:5000${ep}")
+            code=$(curl -s -b /tmp/ci-cookies.txt -o /dev/null -w "%{http_code}" "http://127.0.0.1:5000${ep}")
             echo "GET ${ep} -> ${code}"
             if [ "$code" != "200" ]; then
               echo "Endpoint ${ep} devolvió ${code}. Log:"
@@ -114,10 +140,11 @@ jobs:
 
           # La config SAG debe estar servida (marcador ASCII: jsonify escapa
           # los acentos a \uXXXX, así que no buscamos la palabra con tilde).
-          if curl -s http://127.0.0.1:5000/api/status | grep -q "Programa Origen"; then
+          if curl -s -b /tmp/ci-cookies.txt http://127.0.0.1:5000/api/status | grep -q "Programa Origen"; then
             echo "Config SAG OK"
           else
             echo "Falta la config SAG en /api/status"
+            kill "$SERVER_PID" 2>/dev/null || true
             exit 1
           fi
 

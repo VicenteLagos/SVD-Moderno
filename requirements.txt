@@ -5,3 +5,10 @@ pandas>=2.0.0
 openpyxl>=3.1.0
 werkzeug>=2.3.0
 reportlab>=4.0.0
+
+# Firebase Authentication
+pyrebase4>=4.5.0
+python-dotenv>=1.0.0
+
+# Autenticación local (hashing de contraseñas)
+bcrypt>=4.0.0
