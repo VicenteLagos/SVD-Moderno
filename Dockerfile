@@ -1,39 +1,42 @@
-# Dockerfile para SVD Modern App
+# syntax=docker/dockerfile:1
 FROM python:3.11-slim
 
-# Evitar buffer de stdout para logs en Railway
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FLASK_APP=app.py \
+    FLASK_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=5000 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Variables de entorno para Flask
-ENV FLASK_APP=app.py
-ENV FLASK_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=5000
-
-# Crear directorio de trabajo
 WORKDIR /app
 
-# Instalar dependencias del sistema
-# libarchive-tools (bsdtar): backend de extracción RAR5 para rarfile
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     libarchive-tools \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copiar requirements antes (para cache)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt ./requirements.txt
+RUN python -m pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
 
-# Copiar código de la aplicación
-COPY . .
+COPY *.py ./
+COPY parsers ./parsers
+COPY templates ./templates
+COPY static ./static
+COPY db ./db
+COPY data ./data
+COPY project_context ./project_context
 
-# Crear usuario no root por seguridad
-RUN useradd -m appuser && chown -R appuser:appuser /app
+RUN mkdir -p /app/imports /app/.data /app/.data/.meta /app/data/des /app/data/ins /app/data/rep /app/data/int /app/data/det /app/data/txt \
+    && useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+
 USER appuser
 
-# Puerto que Railway usará
 EXPOSE 5000
 
-# Comando de ejecución con Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "app:app"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl --fail --silent --show-error http://127.0.0.1:5000/login >/dev/null || exit 1
+
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "8", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-", "app:app"]

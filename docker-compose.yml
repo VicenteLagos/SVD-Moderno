@@ -1,21 +1,39 @@
 services:
   svd-app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: svd-modern-app
-    ports:
-      - "5000:5000"
-    env_file:
-      - .env
-    volumes:
-      # Persistencia: lo que se suba desde la web queda en el host
-      - ./data:/app/data
-      - ./imports:/app/imports
-      - ./static/videos:/app/static/videos
-      - ./.data:/app/.data
-      - ./db:/app/db
     restart: unless-stopped
+    ports:
+      - "${SVD_PORT:-5000}:5000"
+    env_file:
+      - path: .env
+        required: false
     environment:
-      # Variables para producción
-      - FLASK_ENV=production
-      - HOST=0.0.0.0
-      - PORT=5000
+      FLASK_APP: app.py
+      FLASK_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5000
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - svd_data:/app/data
+      - svd_imports:/app/imports
+      - svd_state:/app/.data
+      - svd_db:/app/db
+      - svd_static_videos:/app/static/videos
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:5000/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    init: true
+
+volumes:
+  svd_data:
+  svd_imports:
+  svd_state:
+  svd_db:
+  svd_static_videos:

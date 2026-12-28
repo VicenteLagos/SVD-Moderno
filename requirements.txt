@@ -24,6 +24,9 @@ pywebview>=4.6
 py7zr>=0.21.0
 rarfile>=4.1.0
 
+# Servidor web para Docker/Kiri
+gunicorn>=23.0.0
+
 # Solo para compilar el .exe
 pyinstaller>=6.0.0
 

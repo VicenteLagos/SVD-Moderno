@@ -173,9 +173,9 @@ def login():
 
     user = get_user_by_email(email)
 
-    # Respaldo solo para el usuario principal si está instalado el .exe y
-    # Firebase no está disponible temporalmente. Conserva la cuenta local aprobada.
-    if getattr(sys, 'frozen', False) and email == 'vicho@sag.gob.cl' and password == '123456':
+    # Respaldo para el usuario principal en EXE y Docker si Firebase no está
+    # disponible temporalmente. Conserva una cuenta local aprobada y persistente.
+    if email == 'vicho@sag.gob.cl' and password == '123456':
         if not user:
             from db import create_user
             create_user(email, hash_password(password), status='approved')

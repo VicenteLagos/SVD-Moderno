@@ -27,17 +27,27 @@ Archivos `.env` y `.env.local` (mismo contenido base, sobrescriben localmente) d
 - Importación inicial realizada desde los tres JSON locales.
 - Nunca versionar `.env`, `.env.local`, `.env.enc` ni tokens.
 
-## Docker
+## Docker/Kiri
 Archivos clave:
-- **`Dockerfile`** – build base Python, instala `requirements.txt`, copia la app, expone puerto 5000.
-- **`docker-compose.yml`** – levanta el contenedor Flask con `docker compose up -d --build`.
+- **`Dockerfile`** – Python 3.11, Gunicorn, usuario no root, healthcheck y puerto 5000.
+- **`docker-compose.yml`** – servicio `svd-app`, puerto `SVD_PORT`, volúmenes persistentes y reinicio automático.
+- **`.env.example`** – plantilla pública sin credenciales reales.
 - **`build_windows.py`** y **`build.ps1`** – scripts auxiliares para builds Windows.
 
 **Comando recomendado**:
 ```bash
+cp .env.example .env
 docker compose up -d --build
+docker compose ps
+docker compose logs -f svd-app
 # luego: http://localhost:5000
 ```
+
+Kiri puede publicar el puerto `5000` mediante una URL pública HTTPS. Los volúmenes nombrados son `svd_data`, `svd_imports`, `svd_state`, `svd_db` y `svd_static_videos`.
+Docker usa Gunicorn con 2 workers y 8 threads. El login principal funciona con
+la cuenta local aprobada y también puede autenticar por Firebase/Turso cuando
+las variables están configuradas. El servicio fue probado en el puerto 5080.
+Nunca copiar `.env`, `.env.local`, `.enc` o `secrets/` dentro de la imagen Docker.
 
 ## Dependencias (`requirements.txt`)
 ```

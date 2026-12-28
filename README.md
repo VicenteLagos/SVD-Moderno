@@ -68,12 +68,23 @@ Es una **aplicación web intuitiva** que te ayuda a **gestionar toda la document
 ### ⚡ Opción más rápida: Docker (recomendado)
 
 ```bash
-# Levanta la aplicación
+# Preparar variables locales (Firebase/Turso opcionales)
+cp .env.example .env
+
+# Levantar la aplicación con Docker Compose
 docker compose up -d --build
+
+# Ver estado y logs
+docker compose ps
+docker compose logs -f svd-app
 
 # Accede desde tu navegador
 http://localhost:5000
 ```
+
+Para compartirla mediante Kiri, expone el puerto `5000` del servicio Docker
+(o el puerto definido en `SVD_PORT`). Compose mantiene datos en volúmenes
+nombrados y puede reiniciar la app con `docker compose restart svd-app`.
 
 ### 💻 Instalación en Windows
 
