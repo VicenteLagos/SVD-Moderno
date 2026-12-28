@@ -1,754 +1,754 @@
 [
   {
-    "nombre_planta": "RIO BLANCO GRANEROS",
-    "codigo_planta": "582"
+    "codigo_planta": "001",
+    "nombre_planta": "CONDESA CHILE LTDA."
   },
   {
-    "nombre_planta": "RIO BLANCO GRANEROS",
-    "codigo_planta": "856"
+    "codigo_planta": "004",
+    "nombre_planta": "COMERCIALIZADORA MARIO ALBERTO DONOSO PINOCHET E.I.R.L."
   },
   {
-    "nombre_planta": "RIO BLANCO RANCAGUA",
-    "codigo_planta": "578"
+    "codigo_planta": "004",
+    "nombre_planta": "SOCIEDAD MAILEN SPA"
   },
   {
-    "nombre_planta": "PLANTA LOS LIRIOS",
-    "codigo_planta": "270"
+    "codigo_planta": "004",
+    "nombre_planta": "VARI FRUIT SPA"
   },
   {
-    "nombre_planta": "SFG MOSTAZAL",
-    "codigo_planta": "202"
+    "codigo_planta": "017",
+    "nombre_planta": "AGRICOLA JULIA LIMITADA"
   },
   {
-    "nombre_planta": "RANCO",
-    "codigo_planta": "947"
+    "codigo_planta": "025",
+    "nombre_planta": "EL MOLINO"
   },
   {
-    "nombre_planta": "VERFRUT LOS LIRIOS",
-    "codigo_planta": "792"
+    "codigo_planta": "033",
+    "nombre_planta": "CHILE FOOD S.A"
   },
   {
-    "nombre_planta": "CENTRAL FRUTICOLA TUNICHE",
-    "codigo_planta": "100"
+    "codigo_planta": "051",
+    "nombre_planta": "AGROMER LTDA."
   },
   {
-    "nombre_planta": "FRUTAFE",
-    "codigo_planta": "356"
+    "codigo_planta": "068",
+    "nombre_planta": "DESHIDRATADOS SANTA MARTA S.A."
   },
   {
-    "nombre_planta": "PARMEX S.A.",
-    "codigo_planta": "719"
+    "codigo_planta": "070",
+    "nombre_planta": "DESHIDRATADORA LAS TRES ERRRES AGROCODEGUA LTDA"
   },
   {
-    "nombre_planta": "FRESH LAND PLANTA LAS TORRES",
-    "codigo_planta": "403"
+    "codigo_planta": "074",
+    "nombre_planta": "SOCIEDAD AGRICOLA AMANCAI LTDA"
   },
   {
-    "nombre_planta": "CHANCON",
-    "codigo_planta": "797"
+    "codigo_planta": "075",
+    "nombre_planta": "KMC FRUTT SPA"
   },
   {
-    "nombre_planta": "FRESH LAND CHILE S. A.",
-    "codigo_planta": "716"
+    "codigo_planta": "077",
+    "nombre_planta": "PACIFIC NUT COMPANY S.A."
   },
   {
-    "nombre_planta": "AGRICOLA VIAL Y CIA.S.A.",
-    "codigo_planta": "633"
+    "codigo_planta": "088",
+    "nombre_planta": "AUSTRAL SEED COATING S.A."
   },
   {
-    "nombre_planta": "LOS NOBLES S.A",
-    "codigo_planta": "207"
+    "codigo_planta": "100",
+    "nombre_planta": "CENTRAL FRUTICOLA TUNICHE"
   },
   {
-    "nombre_planta": "ALCALDE SA",
-    "codigo_planta": "123"
+    "codigo_planta": "104",
+    "nombre_planta": "DOPON E.I.R.L"
   },
   {
-    "nombre_planta": "C.F. MANUEL RODRIGUEZ",
-    "codigo_planta": "618"
+    "codigo_planta": "115",
+    "nombre_planta": "SOUTHERN FRUIT PLANTA SANTA ANA"
   },
   {
-    "nombre_planta": "SAN DIEGO",
-    "codigo_planta": "674"
+    "codigo_planta": "116",
+    "nombre_planta": "AGRICOLA DE GRANEROS LTDA"
   },
   {
-    "nombre_planta": "PERMANZ LIMITADA",
-    "codigo_planta": "296"
+    "codigo_planta": "117",
+    "nombre_planta": "INVERSIONES LA VIÑA LIMITADA"
   },
   {
-    "nombre_planta": "DOLE LAS TORRES",
-    "codigo_planta": "252"
+    "codigo_planta": "120",
+    "nombre_planta": "FRIGORIFICO SAN PEDRO"
   },
   {
-    "nombre_planta": "AGRICOLA Y PACKING CACHAPOAL S.A",
-    "codigo_planta": "292"
+    "codigo_planta": "123",
+    "nombre_planta": "ALCALDE SA"
   },
   {
-    "nombre_planta": "FRIO LORETO LTDA",
-    "codigo_planta": "567"
+    "codigo_planta": "123",
+    "nombre_planta": "FRIOMACH SPA"
   },
   {
-    "nombre_planta": "SERVICIOS AGROINDUSTRIALES SUBSOLE(RGUA)",
-    "codigo_planta": "817"
+    "codigo_planta": "124",
+    "nombre_planta": "DELIPACK SPA"
   },
   {
-    "nombre_planta": "PAN DE AZUCAR",
-    "codigo_planta": "664"
+    "codigo_planta": "129",
+    "nombre_planta": "MASSAI PLANTA LA TOPADA"
   },
   {
-    "nombre_planta": "UNIFRUTTI PLANTA REQUINOA",
-    "codigo_planta": "552"
+    "codigo_planta": "129",
+    "nombre_planta": "AGROSAN S.A. 2"
   },
   {
-    "nombre_planta": "EL PIDEN",
-    "codigo_planta": "380"
+    "codigo_planta": "132",
+    "nombre_planta": "PLANTA PACKING CODEGUA SA"
   },
   {
-    "nombre_planta": "GB SERVICES S.A.",
-    "codigo_planta": "690"
+    "codigo_planta": "134",
+    "nombre_planta": "SERVIFRUT"
   },
   {
-    "nombre_planta": "CHAMONATE SPA",
-    "codigo_planta": "406"
+    "codigo_planta": "134",
+    "nombre_planta": "SOCIEDAD AGRICOLA PAILLALEN SPA"
   },
   {
-    "nombre_planta": "GEOSERVICE LTDA.",
-    "codigo_planta": "388"
+    "codigo_planta": "154",
+    "nombre_planta": "AGRICOLA LAS DELICIAS"
   },
   {
-    "nombre_planta": "PLANTA PACKING CODEGUA SA",
-    "codigo_planta": "132"
+    "codigo_planta": "161",
+    "nombre_planta": "INMOBILIARIA AGRICOLA SPA"
   },
   {
-    "nombre_planta": "SERVICE S A",
-    "codigo_planta": "617"
+    "codigo_planta": "161",
+    "nombre_planta": "INMOBILIARIA AGRICOLA SPA"
   },
   {
-    "nombre_planta": "INMOBILIARIA Y COMERCIAL SANTA CLARA SA",
-    "codigo_planta": "641"
+    "codigo_planta": "170",
+    "nombre_planta": "PLANTA SOL VERDE"
   },
   {
-    "nombre_planta": "SAN ISIDRO",
-    "codigo_planta": "318"
+    "codigo_planta": "176",
+    "nombre_planta": "COMERCIAL PACIFIC"
   },
   {
-    "nombre_planta": "KW EXPORTS SA",
-    "codigo_planta": "186"
+    "codigo_planta": "186",
+    "nombre_planta": "KW EXPORTS SA"
   },
   {
-    "nombre_planta": "MASSAI PLANTA LA TOPADA",
-    "codigo_planta": "129"
+    "codigo_planta": "189",
+    "nombre_planta": "MONSANTO CHILE ESTACION EXPERIMENTAL"
   },
   {
-    "nombre_planta": "CENTRAL FRUTICOLA LA COMPAÑIA",
-    "codigo_planta": "635"
+    "codigo_planta": "194",
+    "nombre_planta": "SOCIEDAD AGRICOLA KAULEN WESTERMEYER LIMITADA"
   },
   {
-    "nombre_planta": "PACKING SAN FRANCISCO",
-    "codigo_planta": "507"
+    "codigo_planta": "200",
+    "nombre_planta": "FUNDO PAIHUEN"
   },
   {
-    "nombre_planta": "LIMAGRAIN CHILE LTDA.",
-    "codigo_planta": "464"
+    "codigo_planta": "202",
+    "nombre_planta": "SFG MOSTAZAL"
   },
   {
-    "nombre_planta": "SOCIEDAD AGRICOLA WINTER SEED LIMITADA",
-    "codigo_planta": "659"
+    "codigo_planta": "203",
+    "nombre_planta": "GREENSEED GRANEROS"
   },
   {
-    "nombre_planta": "FRIOMACH SERVICE LTDA",
-    "codigo_planta": "569"
+    "codigo_planta": "204",
+    "nombre_planta": "HACIENDA CHADA LAS DELICIAS"
   },
   {
-    "nombre_planta": "AGRICOLA YANTEN",
-    "codigo_planta": "219"
+    "codigo_planta": "207",
+    "nombre_planta": "LOS NOBLES S.A"
   },
   {
-    "nombre_planta": "AGRICOLA LAS DELICIAS",
-    "codigo_planta": "154"
+    "codigo_planta": "209",
+    "nombre_planta": "AGROINDUSTRIAL FRUANDEX LTDA."
   },
   {
-    "nombre_planta": "SANTA LUISA",
-    "codigo_planta": "943"
+    "codigo_planta": "211",
+    "nombre_planta": "FRUTICOLA SANTA JULIA LTDA."
   },
   {
-    "nombre_planta": "AGROELITE LIMITADA",
-    "codigo_planta": "318"
+    "codigo_planta": "216",
+    "nombre_planta": "VIVERO DEL SUR-SOC DE SERV AGRONOMICOS LTDA"
   },
   {
-    "nombre_planta": "PLANTA SOL VERDE",
-    "codigo_planta": "170"
+    "codigo_planta": "217",
+    "nombre_planta": "FELIPE ONOFRE MIRANDA SEPULVEDA"
   },
   {
-    "nombre_planta": "FRIGORIFICO EXPORTADORA QUINTAY S.A.",
-    "codigo_planta": "437"
+    "codigo_planta": "219",
+    "nombre_planta": "AGRICOLA YANTEN"
   },
   {
-    "nombre_planta": "PLANTA AGROINDUSTRIAL Y COMERCIAL SUPERFRUIT LTDA",
-    "codigo_planta": "637"
+    "codigo_planta": "220",
+    "nombre_planta": "SAN JOSE FARMS REQUINOA"
   },
   {
-    "nombre_planta": "PLANTA AGROINDUSTRIAL Y COMERCIAL SUPERFRUIT LTDA",
-    "codigo_planta": "637"
+    "codigo_planta": "221",
+    "nombre_planta": "LA CAPILLA"
   },
   {
-    "nombre_planta": "PACKING CAROLINA",
-    "codigo_planta": "687"
+    "codigo_planta": "225",
+    "nombre_planta": "AGISEL NUT"
   },
   {
-    "nombre_planta": "RENTA FRUT S A",
-    "codigo_planta": "615"
+    "codigo_planta": "226",
+    "nombre_planta": "DESHIDRATADORA LOS PINOS"
   },
   {
-    "nombre_planta": "SOC AGRIC Y COM SAN GABRIEL LTDA",
-    "codigo_planta": "434"
+    "codigo_planta": "228",
+    "nombre_planta": "COTEXPORT"
   },
   {
-    "nombre_planta": "PACKING G ZANELLI",
-    "codigo_planta": "598"
+    "codigo_planta": "234",
+    "nombre_planta": "SOUTHERN FRUIT PLANTA ROSARIO"
   },
   {
-    "nombre_planta": "SERVIFRUT",
-    "codigo_planta": "134"
+    "codigo_planta": "236",
+    "nombre_planta": "PLANTA SOL VERDE ROSARIO"
   },
   {
-    "nombre_planta": "COMERCIAL FOP E HIJOS LIMITADA",
-    "codigo_planta": "663"
+    "codigo_planta": "241",
+    "nombre_planta": "ALIMENTOS CHILE S.A."
   },
   {
-    "nombre_planta": "MASSAI PLANTA SANTA ELENA",
-    "codigo_planta": "855"
+    "codigo_planta": "245",
+    "nombre_planta": "HUERTO SANTA ANTONIA"
   },
   {
-    "nombre_planta": "MASSAI PLANTA SAN RAMON",
-    "codigo_planta": "856"
+    "codigo_planta": "247",
+    "nombre_planta": "AGROINDUSTRIAS LOS ALMENDROS DE GULTRO LTDA."
   },
   {
-    "nombre_planta": "AGROSERVICIOS CHUMAQUITO LTDA",
-    "codigo_planta": "824"
+    "codigo_planta": "250",
+    "nombre_planta": "BOSQUE GRANDE LTDA."
   },
   {
-    "nombre_planta": "SOUTHERN FRUIT PLANTA SANTA ANA",
-    "codigo_planta": "115"
+    "codigo_planta": "251",
+    "nombre_planta": "FUNDO TUNCA ARRIBA S.A."
   },
   {
-    "nombre_planta": "AGROSERCOM PACKING Y FRIO SA",
-    "codigo_planta": "717"
+    "codigo_planta": "252",
+    "nombre_planta": "DOLE LAS TORRES"
   },
   {
-    "nombre_planta": "EL PARRONAL",
-    "codigo_planta": "988"
+    "codigo_planta": "260",
+    "nombre_planta": "SGS CHILE LTDA"
   },
   {
-    "nombre_planta": "CONFREX SPA",
-    "codigo_planta": "635"
+    "codigo_planta": "267",
+    "nombre_planta": "SEMILLAS TUNICHE LTDA"
   },
   {
-    "nombre_planta": "HUERTOS FENIX",
-    "codigo_planta": "385"
+    "codigo_planta": "270",
+    "nombre_planta": "PLANTA LOS LIRIOS"
   },
   {
-    "nombre_planta": "PACKING SANTA MARIA",
-    "codigo_planta": "648"
+    "codigo_planta": "275",
+    "nombre_planta": "AGRICOLA MILLAHUE"
   },
   {
-    "nombre_planta": "SEMILLAS TUNICHE LTDA",
-    "codigo_planta": "267"
+    "codigo_planta": "283",
+    "nombre_planta": "CHILE FOOD S.A"
   },
   {
-    "nombre_planta": "MONSANTO CHILE ESTACION EXPERIMENTAL",
-    "codigo_planta": "189"
+    "codigo_planta": "292",
+    "nombre_planta": "AGRICOLA Y PACKING CACHAPOAL S.A"
   },
   {
-    "nombre_planta": "MONSANTO CHILE ESTACION EXPERIMENTAL",
-    "codigo_planta": "544"
+    "codigo_planta": "296",
+    "nombre_planta": "PERMANZ LIMITADA"
   },
   {
-    "nombre_planta": "SEMILLAS KWS CHILE LTDA",
-    "codigo_planta": "369"
+    "codigo_planta": "304",
+    "nombre_planta": "GREEN PACK SERVICES SPA"
   },
   {
-    "nombre_planta": "PLANTA GREEN SEED",
-    "codigo_planta": "883"
+    "codigo_planta": "308",
+    "nombre_planta": "AGRÍCOLA ANDES SEEDS LTDA"
   },
   {
-    "nombre_planta": "PLANTA SAN VICTOR",
-    "codigo_planta": "355"
+    "codigo_planta": "318",
+    "nombre_planta": "SAN ISIDRO"
   },
   {
-    "nombre_planta": "GREENSEED GRANEROS",
-    "codigo_planta": "203"
+    "codigo_planta": "318",
+    "nombre_planta": "AGROELITE LIMITADA"
   },
   {
-    "nombre_planta": "DOLE LAS COLORADAS",
-    "codigo_planta": "609"
+    "codigo_planta": "324",
+    "nombre_planta": "AGROCOMERCIAL REMANSO S.A."
   },
   {
-    "nombre_planta": "PACKING Y SERVICIOS SANTA ROSA S.A",
-    "codigo_planta": "907"
+    "codigo_planta": "325",
+    "nombre_planta": "SYNGENTA SA"
   },
   {
-    "nombre_planta": "PACKING FRIGORIFICO PAN DE AZUCAR",
-    "codigo_planta": "985"
+    "codigo_planta": "337",
+    "nombre_planta": "SOCIEDAD DE INVERSIONES FRULAC LTDA"
   },
   {
-    "nombre_planta": "FRESH FRUIT SERVICES",
-    "codigo_planta": "740"
+    "codigo_planta": "347",
+    "nombre_planta": "VIVEROS REQUINOA LTDA."
   },
   {
-    "nombre_planta": "PACKING FRIGORIFICO EL TREBOL",
-    "codigo_planta": "482"
+    "codigo_planta": "355",
+    "nombre_planta": "PLANTA SAN VICTOR"
   },
   {
-    "nombre_planta": "AGROMER LTDA.",
-    "codigo_planta": "051"
+    "codigo_planta": "356",
+    "nombre_planta": "FRUTAFE"
   },
   {
-    "nombre_planta": "FUNDO PAIHUEN",
-    "codigo_planta": "200"
+    "codigo_planta": "361",
+    "nombre_planta": "SATUS AGER CHILE SPA"
   },
   {
-    "nombre_planta": "CONDESA CHILE LTDA.",
-    "codigo_planta": "001"
+    "codigo_planta": "367",
+    "nombre_planta": "NUNHEMS CHILE S.A."
   },
   {
-    "nombre_planta": "HACIENDA CHADA LAS DELICIAS",
-    "codigo_planta": "204"
+    "codigo_planta": "369",
+    "nombre_planta": "SEMILLAS KWS CHILE LTDA"
   },
   {
-    "nombre_planta": "VIVERO DEL SUR-SOC DE SERV AGRONOMICOS LTDA",
-    "codigo_planta": "216"
+    "codigo_planta": "380",
+    "nombre_planta": "EL PIDEN"
   },
   {
-    "nombre_planta": "FRUTICOLA SANTA JULIA LTDA.",
-    "codigo_planta": "211"
+    "codigo_planta": "382",
+    "nombre_planta": "GERARD BRAAK SPA"
   },
   {
-    "nombre_planta": "AGRICOLA JULIA LIMITADA",
-    "codigo_planta": "017"
+    "codigo_planta": "385",
+    "nombre_planta": "HUERTOS FENIX"
   },
   {
-    "nombre_planta": "FRIOPAK SERVICIOS LIMITADA",
-    "codigo_planta": "696"
+    "codigo_planta": "388",
+    "nombre_planta": "GEOSERVICE LTDA."
   },
   {
-    "nombre_planta": "AGROINDUSTRIAL FRUANDEX LTDA.",
-    "codigo_planta": "209"
+    "codigo_planta": "393",
+    "nombre_planta": "SERVICIOS LOS ARRAYANES SPA"
   },
   {
-    "nombre_planta": "COMERCIAL PACIFIC",
-    "codigo_planta": "176"
+    "codigo_planta": "399",
+    "nombre_planta": "3PL SERVICIOS LTDA"
   },
   {
-    "nombre_planta": "FRIGORIFICO SAN PEDRO",
-    "codigo_planta": "120"
+    "codigo_planta": "403",
+    "nombre_planta": "FRESH LAND PLANTA LAS TORRES"
   },
   {
-    "nombre_planta": "SAN JOSE FARMS REQUINOA",
-    "codigo_planta": "220"
+    "codigo_planta": "403",
+    "nombre_planta": "MARCIAL GONZALEZ VIERA PLANTA LAS TORRES"
   },
   {
-    "nombre_planta": "LA CAPILLA",
-    "codigo_planta": "221"
+    "codigo_planta": "406",
+    "nombre_planta": "CHAMONATE SPA"
   },
   {
-    "nombre_planta": "PACIFIC NUT COMPANY S.A.",
-    "codigo_planta": "077"
+    "codigo_planta": "434",
+    "nombre_planta": "SOC AGRIC Y COM SAN GABRIEL LTDA"
   },
   {
-    "nombre_planta": "AGISEL NUT",
-    "codigo_planta": "225"
+    "codigo_planta": "437",
+    "nombre_planta": "FRIGORIFICO EXPORTADORA QUINTAY S.A."
   },
   {
-    "nombre_planta": "DESHIDRATADORA LOS PINOS",
-    "codigo_planta": "226"
+    "codigo_planta": "437",
+    "nombre_planta": "HUELPACK SPA"
   },
   {
-    "nombre_planta": "SYNGENTA SA",
-    "codigo_planta": "325"
+    "codigo_planta": "446",
+    "nombre_planta": "VIVEROS RICHTER CHILE LTDA"
   },
   {
-    "nombre_planta": "COTEXPORT",
-    "codigo_planta": "228"
+    "codigo_planta": "455",
+    "nombre_planta": "PACKING ALDUNATE SPA"
   },
   {
-    "nombre_planta": "AGROINDUSTRIAS LOS ALMENDROS DE GULTRO LTDA.",
-    "codigo_planta": "247"
+    "codigo_planta": "464",
+    "nombre_planta": "LIMAGRAIN CHILE LTDA."
   },
   {
-    "nombre_planta": "INVERSIONES LA VIÑA LIMITADA",
-    "codigo_planta": "117"
+    "codigo_planta": "467",
+    "nombre_planta": "COMERCIALIZADORA GARATE HERMANOS LIMITADA"
   },
   {
-    "nombre_planta": "SOUTHERN FRUIT PLANTA ROSARIO",
-    "codigo_planta": "234"
+    "codigo_planta": "477",
+    "nombre_planta": "EXPORTADORA RANCAGUA S.A."
   },
   {
-    "nombre_planta": "COMERCIAL RUTA AL SUR LIMITADA",
-    "codigo_planta": "675"
+    "codigo_planta": "482",
+    "nombre_planta": "PACKING FRIGORIFICO EL TREBOL"
   },
   {
-    "nombre_planta": "PLANTA SOL VERDE ROSARIO",
-    "codigo_planta": "236"
+    "codigo_planta": "491",
+    "nombre_planta": "ANASAC CHILE S.A."
   },
   {
-    "nombre_planta": "ALIMENTOS CHILE S.A.",
-    "codigo_planta": "241"
+    "codigo_planta": "506",
+    "nombre_planta": "SOUTH SERVICES SPA"
   },
   {
-    "nombre_planta": "DELIPACK SPA",
-    "codigo_planta": "124"
+    "codigo_planta": "507",
+    "nombre_planta": "PACKING SAN FRANCISCO"
   },
   {
-    "nombre_planta": "HUERTO SANTA ANTONIA",
-    "codigo_planta": "245"
+    "codigo_planta": "544",
+    "nombre_planta": "MONSANTO CHILE ESTACION EXPERIMENTAL"
   },
   {
-    "nombre_planta": "SGS CHILE LTDA",
-    "codigo_planta": "260"
+    "codigo_planta": "552",
+    "nombre_planta": "UNIFRUTTI PLANTA REQUINOA"
   },
   {
-    "nombre_planta": "OCTANIS S.A.",
-    "codigo_planta": "791"
+    "codigo_planta": "559",
+    "nombre_planta": "COMERCIALIZADORA Y EXPORTADORA AGROTUNCAHUE LIMITADA"
   },
   {
-    "nombre_planta": "BOSQUE GRANDE LTDA.",
-    "codigo_planta": "250"
+    "codigo_planta": "562",
+    "nombre_planta": "FRAMA PACKING SPA 2"
   },
   {
-    "nombre_planta": "DESHIDRATADOS SANTA MARTA S.A.",
-    "codigo_planta": "068"
+    "codigo_planta": "567",
+    "nombre_planta": "FRIO LORETO LTDA"
   },
   {
-    "nombre_planta": "FUNDO TUNCA ARRIBA S.A.",
-    "codigo_planta": "251"
+    "codigo_planta": "569",
+    "nombre_planta": "FRIOMACH SERVICE LTDA"
   },
   {
-    "nombre_planta": "PRIZE PROSERVICE S.A.",
-    "codigo_planta": "634"
+    "codigo_planta": "575",
+    "nombre_planta": "SOCIEDAD EXPORTADORA ALDUNA LTDA"
   },
   {
-    "nombre_planta": "EL MOLINO",
-    "codigo_planta": "025"
+    "codigo_planta": "577",
+    "nombre_planta": "SOC COM AGRORENTAL LTDA"
   },
   {
-    "nombre_planta": "AGRICOLA MILLAHUE",
-    "codigo_planta": "275"
+    "codigo_planta": "578",
+    "nombre_planta": "RIO BLANCO RANCAGUA"
   },
   {
-    "nombre_planta": "INTERAGRO S.A.",
-    "codigo_planta": "978"
+    "codigo_planta": "578",
+    "nombre_planta": "AGRICOLA GUZMÁN HEFFRON LIMITADA"
   },
   {
-    "nombre_planta": "CHILE FOOD S.A",
-    "codigo_planta": "283"
+    "codigo_planta": "582",
+    "nombre_planta": "RIO BLANCO GRANEROS"
   },
   {
-    "nombre_planta": "CHILE FOOD S.A",
-    "codigo_planta": "033"
+    "codigo_planta": "586",
+    "nombre_planta": "SOCIEDAD EXPORTADORA PAMPA SUR LTDA"
   },
   {
-    "nombre_planta": "GREEN PACK SERVICES SPA",
-    "codigo_planta": "304"
+    "codigo_planta": "588",
+    "nombre_planta": "PLANTA W Y K LIMITADA"
   },
   {
-    "nombre_planta": "AGRICOLA DE GRANEROS LTDA",
-    "codigo_planta": "116"
+    "codigo_planta": "591",
+    "nombre_planta": "NUNHEMS CHILE SPA"
   },
   {
-    "nombre_planta": "SOUTH SERVICES SPA",
-    "codigo_planta": "506"
+    "codigo_planta": "598",
+    "nombre_planta": "PACKING G ZANELLI"
   },
   {
-    "nombre_planta": "GERARD BRAAK SPA",
-    "codigo_planta": "382"
+    "codigo_planta": "598",
+    "nombre_planta": "SEELAND CHILE SPA"
   },
   {
-    "nombre_planta": "DESHIDRATADORA LAS TRES ERRRES AGROCODEGUA LTDA",
-    "codigo_planta": "070"
+    "codigo_planta": "601",
+    "nombre_planta": "NICOLAS FELIPE DIEZ MOREL"
   },
   {
-    "nombre_planta": "AGRÍCOLA ANDES SEEDS LTDA",
-    "codigo_planta": "308"
+    "codigo_planta": "609",
+    "nombre_planta": "DOLE LAS COLORADAS"
   },
   {
-    "nombre_planta": "COMERCIAL LOS ANDES SPA",
-    "codigo_planta": "936"
+    "codigo_planta": "613",
+    "nombre_planta": "DOLE CODEGUA"
   },
   {
-    "nombre_planta": "VIVEROS REQUINOA LTDA.",
-    "codigo_planta": "347"
+    "codigo_planta": "615",
+    "nombre_planta": "RENTA FRUT S A"
   },
   {
-    "nombre_planta": "HM.CLAUSE CHILE S.A.",
-    "codigo_planta": "717"
+    "codigo_planta": "617",
+    "nombre_planta": "SERVICE S A"
   },
   {
-    "nombre_planta": "DOLE CODEGUA",
-    "codigo_planta": "613"
+    "codigo_planta": "618",
+    "nombre_planta": "C.F. MANUEL RODRIGUEZ"
   },
   {
-    "nombre_planta": "ANASAC CHILE S.A.",
-    "codigo_planta": "491"
+    "codigo_planta": "624",
+    "nombre_planta": "MAS NURSERY SPA"
   },
   {
-    "nombre_planta": "AGRICOLA SAN MANUEL SPA.",
-    "codigo_planta": "757"
+    "codigo_planta": "633",
+    "nombre_planta": "AGRICOLA VIAL Y CIA.S.A."
   },
   {
-    "nombre_planta": "AGRICOLA Y FORESTAL VISTA VOLCAN LTDA.",
-    "codigo_planta": "975"
+    "codigo_planta": "634",
+    "nombre_planta": "PRIZE PROSERVICE S.A."
   },
   {
-    "nombre_planta": "MADERAS INSIGNE LTDA.",
-    "codigo_planta": "711"
+    "codigo_planta": "635",
+    "nombre_planta": "CENTRAL FRUTICOLA LA COMPAÑIA"
   },
   {
-    "nombre_planta": "VIVEROS RICHTER CHILE LTDA",
-    "codigo_planta": "446"
+    "codigo_planta": "635",
+    "nombre_planta": "CONFREX SPA"
   },
   {
-    "nombre_planta": "AUSTRAL SEED COATING S.A.",
-    "codigo_planta": "088"
+    "codigo_planta": "635",
+    "nombre_planta": "SOC. COMERCIALIZADORA AGROCOMEX LTDA"
   },
   {
-    "nombre_planta": "AGROCOMERCIAL REMANSO S.A.",
-    "codigo_planta": "324"
+    "codigo_planta": "636",
+    "nombre_planta": "MONSANTO CHILE PLANTA SANTA JULIA"
   },
   {
-    "nombre_planta": "BBT RANCAGUA",
-    "codigo_planta": "808"
+    "codigo_planta": "637",
+    "nombre_planta": "PLANTA AGROINDUSTRIAL Y COMERCIAL SUPERFRUIT LTDA"
   },
   {
-    "nombre_planta": "AGROSAN S.A. 2",
-    "codigo_planta": "129"
+    "codigo_planta": "637",
+    "nombre_planta": "PLANTA AGROINDUSTRIAL Y COMERCIAL SUPERFRUIT LTDA"
   },
   {
-    "nombre_planta": "FRIOMACH SPA",
-    "codigo_planta": "123"
+    "codigo_planta": "641",
+    "nombre_planta": "INMOBILIARIA Y COMERCIAL SANTA CLARA SA"
   },
   {
-    "nombre_planta": "PLANTA W Y K LIMITADA",
-    "codigo_planta": "588"
+    "codigo_planta": "648",
+    "nombre_planta": "PACKING SANTA MARIA"
   },
   {
-    "nombre_planta": "MONSANTO CHILE PLANTA SANTA JULIA",
-    "codigo_planta": "636"
+    "codigo_planta": "659",
+    "nombre_planta": "SOCIEDAD AGRICOLA WINTER SEED LIMITADA"
   },
   {
-    "nombre_planta": "SOCIEDAD EXPORTADORA PAMPA SUR LTDA",
-    "codigo_planta": "586"
+    "codigo_planta": "663",
+    "nombre_planta": "COMERCIAL FOP E HIJOS LIMITADA"
   },
   {
-    "nombre_planta": "NICOLAS FELIPE DIEZ MOREL",
-    "codigo_planta": "601"
+    "codigo_planta": "664",
+    "nombre_planta": "PAN DE AZUCAR"
   },
   {
-    "nombre_planta": "SOCIEDAD AGRICOLA AMANCAI LTDA",
-    "codigo_planta": "074"
+    "codigo_planta": "674",
+    "nombre_planta": "SAN DIEGO"
   },
   {
-    "nombre_planta": "DOPON E.I.R.L",
-    "codigo_planta": "104"
+    "codigo_planta": "675",
+    "nombre_planta": "COMERCIAL RUTA AL SUR LIMITADA"
   },
   {
-    "nombre_planta": "PLANTA MAITENES",
-    "codigo_planta": "801"
+    "codigo_planta": "687",
+    "nombre_planta": "PACKING CAROLINA"
   },
   {
-    "nombre_planta": "3PL SERVICIOS LTDA",
-    "codigo_planta": "399"
+    "codigo_planta": "687",
+    "nombre_planta": "ARA SPA"
   },
   {
-    "nombre_planta": "NUNHEMS CHILE S.A.",
-    "codigo_planta": "367"
+    "codigo_planta": "690",
+    "nombre_planta": "GB SERVICES S.A."
   },
   {
-    "nombre_planta": "COMERCIALIZADORA GARATE HERMANOS LIMITADA",
-    "codigo_planta": "467"
+    "codigo_planta": "696",
+    "nombre_planta": "FRIOPAK SERVICIOS LIMITADA"
   },
   {
-    "nombre_planta": "SOCIEDAD EXPORTADORA GRANEROS WINTER NURSERY SPA",
-    "codigo_planta": "740"
+    "codigo_planta": "711",
+    "nombre_planta": "MADERAS INSIGNE LTDA."
   },
   {
-    "nombre_planta": "FELIPE ONOFRE MIRANDA SEPULVEDA",
-    "codigo_planta": "217"
+    "codigo_planta": "716",
+    "nombre_planta": "FRESH LAND CHILE S. A."
   },
   {
-    "nombre_planta": "SOCIEDAD DE INVERSIONES FRULAC LTDA",
-    "codigo_planta": "337"
+    "codigo_planta": "716",
+    "nombre_planta": "MARCIAL GONZALEZ VIERA"
   },
   {
-    "nombre_planta": "AGRICOLA SAN JOSE DEL ESTERO LTDA",
-    "codigo_planta": "945"
+    "codigo_planta": "717",
+    "nombre_planta": "AGROSERCOM PACKING Y FRIO SA"
   },
   {
-    "nombre_planta": "SOCIEDAD AGRICOLA KAULEN WESTERMEYER LIMITADA",
-    "codigo_planta": "194"
+    "codigo_planta": "717",
+    "nombre_planta": "HM.CLAUSE CHILE S.A."
   },
   {
-    "nombre_planta": "EXPORTADORA RANCAGUA S.A.",
-    "codigo_planta": "477"
+    "codigo_planta": "717",
+    "nombre_planta": "PROVAGRO PACK SPA"
   },
   {
-    "nombre_planta": "AGRICOLA GUZMÁN HEFFRON LIMITADA",
-    "codigo_planta": "578"
+    "codigo_planta": "719",
+    "nombre_planta": "PARMEX S.A."
   },
   {
-    "nombre_planta": "RIO BLANCO GRANEROS SPA",
-    "codigo_planta": "856"
+    "codigo_planta": "740",
+    "nombre_planta": "FRESH FRUIT SERVICES"
   },
   {
-    "nombre_planta": "SOCIEDAD EXPORTADORA ALDUNA LTDA",
-    "codigo_planta": "575"
+    "codigo_planta": "740",
+    "nombre_planta": "SOCIEDAD EXPORTADORA GRANEROS WINTER NURSERY SPA"
   },
   {
-    "nombre_planta": "AGRICOLA MARDONES TRIALS AND WINTER NURSERY SPA",
-    "codigo_planta": "981"
+    "codigo_planta": "745",
+    "nombre_planta": "CHILEFOOD EXPORT LIMITADA LO HERMOGENES"
   },
   {
-    "nombre_planta": "SEELAND CHILE SPA",
-    "codigo_planta": "598"
+    "codigo_planta": "745",
+    "nombre_planta": "ACSA INTERNATIONAL SPA"
   },
   {
-    "nombre_planta": "CHILEFOOD EXPORT LIMITADA LO HERMOGENES",
-    "codigo_planta": "745"
+    "codigo_planta": "754",
+    "nombre_planta": "PACKING Y SERVICIOS CODEGUA SPA"
   },
   {
-    "nombre_planta": "AURIGA RC LIMITADA",
-    "codigo_planta": "960"
+    "codigo_planta": "754",
+    "nombre_planta": "PACKING CODEGUA SPA"
   },
   {
-    "nombre_planta": "SATUS AGER CHILE SPA",
-    "codigo_planta": "361"
+    "codigo_planta": "757",
+    "nombre_planta": "AGRICOLA SAN MANUEL SPA."
   },
   {
-    "nombre_planta": "SERVICIOS LOS ARRAYANES SPA",
-    "codigo_planta": "393"
+    "codigo_planta": "791",
+    "nombre_planta": "OCTANIS S.A."
   },
   {
-    "nombre_planta": "NUNHEMS CHILE SPA",
-    "codigo_planta": "591"
+    "codigo_planta": "792",
+    "nombre_planta": "VERFRUT LOS LIRIOS"
   },
   {
-    "nombre_planta": "PACKING ALDUNATE SPA",
-    "codigo_planta": "455"
+    "codigo_planta": "797",
+    "nombre_planta": "CHANCON"
   },
   {
-    "nombre_planta": "FRIPACK SERVICE SPA",
-    "codigo_planta": "916"
+    "codigo_planta": "801",
+    "nombre_planta": "PLANTA MAITENES"
   },
   {
-    "nombre_planta": "PACKING Y SERVICIOS CODEGUA SPA",
-    "codigo_planta": "754"
+    "codigo_planta": "808",
+    "nombre_planta": "BBT RANCAGUA"
   },
   {
-    "nombre_planta": "SOC. COMERCIALIZADORA AGROCOMEX LTDA",
-    "codigo_planta": "635"
+    "codigo_planta": "811",
+    "nombre_planta": "HACIENDA CHADA LAS DELICIAS."
   },
   {
-    "nombre_planta": "COMERCIALIZADORA ALTAMURA CARLOS FEDERICO E.I.R.L",
-    "codigo_planta": "890"
+    "codigo_planta": "817",
+    "nombre_planta": "SERVICIOS AGROINDUSTRIALES SUBSOLE(RGUA)"
   },
   {
-    "nombre_planta": "KMC FRUTT SPA",
-    "codigo_planta": "075"
+    "codigo_planta": "824",
+    "nombre_planta": "AGROSERVICIOS CHUMAQUITO LTDA"
   },
   {
-    "nombre_planta": "HACIENDA CHADA LAS DELICIAS.",
-    "codigo_planta": "811"
+    "codigo_planta": "829",
+    "nombre_planta": "COMERCIALIZADORA AGROTUNCAHUE 2030 LIMITADA"
   },
   {
-    "nombre_planta": "COMERCIALIZADORA Y EXPORTADORA AGROTUNCAHUE LIMITADA",
-    "codigo_planta": "559"
+    "codigo_planta": "845",
+    "nombre_planta": "RAYUN SEED SERVICES SPA"
   },
   {
-    "nombre_planta": "SOCIEDAD AGRICOLA PAILLALEN SPA",
-    "codigo_planta": "134"
+    "codigo_planta": "855",
+    "nombre_planta": "MASSAI PLANTA SANTA ELENA"
   },
   {
-    "nombre_planta": "AGRICOLA Y COMERCIAL EL ENANO SPA",
-    "codigo_planta": "981"
+    "codigo_planta": "856",
+    "nombre_planta": "RIO BLANCO GRANEROS"
   },
   {
-    "nombre_planta": "FRAMA PACKING SPA 2",
-    "codigo_planta": "562"
+    "codigo_planta": "856",
+    "nombre_planta": "MASSAI PLANTA SAN RAMON"
   },
   {
-    "nombre_planta": "INMOBILIARIA AGRICOLA SPA",
-    "codigo_planta": "161"
+    "codigo_planta": "856",
+    "nombre_planta": "RIO BLANCO GRANEROS SPA"
   },
   {
-    "nombre_planta": "INMOBILIARIA AGRICOLA SPA",
-    "codigo_planta": "161"
+    "codigo_planta": "883",
+    "nombre_planta": "PLANTA GREEN SEED"
   },
   {
-    "nombre_planta": "COMERCIALIZADORA MARIO ALBERTO DONOSO PINOCHET E.I.R.L.",
-    "codigo_planta": "004"
+    "codigo_planta": "890",
+    "nombre_planta": "COMERCIALIZADORA ALTAMURA CARLOS FEDERICO E.I.R.L"
   },
   {
-    "nombre_planta": "ACSA INTERNATIONAL SPA",
-    "codigo_planta": "745"
+    "codigo_planta": "904",
+    "nombre_planta": "BREEDING NURSERY SERVICES SPA"
   },
   {
-    "nombre_planta": "SOC COM AGRORENTAL LTDA",
-    "codigo_planta": "577"
+    "codigo_planta": "907",
+    "nombre_planta": "PACKING Y SERVICIOS SANTA ROSA S.A"
   },
   {
-    "nombre_planta": "MAS NURSERY SPA",
-    "codigo_planta": "624"
+    "codigo_planta": "916",
+    "nombre_planta": "FRIPACK SERVICE SPA"
   },
   {
-    "nombre_planta": "SOCIEDAD MAILEN SPA",
-    "codigo_planta": "004"
+    "codigo_planta": "936",
+    "nombre_planta": "COMERCIAL LOS ANDES SPA"
   },
   {
-    "nombre_planta": "ARA SPA",
-    "codigo_planta": "687"
+    "codigo_planta": "943",
+    "nombre_planta": "SANTA LUISA"
   },
   {
-    "nombre_planta": "PROVAGRO PACK SPA",
-    "codigo_planta": "717"
+    "codigo_planta": "945",
+    "nombre_planta": "AGRICOLA SAN JOSE DEL ESTERO LTDA"
   },
   {
-    "nombre_planta": "VARI FRUIT SPA",
-    "codigo_planta": "004"
+    "codigo_planta": "947",
+    "nombre_planta": "RANCO"
   },
   {
-    "nombre_planta": "MARCIAL GONZALEZ VIERA",
-    "codigo_planta": "716"
+    "codigo_planta": "949",
+    "nombre_planta": "SITIO SAG RANCAGUA"
   },
   {
-    "nombre_planta": "PACKING CODEGUA SPA",
-    "codigo_planta": "754"
+    "codigo_planta": "960",
+    "nombre_planta": "AURIGA RC LIMITADA"
   },
   {
-    "nombre_planta": "RAYUN SEED SERVICES SPA",
-    "codigo_planta": "845"
+    "codigo_planta": "964",
+    "nombre_planta": "AGRICOLA YAMAI LTDA"
   },
   {
-    "nombre_planta": "HUELPACK SPA",
-    "codigo_planta": "437"
+    "codigo_planta": "975",
+    "nombre_planta": "AGRICOLA Y FORESTAL VISTA VOLCAN LTDA."
   },
   {
-    "nombre_planta": "COMERCIALIZADORA AGROTUNCAHUE 2030 LIMITADA",
-    "codigo_planta": "829"
+    "codigo_planta": "978",
+    "nombre_planta": "INTERAGRO S.A."
   },
   {
-    "nombre_planta": "SITIO SAG RANCAGUA",
-    "codigo_planta": "949"
+    "codigo_planta": "981",
+    "nombre_planta": "AGRICOLA MARDONES TRIALS AND WINTER NURSERY SPA"
   },
   {
-    "nombre_planta": "MARCIAL GONZALEZ VIERA PLANTA LAS TORRES",
-    "codigo_planta": "403"
+    "codigo_planta": "981",
+    "nombre_planta": "AGRICOLA Y COMERCIAL EL ENANO SPA"
   },
   {
-    "nombre_planta": "BREEDING NURSERY SERVICES SPA",
-    "codigo_planta": "904"
+    "codigo_planta": "985",
+    "nombre_planta": "PACKING FRIGORIFICO PAN DE AZUCAR"
   },
   {
-    "nombre_planta": "AGRICOLA YAMAI LTDA",
-    "codigo_planta": "964"
+    "codigo_planta": "988",
+    "nombre_planta": "EL PARRONAL"
   }
 ]

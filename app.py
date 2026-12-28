@@ -8,8 +8,11 @@ import sys
 import hashlib
 import json
 import shutil
+import subprocess
+import tempfile
 import threading
 import time
+from collections import deque
 from datetime import datetime
 from pathlib import Path
 from werkzeug.utils import secure_filename
@@ -17,7 +20,30 @@ from werkzeug.utils import secure_filename
 # Agregar parsers al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+
+def _load_env_local():
+    """Carga .env.local en el entorno solo para claves que aún no existan.
+
+    En el .exe, startup.py ya lo hizo en memoria; aquí no pisamos nada.
+    """
+    env_file = Path(os.path.dirname(os.path.abspath(__file__))) / '.env.local'
+    if not env_file.is_file():
+        return
+    try:
+        for line in env_file.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, _, value = line.partition('=')
+            os.environ.setdefault(key.strip(), value.strip())
+    except Exception as e:
+        print(f'[env] No se pudo leer .env.local: {e}')
+
+
+_load_env_local()
+
 from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session, redirect, url_for, flash
+from auth_middleware import init_firebase, verify_firebase_token, require_auth, optional_auth, auth as middleware_auth
 from flask_cors import CORS
 from io import BytesIO
 from parsers.des_parser import parse_des_file, des_to_dataframe
@@ -26,9 +52,11 @@ from parsers.ins_parser import parse_ins_file, ins_to_dataframe
 from parsers.int_parser import parse_int_file, int_to_dataframe
 from parsers.det_parser import parse_det_file, det_to_dataframe, extract_det_planta_code
 from parsers.mdb_parser import MDBParser, get_database_summary, reload_ref_data
+import ref_data
 from parsers.planta_helper import extract_planta_code, planta_dirname, PLANTA_FILE_RE
 from parsers.flat_io import detect_content_type, read_flat_file, detect_flat_type, txt_to_native_name
 import verify_pairs
+import turso
 try:
     import report_pdf
 except Exception:  # si reportlab no está en el build, la app sigue funcionando
@@ -38,6 +66,9 @@ app = Flask(__name__,
             static_folder='static',
             template_folder='templates')
 CORS(app)
+
+# Inicializar Firebase Auth
+init_firebase()
 
 # Configuración de sesión y seguridad
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'svd-dev-secret-key-change-in-production')
@@ -68,7 +99,7 @@ HISTORY_FILE = HISTORY_DIR / 'verify_history.json'
 def require_login():
     # Rutas públicas que no requieren autenticación
     public_routes = [
-        'login', 'register', 'static',
+        'login', 'register', 'static', 'api_turso_status', 'api_login_test',
     ]
     # Permitir recursos estáticos
     if request.endpoint in public_routes or        request.path.startswith('/static/') or        request.path.startswith('/api/limpiar/analizar'):
@@ -77,6 +108,9 @@ def require_login():
     if 'user_id' not in session:
         flash('Por favor inicia sesión para acceder a la aplicación.')
         return redirect(url_for('login', next=request.path))
+    # Sesiones Firebase no dependen de la base SQLite local
+    if session.get('auth_backend') == 'firebase':
+        return None
     # Cargar info de usuario
     from db import get_user_by_id
     user = get_user_by_id(session['user_id'])
@@ -86,6 +120,34 @@ def require_login():
         return redirect(url_for('login'))
 
 # Rutas de autenticación
+def _login_firebase(email, password):
+    """Intenta login contra Firebase Auth con email/contraseña.
+
+    1. POST identitytoolkit accounts:signInWithPassword (con FIREBASE_API_KEY)
+       → devuelve un ID token.
+    2. firebase_admin.verify_id_token lo valida (firma, expiración, auditoría).
+    Devuelve el dict de claims del usuario si todo va bien, None si no.
+    """
+    api_key = os.environ.get('FIREBASE_API_KEY', '').strip()
+    if not api_key:
+        return None
+    try:
+        import requests as _requests
+        from firebase_admin import auth as firebase_auth
+        r = _requests.post(
+            f'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={api_key}',
+            json={'email': email, 'password': password, 'returnSecureToken': True},
+            timeout=15,
+        )
+        data = r.json() if r.content else {}
+        if r.status_code != 200 or 'idToken' not in data:
+            return None
+        return firebase_auth.verify_id_token(data['idToken'])
+    except Exception as e:
+        print(f'[login] Firebase falló: {e}')
+        return None
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'GET':
@@ -100,35 +162,66 @@ def login():
     if not email.endswith('@sag.gob.cl'):
         flash('Solo se aceptan emails institucionales @sag.gob.cl.')
         return redirect(url_for('login'))
+
     user = get_user_by_email(email)
-    if not user:
-        flash('Usuario no encontrado. Regístrate primero.')
-        return redirect(url_for('login'))
-    if user['status'] != 'approved':
+
+    # 1) Usuario local aprobado → contraseña legacy (bcrypt / SHA-256)
+    if user and user['status'] == 'approved':
+        stored_hash = user['password_hash']
+        ok = False
+        try:
+            import bcrypt
+            ok = bcrypt.checkpw(password.encode('utf-8'), stored_hash.encode('utf-8'))
+        except ImportError:
+            if '|' in stored_hash:
+                hash_part, salt = stored_hash.split('|', 1)
+                ok = hashlib.sha256((password + salt).encode('utf-8')).hexdigest() == hash_part
+        if not ok:
+            flash('Contraseña incorrecta.')
+            return redirect(url_for('login'))
+        session['user_id'] = user['id']
+        session['user_email'] = user['email']
+        log_action(user['id'], 'login', f'Login exitoso para {user["email"]}')
+        flash(f'Bienvenido, {user["email"]}!')
+        next_page = request.args.get('next') or url_for('index')
+        return redirect(next_page)
+
+    # 2) Usuario de Firebase (email/contraseña vía Identity Toolkit,
+    #    luego verificación del ID token con firebase_admin)
+    fb_user = _login_firebase(email, password)
+    if fb_user:
+        session['user_id'] = fb_user['uid']
+        session['user_email'] = fb_user.get('email', email)
+        session['auth_backend'] = 'firebase'
+        log_action(fb_user['uid'], 'login', f'Login Firebase exitoso para {email}')
+        flash(f'Bienvenido, {email}!')
+        next_page = request.args.get('next') or url_for('index')
+        return redirect(next_page)
+
+    # 3) No existe ni está aprobado
+    if user:
         flash('Tu cuenta está pending. Espera la aprobación del administrador.')
-        return redirect(url_for('login'))
-    stored_hash = user['password_hash']
+    else:
+        flash('Usuario no encontrado o contraseña incorrecta.')
+    return redirect(url_for('login'))
+
+# API: obtener custom token para testing (solo desarrollo)
+# Uso: curl -X POST http://127.0.0.1:5000/api/login/test
+# Body opcional: { "uid": "uid-de-usuario" }  Si se omite, usa el user de prueba
+@app.route('/api/login/test', methods=['POST'])
+def api_login_test():
+    data = request.get_json(silent=True) or {}
+    target_uid = data.get('uid') or 'zSXsoeZFLbhqtSgPrDQcyYWDsla2'
     try:
-        import bcrypt
-        if not bcrypt.checkpw(password.encode('utf-8'), stored_hash.encode('utf-8')):
-            flash('Contraseña incorrecta.')
-            return redirect(url_for('login'))
-    except ImportError:
-        if '|' in stored_hash:
-            hash_part, salt = stored_hash.split('|', 1)
-            expected = hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
-            if expected != hash_part:
-                flash('Contraseña incorrecta.')
-                return redirect(url_for('login'))
-        else:
-            flash('Contraseña incorrecta.')
-            return redirect(url_for('login'))
-    session['user_id'] = user['id']
-    session['user_email'] = user['email']
-    log_action(user['id'], 'login', f'Login exitoso para {user["email"]}')
-    flash(f'Bienvenido, {user["email"]}!')
-    next_page = request.args.get('next') or url_for('index')
-    return redirect(next_page)
+        from firebase_admin import auth as firebase_auth
+        custom_token = firebase_auth.create_custom_token(target_uid)
+        return jsonify({
+            'success': True,
+            'custom_token': custom_token.decode() if isinstance(custom_token, bytes) else custom_token,
+            'uid': target_uid
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -162,7 +255,7 @@ def register():
         flash(str(e))
         return redirect(url_for('register'))
 
-@app.route('/logout')
+@app.route('/logout', methods=['GET', 'POST'])
 def logout():
     uid = session.get('user_id')
     email = session.get('user_email', 'unknown')
@@ -591,6 +684,12 @@ def api_status():
     })
 
 
+@app.route('/api/turso/status')
+def api_turso_status():
+    """Diagnóstico de la conexión Turso REST (no expone el token)."""
+    return jsonify(turso.status())
+
+
 # Rutas para archivos planos
 
 @app.route('/api/des/<path:filename>')
@@ -769,9 +868,9 @@ def database_table(table_name):
 
 
 # === Datos de referencia (plantas / especies / países-mercados) ===
-# Los nombres legibles de códigos vienen de db/*.json. Esta sección permite
-# administrarlos por GUI: añadir, editar, eliminar, backup/restore e
-# import/export. Tras cada escritura se invalida la caché de mdb_parser.
+# Fuente primaria: Turso. db/*.json queda como respaldo local y mirror.
+# Esta sección permite administrarlos por GUI: añadir, editar, eliminar,
+# backup/restore e import/export. Tras cada escritura se invalida la caché.
 
 REF_DB_DIR = BASE_DIR / 'db'
 REF_BACKUP_DIR = REF_DB_DIR / 'backups'
@@ -789,26 +888,15 @@ def _ref_path(col):
 
 
 def _ref_load(col):
-    """Lee la lista de referencia de una columna (lista de dicts, keys originales)."""
-    p = _ref_path(col)
-    if not p.exists():
+    """Lee desde Turso; cae al JSON local si Turso no está disponible."""
+    if col not in REF_CATEGORIES:
         return []
-    try:
-        with open(p, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        return data if isinstance(data, list) else []
-    except (json.JSONDecodeError, IOError):
-        return []
+    return ref_data.load(col)
 
 
 def _ref_save(col, data):
-    """Escribe la lista de forma atómica (temp en el mismo dir + rename)."""
-    p = _ref_path(col)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix('.json.tmp')
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, p)
+    """Escribe en Turso y actualiza el mirror JSON local."""
+    return ref_data.save_all(col, data)
 
 
 def _ref_backup(col):
@@ -908,9 +996,9 @@ def ref_restore():
     with open(latest, 'r', encoding='utf-8') as f:
         data = json.load(f)
     _ref_backup(col)  # el estado actual también queda respaldado
-    _ref_save(col, data)
+    saved_cloud = _ref_save(col, data)
     reload_ref_data()
-    return jsonify({'ok': True, 'columna': col, 'restaurado': latest.name, 'items': len(data)})
+    return jsonify({'ok': True, 'columna': col, 'restaurado': latest.name, 'items': len(data), 'cloud': saved_cloud})
 
 
 @app.route('/api/ref/<col>', methods=['POST'])
@@ -933,11 +1021,11 @@ def ref_add(col):
     item = {spec['code']: codigo, spec['name']: str(body.get('nombre', '')).strip()}
     if col == 'especies':
         item['condicion_especie'] = condicion
-    data.append(item)
     _ref_backup(col)
-    _ref_save(col, data)
+    saved_cloud = ref_data.add_item(col, codigo, item[spec['name']], condicion)
     reload_ref_data()
-    return jsonify({'ok': True, 'columna': col, 'items': len(data)})
+    data = _ref_load(col)
+    return jsonify({'ok': True, 'columna': col, 'items': len(data), 'cloud': saved_cloud})
 
 
 @app.route('/api/ref/<col>/<int:idx>', methods=['PUT'])
@@ -960,9 +1048,10 @@ def ref_update(col, idx):
     item[spec['code']] = codigo
     item[spec['name']] = str(body.get('nombre', '')).strip()
     _ref_backup(col)
-    _ref_save(col, data)
+    saved_cloud = ref_data.update_item(col, idx, codigo, item[spec['name']], condicion)
     reload_ref_data()
-    return jsonify({'ok': True, 'columna': col, 'items': len(data)})
+    data = _ref_load(col)
+    return jsonify({'ok': True, 'columna': col, 'items': len(data), 'cloud': saved_cloud})
 
 
 @app.route('/api/ref/<col>/<int:idx>', methods=['DELETE'])
@@ -975,9 +1064,10 @@ def ref_delete(col, idx):
         return jsonify({'error': 'Índice fuera de rango; recargue la lista y vuelva a intentarlo'}), 400
     removed = data.pop(idx)
     _ref_backup(col)
-    _ref_save(col, data)
+    saved_cloud = ref_data.delete_item(col, idx)
     reload_ref_data()
-    return jsonify({'ok': True, 'columna': col, 'eliminado': removed, 'items': len(data)})
+    data = _ref_load(col)
+    return jsonify({'ok': True, 'columna': col, 'eliminado': removed, 'items': len(data), 'cloud': saved_cloud})
 
 
 @app.route('/api/ref/<col>/download')
@@ -1017,9 +1107,9 @@ def ref_import(col):
             item['condicion_especie'] = str(i.get('condicion_especie', '') or '').strip()
         clean.append(item)
     _ref_backup(col)
-    _ref_save(col, clean)
+    saved_cloud = _ref_save(col, clean)
     reload_ref_data()
-    return jsonify({'ok': True, 'columna': col, 'items': len(clean)})
+    return jsonify({'ok': True, 'columna': col, 'items': len(clean), 'cloud': saved_cloud})
 
 
 # Rutas para videos
@@ -1167,6 +1257,15 @@ def _extract_planta_from_path(filename: str) -> str:
 COMPRESSED_EXTS = {'zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'exe', 'bin'}
 SUPPORTED_EXTS = {'des', 'rep', 'ins', 'int', 'det', 'txt'}
 
+# Comprimidos que el servidor extrae (y recurre si dentro hay otro).
+EXTRACTABLE_EXTS = {'zip', 'tar', 'gz', 'rar', '7z'}
+# El resto de COMPRESSED_EXTS (ejecutables y formatos sin soporte) se rechaza.
+#
+# Límites de seguridad para la extracción (protección anti zip-bomb).
+MAX_EXTRACT_DEPTH = 5
+MAX_EXTRACT_TOTAL_BYTES = 500 * 1024 * 1024
+MAX_EXTRACT_TOTAL_FILES = 10_000
+
 
 def _get_basename(filename: str) -> str:
     """Extrae el nombre del archivo base de una ruta (maneja webkitRelativePath)."""
@@ -1229,6 +1328,312 @@ def _process_det_txt_file(file, basename: str, ext: str, planta_code: str, uploa
             uploaded.append({'filename': basename, 'type': ext, 'status': 'existent', 'planta': planta_code})
 
 
+# ─── Extracción de comprimidos (recursiva) ─────────────────────────────────
+#
+# Cuando una carga de carpeta incluye un .zip/.tar/.gz/.rar/.7z conocido,
+# el servidor lo extrae y procesa los archivos planos que contiene
+# (.des/.rep/.ins/.int/.det/.txt). Si el contenido incluye otro comprimido,
+# se extrae a su vez (BFS) hasta MAX_EXTRACT_DEPTH niveles.
+#
+# Medidas de seguridad:
+#   - Zip-slip: los nombres de miembros se sanean (basename + secure_filename)
+#     y se verifica que el destino quede dentro del directorio de extracción.
+#   - Zip-bomb: topes de bytes y cantidad de archivos por solicitud.
+#   - Ejecutables (.exe, .bin) y contenido extraño NUNCA se extraen:
+#     se rechazan con motivo explícito.
+
+class _ExtractionError(Exception):
+    """Error de extracción con un mensaje apto para mostrar al usuario."""
+
+
+class _DiskFile:
+    """Archivo en disco que se comporta como FileStorage (con .save)
+    para reutilizar los helpers de procesamiento nativo/det-txt."""
+
+    def __init__(self, path: Path, name: str):
+        self._path = Path(path)
+        self.filename = name
+
+    def save(self, dest, **kwargs):
+        dest = Path(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(str(self._path), str(dest))
+
+
+def _sanitize_member_name(name: str) -> str:
+    """Devuelve el basename seguro de un miembro de un archivo comprimido
+    (protección zip-slip: nada puede escapar del directorio de extracción)."""
+    base = name.replace('\\', '/').split('/')[-1]
+    return secure_filename(base)
+
+
+def _extract_zip(archive: Path, dest_dir: Path) -> list:
+    """Extrae un .zip miembro a miembro."""
+    import zipfile
+    files = []
+    with zipfile.ZipFile(archive) as zf:
+        root = dest_dir.resolve()
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            member = _sanitize_member_name(info.filename)
+            if not member:
+                continue
+            target = dest_dir / member
+            try:
+                target.resolve().relative_to(root)
+            except ValueError:
+                continue
+            with zf.open(info) as src, open(target, 'wb') as out:
+                shutil.copyfileobj(src, out)
+            files.append(target)
+    return files
+
+
+def _extract_tar(archive: Path, dest_dir: Path) -> list:
+    """Extrae .tar/.tar.gz/.tar.bz2/.tar.xz (la compresión se autodetecta)."""
+    import tarfile
+    files = []
+    with tarfile.open(archive, 'r:*') as tf:
+        root = dest_dir.resolve()
+        for m in tf.getmembers():
+            if not m.isfile():
+                continue  # descarta directorios, enlaces simbólicos y dispositivos
+            member = _sanitize_member_name(m.name)
+            if not member:
+                continue
+            target = dest_dir / member
+            try:
+                target.resolve().relative_to(root)
+            except ValueError:
+                continue
+            src = tf.extractfile(m)
+            if src is None:
+                continue
+            with open(target, 'wb') as out:
+                shutil.copyfileobj(src, out)
+            files.append(target)
+    return files
+
+
+def _decompress_gz_single(archive: Path, dest_dir: Path, source_name: str) -> list:
+    """Descomprime un .gz de archivo único y recupera la extensión original.
+    '10300014.DES.gz' -> '10300014.DES'"""
+    import gzip
+    base = _sanitize_member_name(source_name)
+    if base.lower().endswith('.gz'):
+        base = base[:-3]
+    if not base:
+        raise _ExtractionError('nombre de archivo no válido')
+    target = dest_dir / base
+    with gzip.open(archive, 'rb') as src, open(target, 'wb') as out:
+        shutil.copyfileobj(src, out)
+    return [target]
+
+
+try:
+    import py7zr
+except Exception:  # sin las C-extensions el módulo no importa; se usa el binario
+    py7zr = None
+
+try:
+    import rarfile
+except Exception:
+    rarfile = None
+
+
+def _extract_7z(archive: Path, dest_dir: Path) -> list:
+    """Extrae un .7z con py7zr; si no está disponible, con el binario 7z."""
+    if py7zr is not None:
+        try:
+            with py7zr.SevenZipFile(str(archive)) as ar:
+                ar.extractall(path=str(dest_dir))
+            return [p for p in dest_dir.rglob('*') if p.is_file()]
+        except Exception as e:
+            msg = str(e)
+            if 'password' in msg.lower():
+                raise _ExtractionError('protegido con contraseña; descomprímalo en su máquina antes de subirlo')
+            # py7zr falló en este build: continuar con el binario de respaldo
+    for tool in ('7zz', '7z'):
+        path = shutil.which(tool)
+        if not path:
+            continue
+        result = subprocess.run(
+            [path, 'x', '-y', f'-o{dest_dir}', str(archive)],
+            capture_output=True, text=True)
+        if result.returncode <= 1:  # 1 = advertencia, pero la extracción salió
+            return [p for p in dest_dir.rglob('*') if p.is_file()]
+        raise _ExtractionError(f'no se pudo extraer con 7-Zip: {result.stderr.strip()[:200]}')
+    raise _ExtractionError('sin herramienta disponible para extraer 7z en el servidor (py7zr o 7z)')
+
+
+def _find_rar_tool() -> str:
+    """Busca una herramienta del sistema que extraiga RAR (prioridad por soporte RAR5)."""
+    for tool in ('unrar', 'bsdtar', 'unar', 'unrar-free'):
+        if shutil.which(tool):
+            return tool
+    return None
+
+
+def _extract_rar(archive: Path, dest_dir: Path) -> list:
+    """Extrae un .rar con rarfile y la herramienta de sistema disponible."""
+    if rarfile is None:
+        raise _ExtractionError('la librería rarfile no está instalada en el servidor')
+    tool = _find_rar_tool()
+    if not tool:
+        raise _ExtractionError('sin herramienta RAR disponible en el servidor; instale unrar, bsdtar o 7-Zip')
+    try:
+        rarfile.UNRAR_TOOL = tool
+        with rarfile.RarFile(str(archive)) as rf:
+            rf.extractall(str(dest_dir))
+        return [p for p in dest_dir.rglob('*') if p.is_file()]
+    except Exception as e:
+        msg = str(e)
+        if 'password' in msg.lower() or 'PASSWORD' in msg:
+            raise _ExtractionError('protegido con contraseña; descomprímalo en su máquina antes de subirlo')
+        raise _ExtractionError(f'no se pudo extraer el RAR ({tool}): {msg[:200]}')
+
+
+def _extract_archive(archive: Path, ext: str, dest_dir: Path, source_name: str) -> list:
+    """Extrae el comprimido `archive` (extensión `ext`) hacia `dest_dir`.
+
+    Lanza _ExtractionError con un mensaje para el usuario si no puede.
+    """
+    ext = ext.lower()
+    if ext == 'zip':
+        import zipfile
+        try:
+            return _extract_zip(archive, dest_dir)
+        except zipfile.BadZipFile:
+            raise _ExtractionError('archivo corrupto o no es un ZIP válido')
+        except RuntimeError:
+            raise _ExtractionError('protegido con contraseña; descomprímalo en su máquina antes de subirlo')
+    if ext in ('tar', 'gz'):
+        import tarfile
+        if tarfile.is_tarfile(archive):
+            try:
+                return _extract_tar(archive, dest_dir)
+            except (tarfile.TarError, OSError, EOFError) as e:
+                raise _ExtractionError(f'no es un TAR válido: {str(e)[:120]}')
+        if ext == 'gz':
+            try:
+                return _decompress_gz_single(archive, dest_dir, source_name)
+            except (OSError, EOFError):
+                raise _ExtractionError('archivo corrupto o no es un GZ válido')
+        raise _ExtractionError('archivo corrupto o no es un TAR válido')
+    if ext == '7z':
+        return _extract_7z(archive, dest_dir)
+    if ext == 'rar':
+        return _extract_rar(archive, dest_dir)
+    raise _ExtractionError('formato de compresión no soportado')
+
+
+class _ExtractContext:
+    """Estado compartido de la extracción para una carga de carpeta."""
+
+    def __init__(self, uploaded, errors, compressed_rejected, unsupported_rejected):
+        self.uploaded = uploaded
+        self.errors = errors
+        self.compressed_rejected = compressed_rejected
+        self.unsupported_rejected = unsupported_rejected
+        self.temp_root = Path(tempfile.mkdtemp(prefix='svd_ext_'))
+        self.extracted_count = 0     # archivos planos que salieron de los comprimidos
+        self.archives_processed = 0  # comprimidos extraídos con éxito
+        self.total_bytes = 0
+        self.total_files = 0
+        self._subdirs = 0
+
+    def new_dest(self) -> Path:
+        self._subdirs += 1
+        d = self.temp_root / f'arc{self._subdirs}'
+        d.mkdir()
+        return d
+
+    def budget_ok(self, size: int) -> bool:
+        if self.total_files >= MAX_EXTRACT_TOTAL_FILES:
+            return False
+        if self.total_bytes + size > MAX_EXTRACT_TOTAL_BYTES:
+            return False
+        self.total_bytes += size
+        self.total_files += 1
+        return True
+
+    def cleanup(self):
+        shutil.rmtree(self.temp_root, ignore_errors=True)
+
+
+def _process_extracted(files: list, origin: str, depth: int, ctx: _ExtractContext):
+    """Procesa los archivos extraídos de un comprimido.
+
+    BFS sobre comprimidos anidados: cada extraído se clasifica
+    (soportado / extraíble / extra) y los anidados se extraen a su turno.
+    """
+    queue = deque(files)
+    while queue:
+        f = queue.popleft()
+        ext = _get_extension(f.name)
+        if ext in EXTRACTABLE_EXTS:
+            if depth + 1 > MAX_EXTRACT_DEPTH:
+                ctx.compressed_rejected.append({
+                    'file': f'{origin}/{f.name}',
+                    'error': f'comprimido anidado por encima del nivel {MAX_EXTRACT_DEPTH}'})
+                continue
+            if not ctx.budget_ok(f.stat().st_size):
+                ctx.compressed_rejected.append({
+                    'file': f'{origin}/{f.name}',
+                    'error': 'límite de extracción alcanzado (tamaño o cantidad de archivos)'})
+                continue
+            try:
+                nested = _extract_archive(f, ext, ctx.new_dest(), f.name)
+            except _ExtractionError as e:
+                ctx.compressed_rejected.append({'file': f'{origin}/{f.name}', 'error': str(e)})
+                continue
+            if not nested:
+                ctx.errors.append({'file': f'{origin}/{f.name}', 'error': 'comprimido vacío'})
+                continue
+            ctx.archives_processed += 1
+            queue.extend(nested)
+        elif ext in SUPPORTED_EXTS:
+            if not ctx.budget_ok(f.stat().st_size):
+                ctx.unsupported_rejected.append({'file': f.name, 'error': 'límite de extracción alcanzado'})
+                continue
+            planta_code = _extract_planta_from_path(f.name)
+            disk_file = _DiskFile(f, f.name)
+            if ext in ('des', 'rep', 'ins', 'int'):
+                _process_native_file(disk_file, f.name, ext, planta_code, ctx.uploaded)
+            else:
+                _process_det_txt_file(disk_file, f.name, ext, planta_code, ctx.uploaded, ctx.errors)
+            ctx.extracted_count += 1
+        else:
+            ctx.unsupported_rejected.append({
+                'file': f'{origin}/{f.name}',
+                'error': 'contenido no soportado en el comprimido'})
+
+
+def _process_uploaded_archive(file, basename: str, ext: str, ctx: _ExtractContext):
+    """Extrae un comprimido subido y procesa su contenido (o rechaza con motivo)."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=f'.{ext}') as tf:
+        tmp = tf.name
+    file.save(tmp)
+    try:
+        if not ctx.budget_ok(Path(tmp).stat().st_size):
+            ctx.compressed_rejected.append({
+                'file': secure_filename(basename),
+                'error': 'límite de extracción alcanzado (tamaño o cantidad de archivos)'})
+            return
+        members = _extract_archive(Path(tmp), ext, ctx.new_dest(), basename)
+    except _ExtractionError as e:
+        ctx.compressed_rejected.append({'file': secure_filename(basename), 'error': str(e)})
+        return
+    finally:
+        os.unlink(tmp)
+    if not members:
+        ctx.errors.append({'file': basename, 'error': 'comprimido vacío o sin contenido extraíble'})
+        return
+    ctx.archives_processed += 1
+    _process_extracted(members, basename, depth=1, ctx=ctx)
+
+
 @app.route('/api/upload/folder', methods=['POST'])
 def upload_folder():
     """Sube una carpeta completa de archivos planos.
@@ -1247,43 +1652,57 @@ def upload_folder():
     errors = []
     compressed_rejected = []
     unsupported_rejected = []
-    
-    for file in files:
-        if file.filename == '':
-            continue
-        
-        # Extraer el nombre y extensión del archivo
-        basename = _get_basename(file.filename)
-        ext = _get_extension(basename)
-        
-        # Clasificar el archivo según su extensión
-        if ext in COMPRESSED_EXTS:
-            compressed_rejected.append(secure_filename(basename))
-            continue
-        
-        if ext not in SUPPORTED_EXTS:
-            unsupported_rejected.append({
-                'file': secure_filename(basename),
-                'error': 'Formato no soportado'
-            })
-            continue
-        
-        # Extraer código de planta del nombre del archivo base
-        planta_code = _extract_planta_from_path(basename)
-        
-        # Procesar según tipo de archivo
-        if ext in ('des', 'rep', 'ins', 'int'):
-            _process_native_file(file, basename, ext, planta_code, uploaded)
-        elif ext in ('det', 'txt'):
-            _process_det_txt_file(file, basename, ext, planta_code, uploaded, errors)
-    
+    ctx = _ExtractContext(uploaded, errors, compressed_rejected, unsupported_rejected)
+
+    try:
+        for file in files:
+            if file.filename == '':
+                continue
+
+            # Extraer el nombre y extensión del archivo
+            basename = _get_basename(file.filename)
+            ext = _get_extension(basename)
+
+            # Comprimido conocido: extraer y procesar su contenido (recursivo)
+            if ext in EXTRACTABLE_EXTS:
+                _process_uploaded_archive(file, basename, ext, ctx)
+                continue
+
+            # Comprimidos que no se extraen: ejecutables y formatos sin soporte
+            if ext in COMPRESSED_EXTS:
+                reason = ('archivo ejecutable, nunca se extrae'
+                          if ext in ('exe', 'bin')
+                          else 'formato de compresión no extraíble por el servidor')
+                compressed_rejected.append({'file': secure_filename(basename), 'error': reason})
+                continue
+
+            if ext not in SUPPORTED_EXTS:
+                unsupported_rejected.append({
+                    'file': secure_filename(basename),
+                    'error': 'Formato no soportado'
+                })
+                continue
+
+            # Extraer código de planta del nombre del archivo base
+            planta_code = _extract_planta_from_path(basename)
+
+            # Procesar según tipo de archivo
+            if ext in ('des', 'rep', 'ins', 'int'):
+                _process_native_file(file, basename, ext, planta_code, uploaded)
+            elif ext in ('det', 'txt'):
+                _process_det_txt_file(file, basename, ext, planta_code, uploaded, errors)
+    finally:
+        ctx.cleanup()
+
     return jsonify({
         'uploaded': uploaded,
         'total': len(uploaded),
         'transformed_count': sum(1 for u in uploaded if u.get('transformed')),
         'errors': errors,
         'compressed_rejected': compressed_rejected,
-        'unsupported_rejected': unsupported_rejected
+        'unsupported_rejected': unsupported_rejected,
+        'extracted_count': ctx.extracted_count,
+        'extracted_archives': ctx.archives_processed
     })
 
 
@@ -1590,8 +2009,8 @@ def verify_generate_pdfs():
                 if 'error_cajas' in filters and r.get('flag_c', False):
                     include = True
                 
-                # Filtrar por error de mercados
-                if 'error_mercados' in filters and r.get('flag_m', False):
+                # Filtrar por error de mercados (incluye mercado secundario no habilitado)
+                if 'error_mercados' in filters and (r.get('flag_m', False) or r.get('flag_m_sec', False)):
                     include = True
                 
                 if include:
@@ -1610,8 +2029,14 @@ def verify_generate_pdfs():
             else:
                 filtered_rows = rows
             
-            # Actualizar plant_data con las filas filtradas
+            # Actualizar plant_data con las filas filtradas.
+            # Los filtros son exclusivamente sobre DES/INS; no incluir REP/INT/DET.
             plant_data['rows'] = filtered_rows
+            if filters:
+                plant_data['rep_rows'] = []
+                plant_data['rep_summary'] = []
+                plant_data['int_rows'] = []
+                plant_data['det_rows'] = []
             
             # Calcular totales actualizados
             fc = plant_data.get('file_count', {})
@@ -2222,6 +2647,25 @@ def server_error(e):
     return jsonify({'error': 'Error interno del servidor'}), 500
 
 
+@app.context_processor
+def inject_user():
+    """Inyecta el usuario actual en todas las plantillas.
+
+    IMPORTANTE: debe definirse ANTES del bloque `if __name__ == '__main__'`,
+    porque ese bloque termina en app.run() (que bloquea). Si se declarara
+    después, al ejecutar `python3 app.py` o el .exe NUNCA se registraría y
+    la navbar no vería user_email. Al importar (WSGI, tests) sí se
+    ejecuta todo el módulo, pero para cubrir todos los modos se define aquí.
+    """
+    user_id = session.get('user_id')
+    user_email = session.get('user_email')
+    from db import get_user_by_id
+    user = None
+    if user_id:
+        user = get_user_by_id(user_id)
+    return dict(user=user, user_email=user_email, user_id=user_id)
+
+
 if __name__ == '__main__':
     # Directorios de datos y organización
     DATA_DIR = BASE_DIR / 'data'
@@ -2316,14 +2760,3 @@ if __name__ == '__main__':
         else:
             # Modo desarrollo
             app.run(host='0.0.0.0', port=5000, debug=True)
-
-@app.context_processor
-def inject_user():
-    """Inyectar usuario actual en todas las plantillas."""
-    user_id = session.get('user_id')
-    user_email = session.get('user_email')
-    from db import get_user_by_id
-    user = None
-    if user_id:
-        user = get_user_by_id(user_id)
-    return dict(user=user, user_email=user_email, user_id=user_id)

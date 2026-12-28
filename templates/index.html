@@ -254,7 +254,7 @@ function sendFiles(files, source) {
     // El backend separa:
     //   - .txt -> Transforma a su tipo correspondiente (.INS, .DES, .REP, etc.)
     //   - .des, .ins, .rep, .int, .det -> Copia directamente
-    //   - .zip, .rar, .7z, etc. -> Ignorados como comprimidos
+    //   - .zip, .tar, .gz, .rar, .7z -> El servidor los extrae (incl. anidados) y procesa su contenido
     const accepted = files.filter(function (f) { return f.name && f.name.length > 0; });
     const rejected = files.length - accepted.length;
     if (!accepted.length) {
@@ -287,15 +287,18 @@ function sendFiles(files, source) {
             const errors = result.errors || [];
             const compressed = result.compressed_rejected || [];
             const unsupported = result.unsupported_rejected || [];
+            const extractedCount = result.extracted_count || 0;
+            const extractedArchives = result.extracted_archives || 0;
             
             // Construir mensaje con diferenciación clara
             let msg = '✓ ';
             if (transformedCount > 0) msg += `Se transformaron ${transformedCount} archivo(s) de TXT a su extensión correspondiente. `;
             if (notTransformedCount > 0) msg += `Se cargaron ${notTransformedCount} archivo(s) al sistema.`;
-            if (compressed.length > 0) msg += `\n✓ ${compressed.length} archivo(s) ignorados (comprimidos: .zip, .rar, .7z).`;
+            if (extractedArchives > 0) msg += `\n✓ Se extrajeron ${extractedCount} archivo(s) de ${extractedArchives} comprimido(s)${compressed.length || unsupported.length ? ' (el resto no era contenido soportado).' : '.'}`;
+            if (compressed.length > 0) msg += `\n⚠ ${compressed.length} archivo(s) no se pudieron extraer (ejecutables, protegidos o formato sin soporte).`;
             if (errors.length > 0) msg += `\n⚠ ${errors.length} error(es).`;
             
-            showStatus(msg, uploadedCount > 0 || compressed.length > 0 ? 'success' : 'danger');
+            showStatus(msg, uploadedCount > 0 || compressed.length > 0 || extractedCount > 0 ? 'success' : 'danger');
             refreshStats();
         })
         .catch(function (err) {
@@ -312,6 +315,8 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
         let allErrors = [];
         let allCompressedRejected = [];
         let allUnsupportedRejected = [];
+        let extractedCount = 0;
+        let extractedArchives = 0;
 
         function processNextBatch() {
             if (batchIndex >= batchCount) {
@@ -321,7 +326,9 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
                     transformed_count: transformed,
                     errors: allErrors,
                     compressed_rejected: allCompressedRejected,
-                    unsupported_rejected: allUnsupportedRejected
+                    unsupported_rejected: allUnsupportedRejected,
+                    extracted_count: extractedCount,
+                    extracted_archives: extractedArchives
                 });
                 return;
             }
@@ -354,6 +361,8 @@ function uploadBatches(files, batchIndex, batchCount, totalFiles) {
                 .then(function (data) {
                     uploaded += data.total || 0;
                     transformed += data.transformed_count || 0;
+                    extractedCount += data.extracted_count || 0;
+                    extractedArchives += data.extracted_archives || 0;
                     if (data.errors && data.errors.length) {
                         data.errors.forEach(function (e) { allErrors.push(e); });
                     }

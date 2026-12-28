@@ -1,14 +1,34 @@
+# ============================================================
+# SVD Moderno - dependencias de ejecucion
+# Instalacion:  pip install -r requirements.txt
+# ============================================================
+
+# Servidor y web
 flask>=2.3.0
 flask-cors>=4.0.0
-access-parser>=0.0.6
+werkzeug>=2.3.0
+
+# Parsers y reportes
 pandas>=2.0.0
 openpyxl>=3.1.0
-werkzeug>=2.3.0
+access-parser>=0.0.6
 reportlab>=4.0.0
 
-# Firebase Authentication
-pyrebase4>=4.5.0
-python-dotenv>=1.0.0
+# Cifrado del .env embebido en el .exe (Fernet, ver startup.py)
+cryptography>=42.0.0
 
-# Autenticación local (hashing de contraseñas)
-bcrypt>=4.0.0
+# App de escritorio: ventana nativa sin navegador visible
+pywebview>=4.6
+
+# Extraccion de comprimidos (carga masiva .zip/.7z/.rar) - opcionales
+py7zr>=0.21.0
+rarfile>=4.1.0
+
+# Solo para compilar el .exe
+pyinstaller>=6.0.0
+
+# ============================================================
+# Pendiente Stage 2 (auth Firebase): agregar cuando se reescriba
+# auth_middleware.py sobre firebase_admin:
+#   firebase-admin>=60.0.0
+# ============================================================

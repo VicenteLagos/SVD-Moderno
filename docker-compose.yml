@@ -4,9 +4,18 @@ services:
     container_name: svd-modern-app
     ports:
       - "5000:5000"
+    env_file:
+      - .env
     volumes:
       # Persistencia: lo que se suba desde la web queda en el host
       - ./data:/app/data
       - ./imports:/app/imports
       - ./static/videos:/app/static/videos
+      - ./.data:/app/.data
+      - ./db:/app/db
     restart: unless-stopped
+    environment:
+      # Variables para producción
+      - FLASK_ENV=production
+      - HOST=0.0.0.0
+      - PORT=5000

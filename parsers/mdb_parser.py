@@ -8,43 +8,34 @@ import json
 from access_parser import AccessParser
 
 
-# Cargar datos de referencia desde archivos JSON individuales
+import sys
+_REF_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REF_ROOT not in sys.path:
+    sys.path.insert(0, _REF_ROOT)
+
+import ref_data
+
+
 def _load_especies():
-    """Carga datos de especies desde archivo JSON"""
-    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'especies.json')
-    if os.path.exists(ref_path):
-        with open(ref_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            # Convertir al formato esperado (codigo, nombre)
-            return [{'codigo': e.get('codigo_especie', ''), 'nombre': e.get('nombre_especie', '')} for e in data]
-    return []
+    """Carga especies desde Turso; usa JSON local solo como respaldo."""
+    data = ref_data.load('especies')
+    return [{'codigo': e.get('codigo_especie', ''), 'nombre': e.get('nombre_especie', '')} for e in data]
 
 
 def _load_paises():
-    """Carga datos de países desde archivo JSON"""
-    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'paises.json')
-    if os.path.exists(ref_path):
-        with open(ref_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            # Convertir al formato esperado (cod_pais, nombre_pais)
-            return [{'codigo': p.get('cod_pais', ''), 'nombre': p.get('nombre_pais', '')} for p in data]
-    return []
+    """Carga países/mercados desde Turso; usa JSON local como respaldo."""
+    data = ref_data.load('paises')
+    return [{'codigo': p.get('cod_pais', ''), 'nombre': p.get('nombre_pais', '')} for p in data]
 
 
 def _load_plantas():
-    """Carga datos de plantas desde archivo JSON"""
-    ref_path = os.path.join(os.path.dirname(__file__), '..', 'db', 'plantas.json')
-    if os.path.exists(ref_path):
-        with open(ref_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            # Convertir al formato esperado (codigo_planta, nombre_planta)
-            return [{'codigo': p.get('codigo_planta', ''), 'nombre': p.get('nombre_planta', '')} for p in data]
-    return []
+    """Carga plantas desde Turso; usa JSON local como respaldo."""
+    data = ref_data.load('plantas')
+    return [{'codigo': p.get('codigo_planta', ''), 'nombre': p.get('nombre_planta', '')} for p in data]
 
 
 def _load_mercados():
-    """Carga datos de mercados desde archivo JSON (países como mercados)"""
-    # Mercados se cargan desde paises.json ya que tienen el mismo formato de códigos
+    """Carga datos de mercados desde Turso (países como mercados)."""
     return _load_paises()
 
 
@@ -83,17 +74,13 @@ def _get_mercados():
 
 
 def reload_ref_data():
-    """Invalida la caché de datos de referencia (JSON de db/).
-
-    Llamarla tras escribir en plantas.json / especies.json / paises.json
-    para que las próximas consultas recarguen los archivos sin reiniciar
-    la app (reportes, verificaciones y PDFs verán los cambios al instante).
-    """
+    """Invalida cachés locales tras cambiar datos de referencia en Turso."""
     global _ESPECIES, _PAISES, _PLANTAS, _MERCADOS
     _ESPECIES = None
     _PAISES = None
     _PLANTAS = None
     _MERCADOS = None
+    ref_data.invalidate()
 
 
 def get_especie_name(codigo):

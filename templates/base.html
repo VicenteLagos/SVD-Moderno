@@ -78,6 +78,24 @@
             --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
             --shadow-lift: 0 8px 24px rgba(16, 24, 40, 0.14);
         }
+        /* --- Skeleton Loading: placeholders shimmer mientras se cargan datos --- */
+        .skeleton {
+          position: relative;
+          overflow: hidden;
+          background: var(--surface-2);
+          border-radius: 6px;
+        }
+        .skeleton::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+          transform: translateX(-100%);
+          animation: skeleton-shimmer 1.4s infinite ease-in-out;
+        }
+        @keyframes skeleton-shimmer { 100% { transform: translateX(100%); } }
+        .skeleton-card { height: 3rem; }
+        .skeleton-line { height: 1rem; }
         body {
             background: var(--canvas);
             color: var(--text);
@@ -309,8 +327,8 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container">
+    <nav class="navbar navbar-expand-xl navbar-dark">
+        <div class="container-fluid px-3">
             <a class="navbar-brand fw-bold" href="/">
                 <i class="ri ri-line-chart-line"></i> SAG Track
             </a>
@@ -325,40 +343,43 @@
                     <li class="nav-item"><a class="nav-link" href="/reportes"><i class="ri ri-bar-chart-line"></i> Repaletizajes</a></li>
                     <li class="nav-item"><a class="nav-link" href="/instalaciones"><i class="ri ri-building-line"></i> Inspecciones</a></li>
                     <li class="nav-item"><a class="nav-link" href="/anulaciones"><i class="ri ri-stop-circle-line"></i> Anulaciones</a></li>
-                    <!-- Los 3 botones van en un solo li (fila flex con gap) para que en
-                         móvil, con el menú hamburguesa, aparezcan de lado en vez de apilados -->
-                    <li class="nav-item ms-lg-3 align-self-center">
-                        <div class="d-flex gap-2 flex-wrap align-items-center">
-                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#verify-modal" onclick="loadVerifyData()">
-                                <i class="ri ri-clipboard-line me-1"></i>Verificar
-                            </button>
-                            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()">
-                                <i class="ri ri-file-pdf-2-line me-1"></i>Generar PDFs
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
-                                <i class="ri ri-time-line me-1"></i> Historial
-                            </button>
-                        </div>
-                    </li>
                 </ul>
-            <!-- mt-3/justify-content-center solo importan en el menú colapsado (móvil):
-                 separan esta sección de Verificar/Generar PDFs/Historial y la centran.
-                 En ≥lg el div tiene ancho de contenido, así que no cambia nada. -->
-            <div class="d-flex gap-2 align-items-center justify-content-center mt-3 mt-lg-0">
-                <a class="btn btn-sm btn-outline-secondary" href="/configuracion" title="Gestionar plantas, especies y países/mercados">
-                    <i class="ri ri-settings-3-line"></i> Configuración
+            <!-- Grupo unificado de botones de acción (lado derecho).
+                 Los 3 botones de verificación van pegados en una unidad
+                 flex-nowrap para que SIEMPRE queden en una sola fila; en
+                 pantallas angostas la unidad entera baja juntos (flex-wrap
+                 del contenedor) en vez de apilar botones sueltos. -->
+            <div class="d-flex flex-wrap gap-2 align-items-center ms-lg-2">
+                <div class="d-flex flex-nowrap gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#verify-modal" onclick="loadVerifyData()">
+                        <i class="ri ri-clipboard-line me-1"></i>Verificar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#genpdfs-modal" onclick="openGenPdfsModal()" title="Generar PDFs">
+                        <i class="ri ri-file-pdf-2-line me-1"></i>PDFs
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#history-modal">
+                        <i class="ri ri-time-line me-1"></i>Historial
+                    </button>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="/configuracion" title="Gestionar plantas, especies y países/mercados" aria-label="Configuración">
+                    <i class="ri ri-settings-3-line"></i>
                 </a>
                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#limpiar-modal">
-                    <i class="ri ri-delete-bin-line"></i> Limpiar
+                    <i class="ri ri-delete-bin-line me-1"></i>Limpiar
                 </button>
                 {% if user_email %}
-                <span class="text-white small me-3">Hola, {{ user_email }}</span>
-                <form method="POST" action="{{ url_for('logout') }}" style="display:inline">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Cerrar sesión</button>
-                </form>
+                <div class="d-flex flex-nowrap align-items-center gap-2">
+                    <span class="text-white small" title="{{ user_email }}">{{ user_email }}</span>
+                    <form method="POST" action="{{ url_for('logout') }}" class="d-inline mb-0">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Cerrar sesión" aria-label="Cerrar sesión">
+                            <i class="ri ri-logout-box-line"></i>
+                        </button>
+                    </form>
+                </div>
                 {% else %}
                 <a href="/login" class="btn btn-sm btn-outline-light">Iniciar sesión</a>
                 {% endif %}
+                </div>
             </div>
         </div>
     </nav>
@@ -379,8 +400,39 @@
                 </div>
                 <div class="modal-body">
                     <div id="verify-loading" class="text-center py-5">
-                        <div class="spinner-border text-primary"></div>
-                        <p class="mt-3 text-muted">Comprobando archivos…</p>
+                        <div class="skeleton skeleton-card" style="width: 3rem; margin: 0 auto 0.8rem;"></div>
+                        <p class="mt-3 text-muted" style="display:none;">Comprobando archivos…</p>
+                        <!-- 8 tarjetas skeleton -->
+                        <div class="d-flex gap-2 mb-3 row">
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                          <div class="col-6 col-md-3 col-lg-3"><div class="skeleton skeleton-card" style="height:1.6rem;"></div></div>
+                        </div>
+                        <!-- 6 filas de tabla skeleton -->
+                        <div class="table-responsive">
+                          <table class="table table-sm table-hover small">
+                            <thead>
+                              <tr class="text-light">
+                                <th class="w-80px"></th><th class="w-110px"></th><th class="w-90px"></th><th class="w-90px"></th>
+                                <th class="w-110px"></th><th class="w-110px"></th><th class="w-70px text-end"></th>
+                                <th class="w-35px text-center"></th><th class="w-35px text-center"></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                              <tr class="skeleton-row"><td class="skeleton-line w-80px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-90px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-110px"></td><td class="skeleton-line w-70px text-end"></td><td class="skeleton-line w-35px text-center"></td><td class="skeleton-line w-35px text-center"></td></tr>
+                            </tbody>
+                          </table>
+                        </div>
                     </div>
                     <div id="verify-content" style="display:none">
                         <!-- Filtros por planta con pills -->
@@ -608,8 +660,7 @@
                 </div>
                 <div class="modal-body">
                     <div id="history-content" class="text-center py-4">
-                        <div class="spinner-border text-primary"></div>
-                        <p class="mt-2 text-muted">Cargando historial…</p>
+                        <div class="skeleton skeleton-line" style="width: 50%; margin: 2rem auto;"></div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -977,7 +1028,7 @@
             }
             
             // Mostrar loading
-            detailContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>';
+            detailContainer.innerHTML = '<div class="skeleton skeleton-line" style="width: 50%; margin: 2rem auto;"></div>';
             detailContainer.style.display = 'block';
             btn.innerHTML = '<i class="ri ri-loader-4-line me-1"></i>Cargando...';
             
@@ -1284,6 +1335,11 @@
             document.getElementById('genpdfs-result').style.display = 'none';
             document.getElementById('genpdfs-result').innerHTML = '';
             document.getElementById('genpdfs-go').disabled = false;
+            // Limpiar checkboxes de filtros para evitar confusiones
+            ['filter-despachos-sin-ins', 'filter-error-fechas', 'filter-error-cajas', 'filter-error-mercados'].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.checked = false;
+            });
             var destInput = document.getElementById('genpdfs-dest');
             destInput.value = localStorage.getItem('svd_genpdfs_dest') || '';
             destInput.focus();
