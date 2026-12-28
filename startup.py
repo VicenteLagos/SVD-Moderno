@@ -173,7 +173,12 @@ def run_flask():
     import threading
     import time
 
-    import app as application
+    try:
+        import app as application
+        _log("✅ app.py importado correctamente")
+    except Exception as e:
+        _log(f"❌ Error importando app.py: {type(e).__name__}: {e}")
+        raise
 
     host = os.getenv('HOST', '127.0.0.1')
     port = int(os.getenv('PORT', '5000'))
@@ -190,6 +195,7 @@ def run_flask():
     if sys.platform == 'win32':
         try:
             import webview
+            _log(f"✅ pywebview importado: {getattr(webview, '__file__', 'ok')}")
 
             # Esperar a que Flask responda antes de crear la ventana.
             import urllib.request
@@ -225,5 +231,18 @@ def run_flask():
 if __name__ == '__main__':
     decrypt_env()
     ensure_work_dir()
+
+    # Garantizar que la base SQLite local exista junto al .exe antes de abrir login.
+    try:
+        import db as db_module
+        db_module._get_conn().close()
+        _log(f"✅ SQLite local: {db_module.DB_PATH}")
+    except Exception as e:
+        _log(f"❌ Error inicializando SQLite local: {type(e).__name__}: {e}")
+
+    _log(f"Python={sys.version.split()[0]} plataforma={sys.platform} frozen={getattr(sys, 'frozen', False)}")
+    _log(f"MEIPASS={getattr(sys, '_MEIPASS', '(no)}')} CWD={os.getcwd()}")
+    _log(f"FIREBASE_API_KEY={'SI' if os.getenv('FIREBASE_API_KEY') else 'NO'} TURSO={'SI' if os.getenv('TURSO_URL') else 'NO'}")
+
     ensure_webview2()
     run_flask()

@@ -256,6 +256,20 @@ jobs:
           "createRelease=$createRelease" >> $env:GITHUB_OUTPUT
           Write-Host "version=$version releaseTag=$releaseTag prerelease=$prerelease createRelease=$createRelease"
 
+      - name: Verify encrypted environment asset
+        shell: pwsh
+        env:
+          ENV_LOCAL_ENC_B64: ${{ secrets.ENV_LOCAL_ENC_B64 }}
+        run: |
+          if (-not (Test-Path .env.local.enc)) {
+            if ($env:ENV_LOCAL_ENC_B64) {
+              [IO.File]::WriteAllBytes('.env.local.enc', [Convert]::FromBase64String($env:ENV_LOCAL_ENC_B64))
+            } else {
+              throw 'Falta .env.local.enc y ENV_LOCAL_ENC_B64; no se puede autenticar Firebase/Turso en el .exe'
+            }
+          }
+          Write-Host 'OK: .env.local.enc está disponible para el build'
+
       - name: Build with PyInstaller
         run: |
           pyinstaller app.py --name svd-modern-app --windowed --onefile --clean --noconfirm `
@@ -264,6 +278,7 @@ jobs:
             --add-data "static;static" `
             --add-data "parsers;parsers" `
             --add-data "db;db" `
+            --add-data ".env.local.enc;." `
             --add-data "project_context;project_context" `
             --add-data "version.txt;." `
             --hidden-import firebase_admin `

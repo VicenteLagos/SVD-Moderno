@@ -28,7 +28,6 @@ rarfile>=4.1.0
 pyinstaller>=6.0.0
 
 # ============================================================
-# Pendiente Stage 2 (auth Firebase): agregar cuando se reescriba
-# auth_middleware.py sobre firebase_admin:
-#   firebase-admin>=60.0.0
+# Auth Firebase
+firebase-admin>=7.0.0
 # ============================================================

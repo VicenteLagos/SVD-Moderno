@@ -28,8 +28,8 @@ UninstallDisplayIcon={app}\{#ExeName}
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "webview2"; Description: "Install WebView2 Runtime (required for the app window)"; Flags: unchecked
-Name: "launch"; Description: "Launch SVD Moderno after installation"; Flags: unchecked
+Name: "webview2"; Description: "Install WebView2 Runtime (required for the native window)"; Flags: checked
+Name: "launch"; Description: "Launch SVD Moderno after installation"; Flags: checked
 
 [Files]
 ; El .exe ya trae embebido .env.local.enc y (si se descargo) el instalador WebView2

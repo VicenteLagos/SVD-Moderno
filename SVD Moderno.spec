@@ -2,6 +2,9 @@
 from PyInstaller.utils.hooks import collect_all
 
 datas = [('templates', 'templates'), ('static', 'static'), ('.env.local.enc', '.'), ('secrets', 'secrets'), ('db', 'db'), ('data', 'data')]
+import os
+if os.path.isdir('assets'):
+    datas.append(('assets', 'assets'))
 binaries = []
 hiddenimports = ['firebase_admin', 'ref_data', 'turso', 'auth_middleware', 'startup', 'pywebview']
 tmp_ret = collect_all('flask')
@@ -9,6 +12,8 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('cryptography')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('pywebview')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+tmp_ret = collect_all('firebase_admin')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 

@@ -8,7 +8,13 @@ import hashlib
 import os
 from datetime import datetime
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+import sys
+
+_MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BASE_DIR = _MODULE_DIR
 DB_PATH = os.path.join(BASE_DIR, '.data', 'svd_auth.db')
 
 def _get_conn():

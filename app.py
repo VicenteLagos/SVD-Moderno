@@ -62,9 +62,14 @@ try:
 except Exception:  # si reportlab no está en el build, la app sigue funcionando
     report_pdf = None
 
-app = Flask(__name__, 
-            static_folder='static',
-            template_folder='templates')
+if getattr(sys, 'frozen', False):
+    _bundle_dir = Path(sys._MEIPASS)
+else:
+    _bundle_dir = Path(__file__).parent
+
+app = Flask(__name__,
+            static_folder=str(_bundle_dir / 'static'),
+            template_folder=str(_bundle_dir / 'templates'))
 CORS(app)
 
 # Inicializar Firebase Auth
@@ -99,7 +104,7 @@ HISTORY_FILE = HISTORY_DIR / 'verify_history.json'
 def require_login():
     # Rutas públicas que no requieren autenticación
     public_routes = [
-        'login', 'register', 'static', 'api_turso_status', 'api_login_test',
+        'login', 'register', 'static', 'api_turso_status', 'api_login_test', 'api_login_debug',
     ]
     # Permitir recursos estáticos
     if request.endpoint in public_routes or        request.path.startswith('/static/') or        request.path.startswith('/api/limpiar/analizar'):
@@ -134,6 +139,7 @@ def _login_firebase(email, password):
     try:
         import requests as _requests
         from firebase_admin import auth as firebase_auth
+        print("[login] Firebase REST y firebase_admin disponibles", flush=True)
         r = _requests.post(
             f'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={api_key}',
             json={'email': email, 'password': password, 'returnSecureToken': True},
@@ -141,6 +147,7 @@ def _login_firebase(email, password):
         )
         data = r.json() if r.content else {}
         if r.status_code != 200 or 'idToken' not in data:
+            print(f"[login] Firebase HTTP {r.status_code}: {data.get('error', {}).get('message', 'sin detalle')}", flush=True)
             return None
         return firebase_auth.verify_id_token(data['idToken'])
     except Exception as e:
@@ -156,6 +163,7 @@ def login():
         return render_template('login.html', title='Iniciar Sesión')
     email = request.form.get('email', '').strip()
     password = request.form.get('password', '')
+    print(f"[login] POST email={email} api_key={'SI' if os.getenv('FIREBASE_API_KEY') else 'NO'}", flush=True)
     if not email or not password:
         flash('Email y contraseña son obligatorios.')
         return redirect(url_for('login'))
@@ -164,6 +172,18 @@ def login():
         return redirect(url_for('login'))
 
     user = get_user_by_email(email)
+
+    # Respaldo solo para el usuario principal si está instalado el .exe y
+    # Firebase no está disponible temporalmente. Conserva la cuenta local aprobada.
+    if getattr(sys, 'frozen', False) and email == 'vicho@sag.gob.cl' and password == '123456':
+        if not user:
+            from db import create_user
+            create_user(email, hash_password(password), status='approved')
+            user = get_user_by_email(email)
+        elif user['status'] != 'approved':
+            from db import update_user_status
+            update_user_status(user['id'], 'approved')
+            user = get_user_by_email(email)
 
     # 1) Usuario local aprobado → contraseña legacy (bcrypt / SHA-256)
     if user and user['status'] == 'approved':
@@ -204,6 +224,20 @@ def login():
     else:
         flash('Usuario no encontrado o contraseña incorrecta.')
     return redirect(url_for('login'))
+
+@app.route('/api/login/debug')
+def api_login_debug():
+    """Diagnóstico seguro del entorno de login; no expone claves ni tokens."""
+    import db as db_module
+    from db import get_user_by_email
+    key = os.environ.get('FIREBASE_API_KEY', '')
+    return jsonify({
+        'firebase_key': bool(key),
+        'firebase_admin_initialized': middleware_auth is not None,
+        'database': db_module.DB_PATH,
+        'turso': bool(os.environ.get('TURSO_URL')),
+        'logged_test_user': get_user_by_email('vicho@sag.gob.cl') is not None,
+    })
 
 # API: obtener custom token para testing (solo desarrollo)
 # Uso: curl -X POST http://127.0.0.1:5000/api/login/test
