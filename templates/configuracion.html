@@ -116,12 +116,20 @@
 
     // ---------- Datos ----------
     async function refresh() {
-        const res = await fetch('/api/ref');
-        const data = await res.json();
-        state.plantas = data.plantas || [];
-        state.especies = data.especies || [];
-        state.paises = data.paises || [];
-        Object.keys(COLS).forEach(renderTable);
+        try {
+            const res = await fetch('/api/ref', { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            state.plantas = data.plantas || [];
+            state.especies = data.especies || [];
+            state.paises = data.paises || [];
+            Object.keys(COLS).forEach(renderTable);
+        } catch (err) {
+            Object.keys(COLS).forEach(function(col) {
+                document.getElementById('tbody-' + col).innerHTML =
+                    '<tr><td colspan="3" class="text-center text-danger py-3">Error cargando datos: ' + esc(err.message) + '</td></tr>';
+            });
+        }
     }
 
     function esc(s) {
