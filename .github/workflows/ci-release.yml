@@ -256,19 +256,56 @@ jobs:
           "createRelease=$createRelease" >> $env:GITHUB_OUTPUT
           Write-Host "version=$version releaseTag=$releaseTag prerelease=$prerelease createRelease=$createRelease"
 
-      - name: Verify encrypted environment asset
+      - name: Prepare encrypted environment asset
         shell: pwsh
         env:
           ENV_LOCAL_ENC_B64: ${{ secrets.ENV_LOCAL_ENC_B64 }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_MEASUREMENT_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID }}
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
         run: |
-          if (-not (Test-Path .env.local.enc)) {
-            if ($env:ENV_LOCAL_ENC_B64) {
-              [IO.File]::WriteAllBytes('.env.local.enc', [Convert]::FromBase64String($env:ENV_LOCAL_ENC_B64))
-            } else {
-              throw 'Falta .env.local.enc y ENV_LOCAL_ENC_B64; no se puede autenticar Firebase/Turso en el .exe'
+          python -m pip install cryptography
+
+          if (Test-Path .env.local.enc) {
+            Write-Host 'OK: usando .env.local.enc existente'
+          } elseif ($env:ENV_LOCAL_ENC_B64) {
+            [IO.File]::WriteAllBytes('.env.local.enc', [Convert]::FromBase64String($env:ENV_LOCAL_ENC_B64))
+            Write-Host 'OK: .env.local.enc generado desde ENV_LOCAL_ENC_B64'
+          } else {
+            $envLines = @(
+              'FLASK_APP=app.py',
+              'FLASK_ENV=production',
+              'HOST=127.0.0.1',
+              'PORT=5000'
+            )
+            foreach ($pair in @(
+              'FIREBASE_API_KEY','FIREBASE_AUTH_DOMAIN','FIREBASE_PROJECT_ID',
+              'FIREBASE_STORAGE_BUCKET','FIREBASE_MESSAGING_SENDER_ID',
+              'FIREBASE_APP_ID','FIREBASE_MEASUREMENT_ID','TURSO_URL','TURSO_TOKEN'
+            )) {
+              $value = [Environment]::GetEnvironmentVariable($pair)
+              if ($value) { $envLines += "$pair=$value" }
             }
+
+            $hasFirebase = $envLines | Where-Object { $_ -like 'FIREBASE_API_KEY=*' }
+            $hasTurso = $envLines | Where-Object { $_ -like 'TURSO_URL=*' }
+            if (-not $hasFirebase -and -not $hasTurso) {
+              Write-Warning 'No se encontraron secretos de Firebase/Turso. Se generará un .env mínimo para el respaldo local.'
+            }
+
+            Set-Content -Path .env.local -Value ($envLines -join "`n") -Encoding utf8
+            python make_env_enc.py .env.local --force
+            if (-not (Test-Path .env.local.enc)) { throw 'No se pudo generar .env.local.enc' }
+            Write-Host 'OK: .env.local.enc generado desde variables individuales'
           }
-          Write-Host 'OK: .env.local.enc está disponible para el build'
+
+          Write-Host 'OK: asset de entorno listo'
 
       - name: Build with PyInstaller
         run: |
