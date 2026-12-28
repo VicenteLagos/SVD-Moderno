@@ -117,10 +117,11 @@ class SAGPlantaHelperTestCase(unittest.TestCase):
         """3-digit plant code starting with 0, kept as-is (8-digit format)."""
         self.assertEqual(extract_planta_code('02500002.REP'), '025')
 
-    def test_4digit_code_with_leading_zero_stripped(self):
-        """4-digit plant code starting with 0, stripped to 3 digits (7-digit format)."""
-        self.assertEqual(extract_planta_code('0140014.DES'), '140')
-        self.assertEqual(extract_planta_code('0690069.DES'), '690')
+    def test_4digit_code_with_leading_zero_returns_first3(self):
+        """4-digit plant code: always returns first 3 digits (no stripping)."""
+        # New behavior: always returns first 3 digits regardless of leading zeros
+        self.assertEqual(extract_planta_code('0140014.DES'), '014')
+        self.assertEqual(extract_planta_code('0690069.DES'), '069')
 
     def test_000_special_case(self):
         """Special case: 000 always maintained as 000."""
