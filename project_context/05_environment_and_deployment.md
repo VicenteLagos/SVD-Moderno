@@ -12,6 +12,14 @@ Archivos `.env` y `.env.local` (mismo contenido base, sobrescriben localmente) d
 | `TURSO_URL` | URL LibSQL/HTTPS de la base Turso central |
 | `TURSO_TOKEN` | Token Bearer Turso con permiso de lectura/escritura |
 
+## Escritorio Windows nativo
+- `startup.py` es el punto de entrada del `.exe`.
+- Flask corre en un hilo local sobre `127.0.0.1:5000`.
+- `pywebview` abre la ventana nativa y carga `/login` dentro de WebView2.
+- El instalador debe incluir `pywebview`, `firebase-admin`, `startup.py`, `auth_middleware.py`, `ref_data.py` y `turso.py`.
+- Si WebView2 no está disponible, `startup.py` registra el error en `svd.log`; no abre automáticamente el navegador.
+- El instalador debe ejecutar WebView2 Runtime antes de iniciar la aplicación.
+
 ## Datos centrales Turso
 - Tablas: `ref_plantas`, `ref_especies`, `ref_paises`.
 - Cliente: `turso.py` usa la API REST HTTP.

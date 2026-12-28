@@ -2730,32 +2730,9 @@ if __name__ == '__main__':
     # Detectar si se ejecuta como ejecutable (pyinstaller --onefile)
     if __name__ == '__main__':
         if getattr(sys, 'frozen', False):
-            # Modo ejecutable: abrir la app en el navegador y comprobar
-            # actualizaciones en silencio (sin redirigir a GitHub).
-            import webbrowser
-            import threading
-
-            url = "http://127.0.0.1:5000"
-
-            def open_browser():
-                import time
-                time.sleep(1)
-                webbrowser.open(url)
-
-            # Comprobación de actualización en background y silenciosa.
-            # El resultado se guarda en UPDATE_STATUS y lo expone /api/update;
-            # la interfaz web decide si mostrarlo. NUNCA abre el navegador.
-            def check_update_thread():
-                try:
-                    from updater import check_update_silent
-                    UPDATE_STATUS['result'] = check_update_silent()
-                    UPDATE_STATUS['checked'] = True
-                except Exception:
-                    # Sin red / error: no interrumpir, la app sigue funcionando
-                    UPDATE_STATUS['checked'] = True
-
-            threading.Thread(target=open_browser, daemon=True).start()
-            threading.Thread(target=check_update_thread, daemon=True).start()
+            # Modo ejecutable: el punto de entrada startup.py crea la ventana
+            # nativa WebView y ejecuta Flask en segundo plano.
+            # Este fallback solo inicia Flask si app.py se ejecuta directamente.
             app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
         else:
             # Modo desarrollo

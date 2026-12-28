@@ -169,14 +169,57 @@ def ensure_work_dir():
 
 
 def run_flask():
+    """Arranca Flask y abre SVD Moderno en una ventana WebView nativa."""
+    import threading
+    import time
+
     import app as application
 
     host = os.getenv('HOST', '127.0.0.1')
     port = int(os.getenv('PORT', '5000'))
     debug = os.getenv('FLASK_ENV', 'production') == 'development'
+    url = f"http://{host}:{port}"
 
-    _log(f"🚀 SVD Moderno en http://{host}:{port}")
-    application.app.run(host=host, port=port, debug=debug)
+    def flask_thread():
+        application.app.run(host=host, port=port, debug=False, use_reloader=False)
+
+    _log(f"🚀 SVD Moderno iniciando en {url}")
+    server = threading.Thread(target=flask_thread, daemon=True)
+    server.start()
+
+    if sys.platform == 'win32':
+        try:
+            import webview
+
+            # Esperar a que Flask responda antes de crear la ventana.
+            import urllib.request
+            for _ in range(30):
+                try:
+                    urllib.request.urlopen(url + '/login', timeout=1).close()
+                    break
+                except Exception:
+                    time.sleep(0.25)
+
+            window = webview.create_window(
+                'SVD Moderno',
+                url + '/login',
+                width=1440,
+                height=900,
+                min_size=(1024, 700),
+                text_select=False,
+                confirm_close=True,
+            )
+            webview.start(debug=False)
+            return
+        except Exception as e:
+            _log(f"❌ No se pudo abrir la ventana WebView nativa: {e}")
+
+    # Diagnóstico: si WebView no está disponible, mantener Flask activo.
+    # No se abre el navegador automáticamente; el usuario verá el problema
+    # registrado en svd.log y podrá iniciar WebView2 desde el instalador.
+    _log("⚠ WebView no disponible. El servidor Flask quedó activo sin ventana nativa.")
+    while server.is_alive():
+        time.sleep(1)
 
 
 if __name__ == '__main__':

@@ -47,6 +47,8 @@
 - PDF: elimina el pie “Informe generado automáticamente por SVD Modern App”.
 - PDF con filtros de errores: excluye secciones REP, INT y DET; sin filtros conserva las secciones completas.
 - CRUD Turso probado por API con `cloud: true`; registros de prueba eliminados.
-- Próximo objetivo principal: validación final de Windows, PyInstaller e Inno Setup.
+- Próximo objetivo principal: validar el `.exe` real con ventana nativa WebView2, login y enlaces locales.
+- `startup.py` ahora controla el arranque: Flask en hilo local + ventana nativa `pywebview`.
+- Si no existe WebView2, el arranque mantiene Flask activo y escribe el diagnóstico en `svd.log`.
 
 *Para el agente siguiente: si se requiere continuar trabajo, revisar primero estos cambios y no versionar secretos (.env, .enc, tokens).*

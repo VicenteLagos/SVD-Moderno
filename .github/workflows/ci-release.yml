@@ -193,7 +193,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pyinstaller firebase-admin
+          pip install pyinstaller pywebview firebase-admin
 
       - name: Compute version
         id: ver
@@ -271,8 +271,10 @@ jobs:
             --hidden-import turso `
             --hidden-import auth_middleware `
             --hidden-import startup `
+            --hidden-import pywebview `
             --collect-all reportlab `
-            --collect-all firebase_admin
+            --collect-all firebase_admin `
+            --collect-all pywebview
 
       - name: Compress executable
         run: Compress-Archive -Path dist/svd-modern-app.exe -DestinationPath svd-modern-app-win64.zip

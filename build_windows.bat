@@ -22,7 +22,7 @@ if not exist .venv\Scripts\python.exe (
 .venv\Scripts\python.exe -m pip install --upgrade pip
 
 echo === Instalando dependencias ===
-.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
+.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller pywebview firebase-admin
 
 if errorlevel 1 (
   echo [ERROR] Fallo la instalacion de dependencias.
