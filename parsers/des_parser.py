@@ -142,21 +142,28 @@ def parse_des_file(filepath: str) -> DESFile:
         mercado=mercado
     )
     
-    # Parsear líneas de pallets
+    # Parsear líneas de pallets según el formato real:
+    # folio(10) + cajas(4) + especie(8) + país destino(4)
     for line in lines[1:]:
         line = line.strip().rstrip('\r')
-        if len(line) >= 22:
+        if not line:
+            continue
+
+        if len(line) >= 26:
             folio = line[0:10]
             cajas = int(line[10:14]) if line[10:14].isdigit() else 0
-            especie = line[14:22] if len(line) >= 22 else ''
-            pais = line[18:22] if len(line) >= 22 else ''
-            pallets = DESPallet(folio_pallet=folio, cajas=cajas, especie=especie, pais=pais)
-            des.pallets.append(pallets)
+            especie = line[14:22].strip()
+            pais = line[22:26].strip()
+            des.pallets.append(DESPallet(folio_pallet=folio, cajas=cajas, especie=especie, pais=pais))
+        elif len(line) >= 22:
+            folio = line[0:10]
+            cajas = int(line[10:14]) if line[10:14].isdigit() else 0
+            especie = line[14:22].strip()
+            des.pallets.append(DESPallet(folio_pallet=folio, cajas=cajas, especie=especie))
         elif len(line) >= 14:
             folio = line[0:10]
             cajas = int(line[10:14]) if line[10:14].isdigit() else 0
-            pallets = DESPallet(folio_pallet=folio, cajas=cajas)
-            des.pallets.append(pallets)
+            des.pallets.append(DESPallet(folio_pallet=folio, cajas=cajas))
     
     return des
 
