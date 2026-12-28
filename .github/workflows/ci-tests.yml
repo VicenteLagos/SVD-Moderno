@@ -49,11 +49,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install bcrypt
+          pip install bcrypt firebase-admin
 
       - name: Comprobar sintaxis
         run: |
-          python -m py_compile app.py db.py verify_pairs.py
+          python -m py_compile app.py db.py verify_pairs.py ref_data.py turso.py \
+            auth_middleware.py startup.py setup_firebase.py
           python -m py_compile parsers/des_parser.py parsers/rep_parser.py \
             parsers/ins_parser.py parsers/int_parser.py parsers/det_parser.py \
             parsers/mdb_parser.py
@@ -61,7 +62,8 @@ jobs:
 
       - name: Verificar archivos de autenticación presentes
         run: |
-          for f in app.py db.py templates/base.html templates/login.html templates/register.html templates/perfil.html; do
+          for f in app.py db.py ref_data.py turso.py auth_middleware.py startup.py \
+                   templates/base.html templates/login.html templates/register.html templates/perfil.html; do
             if [ ! -f "$f" ]; then echo "FALTA archivo: $f"; exit 1; fi
           done
           echo "Archivos de autenticación presentes"
@@ -100,8 +102,8 @@ jobs:
           # Arquivos que deben coincidir entre el repo de código y el mirror.
           # (app.py, db.py y los templates de autenticación.)
           ok=1
-          for f in app.py db.py templates/base.html templates/login.html \
-                   templates/register.html templates/perfil.html; do
+          for f in app.py db.py ref_data.py turso.py auth_middleware.py startup.py \
+                   templates/base.html templates/login.html templates/register.html templates/perfil.html; do
             a="$f"
             b=".mirror/app-srv/svd-modern-app/$f"
             if [ ! -f "$b" ]; then
