@@ -673,11 +673,20 @@ SAG_CONFIG = {
 UPDATE_STATUS = {'checked': False, 'result': None}
 
 # Cache para resultados de verificación (evita recalcular al generar PDF)
+# Con la caché incremental de parseo (parsers/parse_cache.py), un rebuild
+# solo re-lee los archivos que cambiaron; 60 s evita re-ejecutarlo por
+# cada clic en "Verificar" sin que haya subido/quitado nada.
 VERIFY_CACHE = {
     'data': None,
     'timestamp': 0,
-    'ttl': 2  # 2 segundos de TTL
+    'ttl': 60  # 60 segundos de TTL (antes 2 s)
 }
+
+
+def _invalidate_verify_result():
+    """Fuerza el próximo build de verificación (tras subir/borrar archivos)."""
+    VERIFY_CACHE['data'] = None
+    VERIFY_CACHE['timestamp'] = 0
 
 
 @app.route('/api/update')
@@ -1212,6 +1221,7 @@ def organize_files():
                     # Si es .txt, intentar convertirlo a su tipo nativo
                     if ext == 'txt':
                         transform_txt_file(dest, f.name)
+    _invalidate_verify_result()
     return jsonify({'message': f'Organizados {count} archivos'})
 
 
@@ -1251,6 +1261,7 @@ def upload_file():
             resp.update({'transformed': True,
                          'transformed_as': transformed['type'].upper(),
                          'new_filename': transformed['new_name']})
+        _invalidate_verify_result()
         return jsonify(resp)
     else:
         planta_code = extract_planta_code(filename)
@@ -1258,6 +1269,7 @@ def upload_file():
         dest.parent.mkdir(parents=True, exist_ok=True)
         file.save(str(dest))
     update_file_meta(dest, 'nuevo')
+    _invalidate_verify_result()
     return jsonify({'message': 'Archivo subido y organizado', 'filename': filename, 'status': 'nuevo', 'planta': planta_code})
 
 
@@ -1728,6 +1740,7 @@ def upload_folder():
     finally:
         ctx.cleanup()
 
+    _invalidate_verify_result()
     return jsonify({
         'uploaded': uploaded,
         'total': len(uploaded),
@@ -1778,6 +1791,7 @@ def delete_file():
         if meta_file.exists():
             meta_file.unlink()
         
+        _invalidate_verify_result()
         return jsonify({'message': f'Archivo {filepath.name} eliminado correctamente'})
     except Exception as e:
         return jsonify({'error': f'Error al eliminar archivo: {str(e)}'}), 500
@@ -1824,6 +1838,7 @@ def delete_all_files():
                 except Exception as e:
                     errors.append(f'{f.name}: {str(e)}')
     
+    _invalidate_verify_result()
     return jsonify({
         'message': f'Eliminados {removed} archivos .{file_type.upper()}',
         'removed': removed,
@@ -2487,8 +2502,7 @@ def limpiar_coincidencias():
         result['message'] = f'Se eliminaron {total} archivo(s) de {len(matched_folios)} folio(s) coincidentes'
         
         # Invalidar cache de verificación
-        VERIFY_CACHE['data'] = None
-        VERIFY_CACHE['timestamp'] = 0
+        _invalidate_verify_result()
         
         return jsonify(result)
         
@@ -2626,6 +2640,7 @@ def upload_multiple_files():
             else:
                 uploaded.append({'filename': filename, 'type': ext, 'status': 'existent'})
     
+    _invalidate_verify_result()
     return jsonify({
         'uploaded': uploaded,
         'total': len(uploaded),
@@ -2758,6 +2773,7 @@ def migrate_plant_structure():
     plants = list_plant_dirs()
     # Convert sets to lists for JSON serialization
     plants_list = {k: list(v) for k, v in plants.items()}
+    _invalidate_verify_result()
     return jsonify({
         'message': f'Migración completada: {moved} archivo(s) movido(s) a estructura por planta',
         'moved': moved,

@@ -633,18 +633,39 @@ def _calc_rep_summary(rep_rows):
     return summary
 
 
-def build_verify_pairs_by_plant(data_dir):
+_DEFAULT_PARSE_CACHE = None
+
+
+def _get_default_parse_cache(data_dir):
+    """Caché de parseo compartida del proceso (se crea una sola vez;
+    si se usa más de un data_dir, la primera manda)."""
+    global _DEFAULT_PARSE_CACHE
+    if _DEFAULT_PARSE_CACHE is None:
+        from parsers.parse_cache import ParseCache
+        _DEFAULT_PARSE_CACHE = ParseCache(data_dir=data_dir)
+    return _DEFAULT_PARSE_CACHE
+
+
+def build_verify_pairs_by_plant(data_dir, cache=None):
     """Verificación por folio agrupada por planta.
 
     Escanea la estructura data/planta_{code}/{ext}/ y la estructura plana
     legacy data/{ext}/. Empareja .INS y .DES por folios, e incluye .REP y
     .INT en el informe.
 
+    `cache` (parsers.parse_cache.ParseCache) hace el parseo incremental:
+    solo se re-lee el disco los archivos cuyo mtime+size cambió. Por
+    defecto usa la caché compartida del proceso (persistida en
+    .data/.meta/verify_file_cache.json + verify_result_cache.json,
+    esta última con la comparación completa validada por huella).
+
     Devuelve:
       plants: {code: {code, rows, rep_rows, int_rows, file_count}}
       totals: resumen agregado global
       errors: archivos que no se pudieron leer
     """
+    if cache is None:
+        cache = _get_default_parse_cache(data_dir)
     all_errors = []
     # {plant_code: {'des': {fn: path}, 'ins': {...}, ...}}
     plant_files = {}
@@ -688,45 +709,56 @@ def build_verify_pairs_by_plant(data_dir):
                 pc = extract_planta_code(fn)
                 _add(pc, 'txt', fn, os.path.join(ext_dir, fn))
 
+    # Caché de resultado: si ningún archivo cambió desde la última
+    # comparación (huella de path+mtime+size), se devuelve sin parsear nada
+    _scan_paths = [p for ext_files in plant_files.values() for d in ext_files.values() for p in d.values()]
+    _fp = cache.fingerprint(_scan_paths)
+    _cached_result = cache.get_result(_fp)
+    if _cached_result is not None:
+        return _cached_result
+
     # Procesar cada planta
     plants = {}
     for pc, ext_files in sorted(plant_files.items()):
-        # Cargar archivos
+        # Cargar archivos (con caché incremental: solo se re-parsean los que cambiaron)
         des_docs, ins_docs, rep_docs, int_docs, det_docs = {}, {}, {}, {}, {}
         for fn, path in ext_files['des'].items():
-            try:
-                des_docs[fn] = parse_des_file(path)
-            except Exception as e:
-                all_errors.append({'name': fn, 'kind': 'des', 'error': str(e)})
+            doc, err = cache.get_doc('des', path, parse_des_file)
+            if doc is not None:
+                des_docs[fn] = doc
+            else:
+                all_errors.append({'name': fn, 'kind': 'des', 'error': err})
         for fn, path in ext_files['ins'].items():
-            try:
-                ins_docs[fn] = parse_ins_file(path)
-            except Exception as e:
-                all_errors.append({'name': fn, 'kind': 'ins', 'error': str(e)})
+            doc, err = cache.get_doc('ins', path, parse_ins_file)
+            if doc is not None:
+                ins_docs[fn] = doc
+            else:
+                all_errors.append({'name': fn, 'kind': 'ins', 'error': err})
         for fn, path in ext_files['rep'].items():
-            try:
-                rep_docs[fn] = parse_rep_file(path)
-            except Exception as e:
-                all_errors.append({'name': fn, 'kind': 'rep', 'error': str(e)})
+            doc, err = cache.get_doc('rep', path, parse_rep_file)
+            if doc is not None:
+                rep_docs[fn] = doc
+            else:
+                all_errors.append({'name': fn, 'kind': 'rep', 'error': err})
         for fn, path in ext_files['int'].items():
-            try:
-                int_docs[fn] = parse_int_file(path)
-            except Exception as e:
-                all_errors.append({'name': fn, 'kind': 'int', 'error': str(e)})
+            doc, err = cache.get_doc('int', path, parse_int_file)
+            if doc is not None:
+                int_docs[fn] = doc
+            else:
+                all_errors.append({'name': fn, 'kind': 'int', 'error': err})
         for fn, path in ext_files['det'].items():
-            try:
-                det_docs[fn] = parse_det_file(path)
-            except Exception as e:
-                all_errors.append({'name': fn, 'kind': 'det', 'error': str(e)})
+            doc, err = cache.get_doc('det', path, parse_det_file)
+            if doc is not None:
+                det_docs[fn] = doc
+            else:
+                all_errors.append({'name': fn, 'kind': 'det', 'error': err})
         # También cargar .txt como DET si el contenido lo indica
         for fn, path in ext_files['txt'].items():
             if fn not in det_docs:  # No ya procesado como .det
-                try:
-                    det = parse_det_file(path)
-                    det_docs[fn] = det
-                except Exception as e:
-                    # Si falla, no es un DET válido, lo ignoramos
-                    pass
+                doc, _err = cache.get_doc('det', path, parse_det_file)
+                if doc is not None:
+                    det_docs[fn] = doc
+                # Si falla, no es un DET válido, lo ignoramos (no se cachea el fallo)
 
         # Pares DES-INS (excluyendo folios cancelados por DET)
         pair_result = _pair_des_ins(ins_docs, des_docs, det_docs, pc, include_ok_pairs=True)
@@ -798,6 +830,12 @@ def build_verify_pairs_by_plant(data_dir):
             'n_ok_pairs': n_ok_pairs,
         }
 
+    # Caché: limpia entradas de archivos que ya no existen y persiste
+    # (commit es no-op si nada cambió; solo toca disco cuando se reparsó algo)
+    _all_paths = [p for ext_files in plant_files.values() for d in ext_files.values() for p in d.values()]
+    cache.prune(_all_paths)
+    cache.commit()
+
     # Totales globales
     all_rows = [r for p in plants.values() for r in p['rows']]
     all_det_rows = [r for p in plants.values() for r in p.get('det_rows', [])]
@@ -806,7 +844,7 @@ def build_verify_pairs_by_plant(data_dir):
     n_unpaired = sum(1 for r in all_rows if r['kind'] != 'pair')
     n_det = len(all_det_rows)
 
-    return {
+    result = {
         'plants': plants,
         'totals': {
             'des': sum(p['file_count']['des'] for p in plants.values()),
@@ -827,3 +865,9 @@ def build_verify_pairs_by_plant(data_dir):
         },
         'errors': all_errors,
     }
+
+    # Persistir la comparación bajo la huella del estado actual: la próxima
+    # vez que los archivos sigan idénticos, build_verify_pairs_by_plant
+    # la devuelve sin tocar el parseo ni el emparejado.
+    cache.save_result(_fp, result)
+    return result
