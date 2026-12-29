@@ -622,7 +622,7 @@ def list_files_with_meta():
     for plant_dir in sorted(DATA_DIR.glob('planta_*')):
         if not plant_dir.is_dir():
             continue
-        planta_code = plant_dir.name.replace('planta_', '')
+        planta_code = extract_planta_code(plant_dir.name.replace('planta_', ''))
         for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             ext_dir = plant_dir / ext
             if not ext_dir.is_dir():
