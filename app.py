@@ -2004,8 +2004,12 @@ def verify_generate_pdfs():
         dest_path = Path(dest).expanduser()
         dest_path = dest_path.resolve()
         dest_path.mkdir(parents=True, exist_ok=True)
+    except FileNotFoundError:
+        return jsonify({'error': f'La ruta "{dest}" no existe o el disco/volumen no está disponible (comprobar letra de unidad y carpetas)'}), 400
+    except PermissionError:
+        return jsonify({'error': f'No hay permisos para crear o escribir en la ruta "{dest}"'}), 400
     except Exception as e:
-        return jsonify({'error': f'No se pudo usar la ruta "{dest}": {e}'}), 400
+        return jsonify({'error': f'No se pudo usar la ruta "{dest}": {type(e).__name__}: {e}'}), 400
 
     try:
         # Datos frescos: los PDFs deben reflejar el estado actual de los archivos
