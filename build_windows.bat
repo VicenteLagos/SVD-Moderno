@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================
-REM  SVD Moderno - Build del .exe en Windows
-REM  Genera "SVD Moderno.exe" con PyInstaller (ventana nativa).
+REM  SAG Track - Build del .exe en Windows
+REM  Genera "SAG Track.exe" con PyInstaller (ventana nativa).
 REM  Requiero: Python 3.11+ en el PATH, Inno Setup (solo p/ el
 REM  instalador final, opcional).
 REM ============================================================
@@ -46,12 +46,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "if (Test-Path $p) { $b=[IO.File]::ReadAllBytes($p); " ^
   "if ($b.Length -gt 100KB -and $b[0] -eq 77 -and $b[1] -eq 90) { Write-Host 'OK: instalador WebView2 valido (' + $b.Length + ' bytes)' } else { Remove-Item $p; Write-Host 'AVISO: descarga invalida, descartada' } } else { Write-Host 'AVISO: no se descargo el instalador de WebView2' }"
 
-echo === Compilando SVD Moderno.exe ===
+echo === Compilando SAG Track.exe ===
 set WV2=
 if exist assets\webview2_installer_x64.exe set WV2=--add-data "assets\webview2_installer_x64.exe;assets"
 if defined WV2 (
   .venv\Scripts\python.exe -m PyInstaller --noconsole ^
-    --name "SVD Moderno" --onefile --windowed ^
+    --name "SAG Track" --onefile --windowed ^
     --add-data "templates;templates" ^
     --add-data "static;static" ^
     --add-data ".env.local.enc;." ^
@@ -67,7 +67,7 @@ if defined WV2 (
 ) else (
   echo [AVISO] Sin instalador WebView2 valido; compilando sin el integrado.
   .venv\Scripts\python.exe -m PyInstaller --noconsole ^
-    --name "SVD Moderno" --onefile --windowed ^
+    --name "SAG Track" --onefile --windowed ^
     --add-data "templates;templates" ^
     --add-data "static;static" ^
     --add-data ".env.local.enc;." ^
@@ -87,12 +87,12 @@ if errorlevel 1 (
 )
 
 echo === Verificando .env.local.enc dentro del binario ===
-powershell -NoProfile -Command "$bytes = [IO.File]::ReadAllBytes('dist\SVD Moderno.exe'); $sig = [Text.Encoding]::UTF8.GetBytes('env.local.enc'); $found = $false; $i = 0; while ($i -lt ($bytes.Length - $sig.Length)) { if ($bytes[$i] -eq $sig[0] -and $bytes[$($i+1)] -eq $sig[1]) { $ok = $true; for ($j = 0; $j -lt $sig.Length; $j++) { if ($bytes[($i+$j)] -ne $sig[$j]) { $ok = $false; break } }; if ($ok) { $found = $true; break }; $i++ }; if (-not $found) { Write-Host '[ERROR] .env.local.enc no detectado en el binario' ; exit 1 } ; Write-Host 'OK: .env.local.enc esta empaquetado'"
+powershell -NoProfile -Command "$bytes = [IO.File]::ReadAllBytes('dist\SAG Track.exe'); $sig = [Text.Encoding]::UTF8.GetBytes('env.local.enc'); $found = $false; $i = 0; while ($i -lt ($bytes.Length - $sig.Length)) { if ($bytes[$i] -eq $sig[0] -and $bytes[$($i+1)] -eq $sig[1]) { $ok = $true; for ($j = 0; $j -lt $sig.Length; $j++) { if ($bytes[($i+$j)] -ne $sig[$j]) { $ok = $false; break } }; if ($ok) { $found = $true; break }; $i++ }; if (-not $found) { Write-Host '[ERROR] .env.local.enc no detectado en el binario' ; exit 1 } ; Write-Host 'OK: .env.local.enc esta empaquetado'"
 
 echo.
 echo ============================================================
-echo  DONE. El ejecutable esta en:  dist\SVD Moderno.exe
-echo  Para probar:  dist\SVD Moderno.exe
+echo  DONE. El ejecutable esta en:  dist\SAG Track.exe
+echo  Para probar:  dist\SAG Track.exe
 echo  Para el instalador: compilar installer.iss con Inno Setup
 echo ============================================================
 pause

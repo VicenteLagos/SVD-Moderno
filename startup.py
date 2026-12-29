@@ -169,7 +169,7 @@ def ensure_work_dir():
 
 
 def run_flask():
-    """Arranca Flask y abre SVD Moderno en una ventana WebView nativa."""
+    """Arranca Flask y abre SAG Track en una ventana WebView nativa."""
     import threading
     import time
 
@@ -188,7 +188,7 @@ def run_flask():
     def flask_thread():
         application.app.run(host=host, port=port, debug=False, use_reloader=False)
 
-    _log(f"🚀 SVD Moderno iniciando en {url}")
+    _log(f"🚀 SAG Track iniciando en {url}")
     server = threading.Thread(target=flask_thread, daemon=True)
     server.start()
 
@@ -207,7 +207,7 @@ def run_flask():
                     time.sleep(0.25)
 
             window = webview.create_window(
-                'SVD Moderno',
+                'SAG Track',
                 url + '/login',
                 width=1440,
                 height=900,

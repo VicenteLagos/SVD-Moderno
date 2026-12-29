@@ -1,6 +1,6 @@
-# Índice de contexto del proyecto SVD Moderno
+# Índice de contexto del proyecto SAG Track
 
-Bienvenido a la carpeta `project_context`. Aquí encontrarás archivos de documentación diseñados para que cualquier agente posterior pueda comprender rápidamente la arquitectura, el estado actual y los puntos clave del proyecto **SVD Moderno** sin necesidad de leer todo el código desde cero.
+Bienvenido a la carpeta `project_context`. Aquí encontrarás archivos de documentación diseñados para que cualquier agente posterior pueda comprender rápidamente la arquitectura, el estado actual y los puntos clave del proyecto **SAG Track** sin necesidad de leer todo el código desde cero.
 
 ## Archivos disponibles
 

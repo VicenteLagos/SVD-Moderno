@@ -1,5 +1,5 @@
 """
-Middleware de autenticación para SVD Moderno
+Middleware de autenticación para SAG Track
 Valida tokens de Firebase ID antes de permitir acceso a las API
 Usa firebase_admin (standard) en lugar de pyrebase (sin wheel para Windows).
 Soporta: ID tokens de login normal y custom tokens emitidos por el backend.
