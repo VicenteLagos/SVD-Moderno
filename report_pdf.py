@@ -344,9 +344,13 @@ def build_report_pdf_by_plant(verify_result, output_or_path):
         det_rows = plant.get('det_rows', [])
         fc = plant.get('file_count', {})
 
-        # Encabezado de planta (Nombre planta grande, codigo)
-        plant_name = plant_names.get(plant_code, f"Planta {plant_code}")
-        story.append(Paragraph(f"{plant_name} ({plant_code})", plant_head_style))
+        # Encabezado de planta: nombre si existe en referencia, solo código si no
+        plant_name = plant_names.get(plant_code)
+        if plant_name:
+            plant_header = f"{plant_name} ({plant_code})"
+        else:
+            plant_header = plant_code
+        story.append(Paragraph(plant_header, plant_head_style))
         story.append(Spacer(1, 2 * mm))
 
         # 1. Tabla de Despachos vs Inspecciones (SVD)

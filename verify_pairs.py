@@ -660,7 +660,9 @@ def build_verify_pairs_by_plant(data_dir):
         plant_dir = os.path.join(data_dir, entry)
         if not os.path.isdir(plant_dir):
             continue
-        pc = entry.replace('planta_', '')
+        # Normalizar el código de planta a 3 dígitos (las carpetas pueden
+        # venir como planta_90702017 desde versiones anteriores).
+        pc = extract_planta_code(entry.replace('planta_', ''))
         for ext in ['des', 'ins', 'rep', 'int', 'det', 'txt']:
             ext_dir = os.path.join(plant_dir, ext)
             if not os.path.isdir(ext_dir):

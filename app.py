@@ -450,7 +450,7 @@ def list_plant_dirs():
     for pd in sorted(DATA_DIR.glob('planta_*')):
         if not pd.is_dir():
             continue
-        code = pd.name.replace('planta_', '')
+        code = extract_planta_code(pd.name.replace('planta_', ''))
         exts = set()
         for ext in ['des', 'rep', 'ins', 'int', 'det', 'txt']:
             if (pd / ext).is_dir():
