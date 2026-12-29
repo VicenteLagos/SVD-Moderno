@@ -511,19 +511,37 @@
                 </div>
                 <div class="modal-body">
                     <div id="genpdfs-input-box">
-                        <label for="genpdfs-dest" class="form-label">¿Dónde quieres guardar los PDFs?</label>
-                        <div class="d-flex gap-2 mb-2">
-                            <input type="text" class="form-control" id="genpdfs-dest"
-                                   placeholder="Selecciona una carpeta o escribe la ruta..."
-                                   autocomplete="off" style="flex-grow: 1;">
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="genpdfs-select-folder" title="Seleccionar carpeta">
-                                <i class="ri ri-folder-2-line"></i>
-                            </button>
+                        <!-- Modo de generación: descargar en mi equipo o guardar en el servidor -->
+                        <div class="btn-group w-100 mb-3" role="group" aria-label="Modo de generación">
+                            <input type="radio" class="btn-check" name="genpdfs-mode" id="genpdfs-mode-zip" checked>
+                            <label class="btn btn-outline-success btn-sm" for="genpdfs-mode-zip">
+                                <i class="ri ri-download-2-line me-1"></i>Descargar en mi equipo (ZIP)
+                            </label>
+                            <input type="radio" class="btn-check" name="genpdfs-mode" id="genpdfs-mode-server">
+                            <label class="btn btn-outline-success btn-sm" for="genpdfs-mode-server">
+                                <i class="ri ri-server-line me-1"></i>Guardar en ruta del servidor
+                            </label>
                         </div>
-                        <div class="form-text">
-                            Se generará un PDF por planta dentro de la ruta indicada:
-                            <code>014/reporte_014.pdf</code>, <code>029/reporte_029.pdf</code>, …
-                            (carpeta con el código de cada planta)
+                        <div id="genpdfs-dest-box" style="display:none">
+                            <label for="genpdfs-dest" class="form-label">¿Dónde quieres guardar los PDFs?</label>
+                            <div class="d-flex gap-2 mb-2">
+                                <input type="text" class="form-control" id="genpdfs-dest"
+                                       placeholder="Selecciona una carpeta o escribe la ruta..."
+                                       autocomplete="off" style="flex-grow: 1;">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="genpdfs-select-folder" title="Seleccionar carpeta">
+                                    <i class="ri ri-folder-2-line"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                Se generará un PDF por planta dentro de la ruta indicada:
+                                <code>014/reporte_014.pdf</code>, <code>029/reporte_029.pdf</code>, …
+                                (carpeta con el código de cada planta)
+                            </div>
+                        </div>
+                        <div id="genpdfs-zip-note" class="form-text">
+                            Los PDFs por planta se empaquetan en un <code>.zip</code> que tu navegador
+                            descarga (carpeta de descargas, o eliges la ubicación si el navegador
+                            pregunta dónde guardarlo). No necesita permisos en el servidor.
                         </div>
                     </div>
                     
@@ -1334,7 +1352,28 @@
                 });
         };
         
-        // === Generar PDFs por planta en una ruta local ===
+        // === Generar PDFs por planta: ZIP en mi equipo o en ruta del servidor ===
+        var genPdfsMode = 'zip';
+
+        window.setGenPdfsMode = function (mode) {
+            genPdfsMode = (mode === 'server') ? 'server' : 'zip';
+            document.getElementById('genpdfs-dest-box').style.display = genPdfsMode === 'server' ? 'block' : 'none';
+            document.getElementById('genpdfs-zip-note').style.display = genPdfsMode === 'zip' ? 'block' : 'none';
+            document.getElementById('genpdfs-go').innerHTML = genPdfsMode === 'zip'
+                ? '<i class="ri ri-download-cloud-line me-1"></i>Descargar ZIP'
+                : '<i class="ri ri-download-cloud-line me-1"></i>Generar PDFs';
+            if (genPdfsMode === 'server') {
+                document.getElementById('genpdfs-dest').focus();
+            }
+        };
+
+        document.getElementById('genpdfs-mode-zip').addEventListener('change', function () {
+            setGenPdfsMode('zip');
+        });
+        document.getElementById('genpdfs-mode-server').addEventListener('change', function () {
+            setGenPdfsMode('server');
+        });
+
         window.openGenPdfsModal = function () {
             // Restaurar la vista de entrada (por si quedó visible el resultado de una corrida anterior)
             document.getElementById('genpdfs-input-box').style.display = 'block';
@@ -1347,21 +1386,25 @@
                 var el = document.getElementById(id);
                 if (el) el.checked = false;
             });
+            // Volver al modo ZIP (descarga en mi equipo) por defecto
+            document.getElementById('genpdfs-mode-zip').checked = true;
+            setGenPdfsMode('zip');
             var destInput = document.getElementById('genpdfs-dest');
             destInput.value = localStorage.getItem('svd_genpdfs_dest') || '';
-            destInput.focus();
         };
 
         window.generateAllPdfs = function () {
             var dest = document.getElementById('genpdfs-dest').value.trim();
-            if (!dest) {
+            if (genPdfsMode === 'server' && !dest) {
                 var input = document.getElementById('genpdfs-dest');
                 input.classList.add('is-invalid');
                 input.focus();
                 setTimeout(function () { input.classList.remove('is-invalid'); }, 2000);
                 return;
             }
-            localStorage.setItem('svd_genpdfs_dest', dest);
+            if (genPdfsMode === 'server') {
+                localStorage.setItem('svd_genpdfs_dest', dest);
+            }
 
             // Recopilar filtros seleccionados
             var filters = [];
@@ -1382,6 +1425,11 @@
             document.getElementById('genpdfs-progress').style.display = 'block';
             document.getElementById('genpdfs-result').style.display = 'none';
             document.getElementById('genpdfs-go').disabled = true;
+
+            if (genPdfsMode === 'zip') {
+                downloadPdfsZip(filters);
+                return;
+            }
 
             fetch('/api/verify/generate-pdfs', {
                 method: 'POST',
@@ -1443,6 +1491,62 @@
                 document.getElementById('genpdfs-go').disabled = false;
             });
         };
+
+        // === Descargar el ZIP de PDFs por planta (modo "mi equipo") ===
+        function downloadPdfsZip(filters) {
+            fetch('/api/verify/generate-pdfs/download', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filters: filters || []})
+            })
+            .then(function (r) {
+                if (!r.ok) {
+                    // El servidor responde JSON con el detalle del error
+                    return r.json().catch(function () { return {}; }).then(function (d) {
+                        throw new Error((d && d.error) ? d.error : ('HTTP ' + r.status));
+                    });
+                }
+                return r.blob().then(function (blob) {
+                    // Nombre del archivo desde Content-Disposition, con fallback
+                    var cd = r.headers.get('Content-Disposition') || '';
+                    var m = cd.match(/filename="?([^";]+)"?/i);
+                    var name = m ? decodeURIComponent(m[1]) : 'reportes_svd.zip';
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = name;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+                    return {
+                        name: name,
+                        filtersInfo: (filters && filters.length) ? filters.join(', ') : null
+                    };
+                });
+            })
+            .then(function (out) {
+                document.getElementById('genpdfs-progress').style.display = 'none';
+                var box = document.getElementById('genpdfs-result');
+                var filtersInfo = (out.filtersInfo)
+                    ? '<div class="alert alert-info small mb-2"><i class="ri ri-filter-line me-1"></i>'
+                      + 'Filtros aplicados: ' + out.filtersInfo + '</div>'
+                    : '';
+                box.innerHTML = '<div class="alert alert-success mb-2"><i class="ri ri-checkbox-circle-line me-1"></i>'
+                    + 'ZIP descargado: <code>' + esc(out.name) + '</code><br>'
+                    + '<small>Se guardó en tu carpeta de descargas (o en la ubicación que tu navegador te haya pedido).</small></div>'
+                    + filtersInfo;
+                box.style.display = 'block';
+                document.getElementById('genpdfs-go').disabled = false;
+            })
+            .catch(function (e) {
+                document.getElementById('genpdfs-progress').style.display = 'none';
+                document.getElementById('genpdfs-input-box').style.display = 'block';
+                var box = document.getElementById('genpdfs-result');
+                box.innerHTML = '<div class="alert alert-danger mb-0"><i class="ri ri-close-circle-line me-1"></i>Error al generar los PDFs: '
+                    + esc(e.message || e) + '</div>';
+                box.style.display = 'block';
+                document.getElementById('genpdfs-go').disabled = false;
+            });
+        }
         
         // === Historial de consultas ===
         window.loadHistory = function () {

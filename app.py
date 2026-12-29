@@ -1960,6 +1960,46 @@ def verify_plant_pdf(plant_code):
         return jsonify({'error': f'No se pudo generar el PDF: {e}'}), 500
 
 
+def _filter_rows_by_error(rows, filters):
+    """Filtra filas según los tipos de error solicitados.
+    
+    Tipos de filtro:
+    - 'despachos_sin_ins': Solo filas DES sin inspección previa (kind == 'unpaired_des')
+    - 'error_fechas': Solo folios con error de fechas (flag_f = True)
+    - 'error_cajas': Solo folios con error de cajas (flag_c = True)
+    - 'error_mercados': Sólo filas con error de mercado (flag_m = True)
+    
+    Sin filtros devuelve todas las filas.
+    """
+    if not filters:
+        return rows
+
+    filtered = []
+    for r in rows:
+        include = False
+
+        # Filtrar por despachos sin inspección (DES sin INS - kind == 'unpaired_des')
+        if 'despachos_sin_ins' in filters and r.get('kind') == 'unpaired_des':
+            include = True
+
+        # Filtrar por error de fechas
+        if 'error_fechas' in filters and r.get('flag_f', False):
+            include = True
+
+        # Filtrar por error de cajas
+        if 'error_cajas' in filters and r.get('flag_c', False):
+            include = True
+
+        # Filtrar por error de mercados (incluye mercado secundario no habilitado)
+        if 'error_mercados' in filters and (r.get('flag_m', False) or r.get('flag_m_sec', False)):
+            include = True
+
+        if include:
+            filtered.append(r)
+
+    return filtered
+
+
 @app.route('/api/verify/generate-pdfs', methods=['POST'])
 def verify_generate_pdfs():
     """Genera un PDF por planta y los guarda en una ruta elegida por el usuario.
@@ -2018,44 +2058,6 @@ def verify_generate_pdfs():
         if not plants:
             return jsonify({'error': 'No hay plantas con datos para generar los PDFs'}), 400
 
-        # Función para filtrar filas según los tipos de error seleccionados
-        def filter_rows_by_error(rows, filters):
-            """Filtra filas según los tipos de error solicitados.
-            
-            Tipos de filtro:
-            - 'despachos_sin_ins': Solo filas DES sin inspección previa (kind == 'unpaired_des')
-            - 'error_fechas': Solo folios con error de fechas (flag_f = True)
-            - 'error_cajas': Solo folios con error de cajas (flag_c = True)
-            - 'error_mercados': Sólo filas con error de mercado (flag_m = True)
-            """
-            if not filters:
-                return rows  # Sin filtros, devolver todo
-            
-            filtered = []
-            for r in rows:
-                include = False
-                
-                # Filtrar por despachos sin inspección (DES sin INS - kind == 'unpaired_des')
-                if 'despachos_sin_ins' in filters and r.get('kind') == 'unpaired_des':
-                    include = True
-                
-                # Filtrar por error de fechas
-                if 'error_fechas' in filters and r.get('flag_f', False):
-                    include = True
-                
-                # Filtrar por error de cajas
-                if 'error_cajas' in filters and r.get('flag_c', False):
-                    include = True
-                
-                # Filtrar por error de mercados (incluye mercado secundario no habilitado)
-                if 'error_mercados' in filters and (r.get('flag_m', False) or r.get('flag_m_sec', False)):
-                    include = True
-                
-                if include:
-                    filtered.append(r)
-            
-            return filtered
-
         generated, gen_errors = [], []
         for plant_code in sorted(plants.keys()):
             plant_data = plants[plant_code].copy()
@@ -2063,7 +2065,7 @@ def verify_generate_pdfs():
             
             # Aplicar filtros si se especificaron
             if filters:
-                filtered_rows = filter_rows_by_error(rows, filters)
+                filtered_rows = _filter_rows_by_error(rows, filters)
             else:
                 filtered_rows = rows
             
@@ -2121,6 +2123,94 @@ def verify_generate_pdfs():
         })
     except Exception as e:
         return jsonify({'error': f'No se pudieron generar los PDFs: {e}'}), 500
+
+
+@app.route('/api/verify/generate-pdfs/download', methods=['POST'])
+def verify_generate_pdfs_download():
+    """Genera los PDFs por planta y los devuelve como un ZIP para descargar.
+
+    Body: {"filters": ["despachos_sin_ins", "error_fechas", "error_cajas", "error_mercados"]}.
+    No requiere ruta de destino: el navegador descarga el ZIP y el usuario
+    elige dónde guardarlo (útil cuando la app corre en Docker/lejos o sin
+    permisos de escritura en el servidor).
+
+    Estructura del ZIP: <codigo_planta>/reporte_<codigo_planta>.pdf
+    """
+    if report_pdf is None:
+        return jsonify({
+            'error': 'reportlab no está disponible en este build; '
+                     'no se puede generar el PDF.'
+        }), 500
+
+    data = request.get_json(silent=True) or {}
+    filters = data.get('filters') or []
+    filters = [f for f in filters if f]  # Limpiar filtros vacíos
+
+    try:
+        res = _get_verify_data(force_refresh=True)
+        plants = res.get('plants', {})
+        if not plants:
+            return jsonify({'error': 'No hay plantas con datos para generar los PDFs'}), 400
+
+        import zipfile
+        zip_buf = BytesIO()
+        generated = []
+        with zipfile.ZipFile(zip_buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for plant_code in sorted(plants.keys()):
+                plant_data = plants[plant_code].copy()
+                rows = plant_data.get('rows', [])
+
+                filtered_rows = _filter_rows_by_error(rows, filters) if filters else rows
+                plant_data['rows'] = filtered_rows
+                if filters:
+                    plant_data['rep_rows'] = []
+                    plant_data['rep_summary'] = []
+                    plant_data['int_rows'] = []
+                    plant_data['det_rows'] = []
+
+                fc = plant_data.get('file_count', {})
+                n_rows = len(filtered_rows)
+
+                # Saltear plantas sin filas después de aplicar filtros
+                if filters and n_rows == 0:
+                    continue
+
+                verify_result = {
+                    'plants': {plant_code: plant_data},
+                    'totals': {
+                        'des': fc.get('des', 0),
+                        'ins': fc.get('ins', 0),
+                        'rep': fc.get('rep', 0),
+                        'int': fc.get('int', 0),
+                        'det_files': fc.get('det', 0),
+                        'n_plants': 1,
+                        'n_rows_filtered': n_rows,
+                        'filters_applied': filters if filters else None,
+                    },
+                    'errors': res.get('errors', []),
+                }
+                pdf_buf = BytesIO()
+                report_pdf.build_report_pdf_by_plant(verify_result, pdf_buf)
+                zf.writestr(f'{plant_code}/reporte_{plant_code}.pdf', pdf_buf.getvalue())
+                generated.append(plant_code)
+
+            if not generated:
+                return jsonify({
+                    'error': 'Ningún folio coincide con los filtros seleccionados'
+                }), 400
+
+        zip_buf.seek(0)
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        suffix = '_con_filtros' if filters else ''
+        filename = f'reportes_svd{suffix}_{stamp}.zip'
+        return send_file(
+            zip_buf,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/zip',
+        )
+    except Exception as e:
+        return jsonify({'error': f'No se pudo generar el ZIP de PDFs: {e}'}), 500
 
 
 @app.route('/api/verify/pairs/<plant_code>')
